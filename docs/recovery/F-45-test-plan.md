@@ -1,10 +1,18 @@
 # F45 provplan och extern förutsättning X-03
 
-**Läge 2026-10-29:** TeamPlayer NeedsInput3/User105, lokal Attention; målmaskin ej vald. F44 är Done8, granskad/integrerad i E11no-ff18415ef och12 eftertester PASS. E11 är Active13/egenacceptans2/3; epicbeskrivning återläst. Detta dokument planerar nästa task; ingen F45-kod, provsession, SSH-stängning eller maskinomstart har startats.
+**Planeringsläge 2026-12-03:** användaren har valt denna Pi, `raspberrypi`/aarch64. SSH och användarens systemd-session är aktiva vid faktisk läsande kontroll. Det tidigare inputbehovet om målmaskin är besvarat; TeamPlayer Pending5/User105 och lokal Planned återlästa. E11-beskrivningen är synkad/återläst Active14. F45 har fortfarande0/3 verifierad acceptans; denna planuppdatering startar inga prov eller implementationsarbete. F44 är Done8 och E11 förblir Active/egenacceptans2/3.
 
-## Uppgift som saknas
+## Vald miljö och förberedelse
 
-Ange en separat isolerad testmaskin med värd/SSH-adress, eller välj uttryckligen denna Pi som målmiljö. Backlog X-03 och F45.A3 kräver verklig målmaskinomstart. En container-/processomstart räknas inte som maskinomstart. En fråga om målmiljön är ställd till användaren; svar saknas. Nästa ansvariga roll: operatör/användare väljer miljö, därefter bootstrap Worker genomför F45 i task-worktree från aktuell E11.
+Målmaskin: denna Pi. X-03:s val av värd är klart; isolerad provmiljö, backup och efterinsamling förbereds före avbrotten. Verklig omstart görs som sista kontrollerade steg efter säkrad kontrollpunkt och operatörens sparade övriga arbete. Inget omstartskommando har körts.
+
+Testprojektet ska bestå av ett eget återanvändbart Git-repository, planerat namn `HerdrCoordinator-Recovery-Test`, med en liten Python-fixture och oberoende tester. Det får en egen beständig SQLite-fil och logg-/backupkatalog under användarens hemkatalog samt en egen namngiven Herdr-instans. Provresurser får inga påhittade runtime-ID:n; dessa skapas och registreras av produktservices vid faktisk start.
+
+TeamPlayer använder en tydligt märkt `PROV F45-<försök>`-epic i befintliga HerdrCoordinator-projektet. Ingående provtasks tilldelas blitterbot@gmail.com. Ett nytt TeamPlayer-projekt behöver inte skapas manuellt. Provobjekten är separata från produktbackloggens F01–F50 och ännu inte skapade. Nya oberoende prov får egna försöksidentiteter; recovery inom ett prov behåller originalrun, session, worktree och operationsnycklar.
+
+Fixturen planeras med två oberoende enkla kodtasks, en task som beror på båda samt en avsiktlig inputväntan med ett i förväg bestämt ofarligt provsvar. Detta gör två Worker-slots, beroenden, review/merge, parkering och samma-session-resume observerbara utan en stor demoapplikation.
+
+Operatörens praktiska uppgifter: spara övrigt arbete före avbrotten, ha möjlighet att ansluta till Pi:en efter omstart och utföra den slutliga omstarten när kontrollpunkten/insamlingen är förberedd. SSH är redan aktiv; inloggningsuppgifter ska inte skrivas i testkod eller boardtext. Testkod, konfiguration, provobjekt, föredata, kontrollpunkter och verifiering kan förberedas av Codex enligt F45:s vanliga taskprocess.
 
 ## Avgränsning när miljön är vald
 
