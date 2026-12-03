@@ -155,3 +155,32 @@ R3:s Integration-Attention är uttryckligt startläge. SSH-provet kan verifiera
 att transportavbrottet bevarar detta läge; det verifierar inte en reparerad
 native-pipeline. Uppdaterad nativekälla och full avbrottsmatris återstår.
 F45-acceptans0/3; ingen Pi-omstart före separat färdig aktiv kontrollpunkt.
+
+## SSH-försök01: tom signalmarkör och korrigerad recorder
+
+Verklig armning verifierades med levande probe/SSH-process och checkpoint
+`ssh-01-armed-before-disconnect`. Användaren stängde anslutningen och rapporterade
+fel vid `--after`. Båda originalprocesserna är borta, samma boot består, men
+`signal.json` är0 bytes. Ingen reconnectframgång eller godkänd SSH-acceptans
+registreras. Originalkälla, plan och marker bevaras; inget fylls i efteråt.
+
+Läsande eftercheckpoint `ssh-01-after-recorder-failure` och privat
+`failed-observation.json` verifierar oförändrade databastabeller, Git-refs,
+worktreeförteckning och arbetsfilsarkivhashar samt samma native agent-/session-/
+pane-/terminal-ID:n och completion/state-change-räknare. Befintlig Integration-
+Attention består. Detta styrker bevarat baslinjetillstånd, inte en komplett
+lyckad avbrottsmatris.
+
+En kontrollerad lokal barnprocess reproducerade tom slutmarkör vid upprepad HUP
+mellan exklusiv filskapelse och skrivning i originalrecorder. Korrigeringen
+blockerar upprepade terminalsignaler i avslutshanteraren och publicerar endast
+färdigskriven/fsyncad JSON med atomisk exklusiv länkning. Felaktig JSON ger en
+precis felkod.20 pytestfall PASS, inklusive verkliga upprepade OS-signaler under
+flush i en isolerad barnprocess, flushfel utan publicerad markör och bevarad
+befintlig evidens. Dessa kontroller är inte native SSH-acceptans.
+
+Separat privat `ssh-probe-02.py`/`ssh-plan-02.json` använder nytt evidensmål
+`ssh-evidence/ssh-02`. Oförändrad R3-konfiguration och originalgateway.
+Wrappern `ssh-test` pekar nu på02; originalwrappern sparad som `ssh-test-01`.
+Nytt försök börjar med samma kommando **utan `--after`** i direkt SSH-terminal,
+sedan `armed` och ny operatörskontrollpunkt före frånkoppling. Ingen reboot.

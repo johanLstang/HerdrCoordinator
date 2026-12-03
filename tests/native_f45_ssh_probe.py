@@ -12,6 +12,7 @@ import os
 import signal
 import stat
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -28,18 +29,27 @@ def read_private(path):
                 or info.st_mode & 0o077 or info.st_size > 1 << 20):
             raise RuntimeError("SSH_EVIDENCE_FILE_UNSAFE")
         with os.fdopen(os.dup(fd)) as stream:
-            return json.load(stream)
+            try:
+                return json.load(stream)
+            except json.JSONDecodeError:
+                raise RuntimeError("SSH_EVIDENCE_JSON_INVALID") from None
     finally:
         os.close(fd)
 
 
 def save(path, value):
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-    with os.fdopen(fd, "w") as stream:
-        json.dump(value, stream, indent=2)
-        stream.write("\n")
-        stream.flush()
-        os.fsync(stream.fileno())
+    # Publish only complete, flushed JSON. A failed/interrupted write must never
+    # leave an empty final marker, and an existing marker must remain untouched.
+    data = (json.dumps(value, indent=2) + "\n").encode()
+    fd, temporary = tempfile.mkstemp(prefix="." + path.name + ".", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.link(temporary, path, follow_symlinks=False)
+    finally:
+        os.unlink(temporary)
     parent = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
     try:
         os.fsync(parent)
@@ -123,6 +133,17 @@ def signal_record(armed, signum):
                 transport_verified=False, application_verified=False)
 
 
+def finish_signal(armed, target, signum):
+    # Disconnect can signal both the process group and its shell. Block repeated
+    # terminal signals before file I/O so another handler cannot interrupt it.
+    terminal_signals = (signal.SIGHUP, signal.SIGTERM, signal.SIGINT, signal.SIGALRM)
+    signal.pthread_sigmask(signal.SIG_BLOCK, terminal_signals)
+    for terminal_signal in terminal_signals:
+        signal.signal(terminal_signal, signal.SIG_IGN)
+    save(target / "signal.json", signal_record(armed, signum))
+    raise SystemExit(128 + signum)
+
+
 def arm(path):
     plan, target = load_plan(path)
     context = ssh_context()  # No evidence directory if this is not genuine SSH.
@@ -133,8 +154,7 @@ def arm(path):
     save(target / "armed.json", armed)
 
     def finish(signum, _frame):
-        save(target / "signal.json", signal_record(armed, signum))
-        raise SystemExit(128 + signum)
+        finish_signal(armed, target, signum)
 
     for signum in (signal.SIGHUP, signal.SIGTERM, signal.SIGINT, signal.SIGALRM):
         signal.signal(signum, finish)

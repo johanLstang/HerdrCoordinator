@@ -4,6 +4,8 @@ import copy
 import hashlib
 import json
 import signal
+import subprocess
+import sys
 from pathlib import Path
 
 import native_f45_ssh_probe as probe
@@ -62,6 +64,59 @@ def test_exclusive_evidence_preserves_existing_bytes(tmp_path):
         probe.save(target, {"replacement": True})
     assert target.read_bytes() == original
     assert target.stat().st_mode & 0o777 == 0o600
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["evidence.json"]
+
+
+def test_failed_flush_publishes_no_marker(tmp_path, monkeypatch):
+    def failed_flush(_fd):
+        raise OSError("controlled flush failure")
+
+    monkeypatch.setattr(probe.os, "fsync", failed_flush)
+    with pytest.raises(OSError, match="controlled flush failure"):
+        probe.save(tmp_path / "signal.json", {"complete": True})
+    assert not list(tmp_path.iterdir())
+
+
+def test_empty_marker_is_reported_as_invalid_evidence(tmp_path):
+    target = tmp_path / "signal.json"
+    target.touch(mode=0o600)
+    with pytest.raises(RuntimeError, match="SSH_EVIDENCE_JSON_INVALID"):
+        probe.read_private(target)
+    assert target.read_bytes() == b""
+
+
+def test_repeated_real_signals_during_flush_preserve_first_observation(tmp_path):
+    # Controlled local child only. It has no SSH/native acceptance authority.
+    code = r'''
+import importlib.util, os, signal, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("probe", sys.argv[1])
+p = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(p)
+target = Path(sys.argv[2])
+armed = dict(probe=p.process(os.getpid()), boot_id="controlled-test-boot")
+original = os.fsync
+def interrupted_flush(fd):
+    os.kill(os.getpid(), signal.SIGHUP)
+    os.kill(os.getpid(), signal.SIGTERM)
+    original(fd)
+p.os.fsync = interrupted_flush
+def finish(signum, _frame):
+    p.finish_signal(armed, target, signum)
+for signum in (signal.SIGHUP, signal.SIGTERM):
+    signal.signal(signum, finish)
+os.kill(os.getpid(), signal.SIGHUP)
+raise RuntimeError("signal handler failed to exit")
+'''
+    result = subprocess.run([sys.executable, "-B", "-c", code, probe.__file__, str(tmp_path)],
+                            capture_output=True, text=True, timeout=10)
+    assert result.returncode == 128 + signal.SIGHUP, result.stderr
+    observed = probe.read_private(tmp_path / "signal.json")
+    assert observed["signal_name"] == "SIGHUP"
+    assert observed["stage"] == "SIGNAL_OBSERVED"
+    assert observed["application_verified"] is False
+    assert observed["transport_verified"] is False
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["signal.json"]
 
 
 def test_failed_ssh_check_creates_no_arm_evidence(tmp_path, monkeypatch):
