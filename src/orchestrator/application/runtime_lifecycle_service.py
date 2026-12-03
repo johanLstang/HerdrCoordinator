@@ -74,12 +74,14 @@ class RuntimeLifecycleService:
             raise LifecycleError("RUNTIME_PANE_CHANGED")
         return self.herdr.process_info(binding["pane_id"])
 
-    def _live(self, run, start, *, changed_process=False):
+    def _live(self, run, start, *, changed_process=False, for_stop=False):
         self._pane(run, start)
         agent = self.herdr.get_agent(start.result["name"])
         if agent is None:
             return None
-        facts = self.herdr.verify_agent(
+        verifier = (getattr(self.herdr, "verify_agent_for_stop", self.herdr.verify_agent)
+                    if for_stop else self.herdr.verify_agent)
+        facts = verifier(
             agent, start.result["binding"], run.worktree_path, start.result["name"]
         )
         if not changed_process and facts["processes"] != start.result["processes"]:
@@ -256,7 +258,7 @@ class RuntimeLifecycleService:
                     )
                     self.store.add_operation(alias)
                     return alias
-                facts = self._live(run, start)
+                facts = self._live(run, start, for_stop=True)
                 if facts is None:
                     raise LifecycleError("RUNTIME_MISSING_UNCONFIRMED")
                 if facts["status"] not in {"working", "idle", "done"}:
@@ -297,14 +299,14 @@ class RuntimeLifecycleService:
                 return op
         run, start = self._validate(actor, run_id, task)
         self._delivery_ready(run, delivery_key)
-        facts = self._live(run, start)
+        facts = self._live(run, start, for_stop=True)
         if facts is not None:
             if facts["status"] == "working":
                 try:
                     self.herdr.interrupt(start.result["name"])
                 except HerdrError:
                     pass
-                facts = self._live(run, start)
+                facts = self._live(run, start, for_stop=True)
             if facts is None or not facts["ready"]:
                 raise LifecycleError("STOP_UNCONFIRMED")
             if run.codex_session_id:

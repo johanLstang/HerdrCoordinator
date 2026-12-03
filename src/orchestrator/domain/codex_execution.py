@@ -72,6 +72,24 @@ class CodexExecutionPolicy(BaseModel):
         except (OSError, ValueError, RuntimeError):
             raise ExecutionPolicyError("EXECUTION_POLICY_FILES_UNVERIFIED") from None
 
+    def verify_running_binary(self, pid):
+        """Stop-only kernel evidence; never verifies files for launch or resume."""
+        try:
+            if type(pid) is not int or pid <= 0 or sys.platform != "linux":
+                raise ValueError
+            proc = Path("/proc") / str(pid)
+            if proc.stat().st_uid != os.getuid():
+                raise ValueError
+            with proc.joinpath("exe").open("rb") as stream:
+                info = os.fstat(stream.fileno())
+                if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o022:
+                    raise ValueError
+                actual = hashlib.file_digest(stream, "sha256").hexdigest()
+            if actual != self.binary_sha256:
+                raise ValueError
+        except (OSError, ValueError, RuntimeError):
+            raise ExecutionPolicyError("EXECUTION_POLICY_PROCESS_UNVERIFIED") from None
+
     @property
     def fingerprint(self):
         return hashlib.sha256(canonical_json(self.model_dump(mode="json")).encode()).hexdigest()

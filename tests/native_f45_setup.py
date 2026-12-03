@@ -38,7 +38,7 @@ def freeze_source(source, snapshot):
     return pins
 
 
-def finalize(root):
+def finalize(root, *, preflight_config=None):
     root = root.resolve()
     if any((root / p).exists() for p in ("config.json", "runtime-source", "preflight")):
         raise RuntimeError("F45_RUNTIME_ALREADY_PREPARED_NO_OVERWRITE")
@@ -87,6 +87,16 @@ def finalize(root):
     )))
     source = Path(__file__).resolve().parents[1]
     source_commit = GitAdapter(source).inspect(source, "task/e11-f45", clean=True)
+    reused_preflight = None
+    if preflight_config is not None:
+        if str(preflight_config.resolve()) != manifest.get("previous_preflight_config"):
+            raise RuntimeError("F45_PREFLIGHT_REUSE_SCOPE_CHANGED")
+        previous = protected_config(preflight_config)
+        reused_preflight = Settings.model_validate(previous["settings"]).repository
+        if GitAdapter(reused_preflight).inspect(reused_preflight, "main", clean=True) != (
+            manifest["preflight_seed_commit"]
+        ):
+            raise RuntimeError("F45_PREFLIGHT_SEED_CHANGED")
     snapshot = root / "runtime-source"
     pins = freeze_source(source, snapshot)
     native = tomllib.loads((Path.home() / ".codex/config.toml").read_text())
@@ -97,7 +107,8 @@ def finalize(root):
                   python=sys.executable, host=str(snapshot / "tests/native_f45_host.py"),
                   server=manifest["planned_herdr_server"], run_id=str(uuid4()),
                   native_project=PROJECT_ID, user=USER_ID,
-                  coordinator=Actor(actor_id="f45-r1-coordinator", role=Role.COORDINATOR,
+                  coordinator=Actor(actor_id="f45-" + manifest["attempt"] + "-coordinator",
+                                    role=Role.COORDINATOR,
                                     project_id=spec.project_id).model_dump(mode="json"),
                   profiles=profiles, source_pins=pins,
                   settings=settings.model_dump(mode="json"),
@@ -108,23 +119,30 @@ def finalize(root):
                   gate_receipt=str(root / "gate.json"),
                   preflight_config=str(root / "preflight.json"))
     home = root / "preflight"
-    repo = home / "repo"
-    repo.mkdir(parents=True, mode=0o700)
-    for args in (("init", "-b", "main"), ("config", "user.name", "Herdr F45 preflight"),
-                 ("config", "user.email", "blitterbot@gmail.com")):
-        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
-    (repo / "tests").mkdir()
-    (repo / "README.md").write_text("# Separate F45 native broker preflight\n")
-    (repo / "AGENTS.md").write_text(
-        "First send the exact HERDR_ASSIGNMENT acknowledgement, then implement the assignment. "
-        "Respect the broker ACK confirmation window before committing. "
-        "Use worker_workspace/worker_commit for Git state and commit, never shell Git. "
-        "No host access, merges, other worktrees, external communications or escalation. "
-        "Use python3 -B for real tests, then return the required report with actual SHA.\n")
-    (repo / ".gitignore").write_text("__pycache__/\n*.pyc\n")
-    pre_git = GitAdapter(repo)
-    pre_git.run("add", ".")
-    pre_git.run("commit", "-m", "Seed separate F45 broker preflight")
+    home.mkdir(mode=0o700)
+    repo = reused_preflight or home / "repo"
+    if reused_preflight is None:
+        repo.mkdir(mode=0o700)
+        for args in (("init", "-b", "main"), ("config", "user.name", "Herdr F45 preflight"),
+                     ("config", "user.email", "blitterbot@gmail.com")):
+            subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+        (repo / "tests").mkdir()
+        (repo / "README.md").write_text("# Separate F45 native broker preflight\n")
+        (repo / "AGENTS.md").write_text(
+            "First send the exact HERDR_ASSIGNMENT acknowledgement, then implement the assignment. "
+            "Respect the broker ACK confirmation window before committing. "
+            "Use worker_workspace/worker_commit for Git state and commit, never shell Git. "
+            "No host access, merges, other worktrees, external communications or escalation. "
+            "Use python3 -B for real tests, then return the required report with actual SHA.\n")
+        (repo / ".gitignore").write_text("__pycache__/\n*.pyc\n")
+        pre_git = GitAdapter(repo)
+        pre_git.run("add", ".")
+        pre_git.run("commit", "-m", "Seed separate F45 broker preflight")
+    else:
+        config["preflight_identity"] = dict(
+            epic_id="PREFLIGHTF45" + manifest["attempt"].upper(),
+            run_id="f45-" + manifest["attempt"] + "-native-preflight",
+        )
     pre_settings = Settings(repository=repo, worktree_root=home / "worktrees",
                             sqlite_path=home / "state.db", max_workers=2,
                             worker_test_command=argv)

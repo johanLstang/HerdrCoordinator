@@ -118,7 +118,7 @@ class CoordinatorRuntimeService:
             self.store.update_project_operation(saved)
             return saved
 
-    def _native(self, run, op):
+    def _native(self, run, op, *, for_stop=False):
         if run is None or run.completed_at is not None or (
             run.id != self.run_id or run.project_id != self.spec.project_id
             or run.actor_id != self.principal.actor_id
@@ -134,7 +134,9 @@ class CoordinatorRuntimeService:
         agent = self.herdr.get_agent(run.coordinator_agent_id)
         if agent is None:
             raise CoordinatorError("COORDINATOR_PROCESS_MISSING")
-        facts = self.herdr.verify_agent(agent, binding, run.worktree_path, run.coordinator_agent_id)
+        verifier = (getattr(self.herdr, "verify_agent_for_stop", self.herdr.verify_agent)
+                    if for_stop else self.herdr.verify_agent)
+        facts = verifier(agent, binding, run.worktree_path, run.coordinator_agent_id)
         if op.result.get("processes") != facts["processes"]:
             raise CoordinatorError("COORDINATOR_PROCESS_CHANGED")
         if run.codex_session_id is not None and facts["session_id"] != run.codex_session_id:
@@ -336,7 +338,7 @@ class CoordinatorRuntimeService:
                 ) if o.status == "PENDING"]
                 if pending:
                     raise CoordinatorError("COORDINATOR_STOP_ALREADY_PENDING")
-                facts = self._native(run, start)
+                facts = self._native(run, start, for_stop=True)
                 info = self.herdr.process_info(run.herdr_pane_id)
                 proof = self.processes.capture(facts["processes"], info["shell_pid"])
                 op = ProjectOperation(
@@ -348,7 +350,7 @@ class CoordinatorRuntimeService:
                 self.store.add_project_operation(op)
                 self.herdr.interrupt(run.coordinator_agent_id)
             if op.result["stage"] == "INTERRUPT_PENDING":
-                facts = self._native(run, start)
+                facts = self._native(run, start, for_stop=True)
                 if not facts["ready"]:
                     raise CoordinatorError("COORDINATOR_STOP_NOT_IDLE")
                 op = self._save(op, stage="EXIT_PENDING")

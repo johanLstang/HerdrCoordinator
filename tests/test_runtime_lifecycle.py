@@ -15,6 +15,29 @@ from orchestrator.persistence.store import StateStore
 SID = "00000000-0000-4000-8000-000000000001"
 
 
+def test_stop_only_verifier_cannot_enable_normal_reconnect_or_change_original_process(setup):
+    service, _, actor, herdr, _, _ = setup
+    original = herdr.verify_agent
+
+    def deny(*args):
+        raise HerdrError("EXECUTION_POLICY_FILES_UNVERIFIED")
+
+    herdr.verify_agent_for_stop = original
+    herdr.verify_agent = deny
+    with pytest.raises(LifecycleError, match="FILES_UNVERIFIED"):
+        service.reconnect_task(actor, "t1")
+    herdr.proc = [{"pid": 999, "start_time": "foreign"}]
+    with pytest.raises(LifecycleError, match="PROCESS_CHANGED"):
+        service.stop_task(actor, "t1", key="drift-stop")
+    assert herdr.exits == 0
+    herdr.proc = [{"pid": 20, "start_time": "123"}]
+    op = service.stop_task(actor, "t1", key="drift-stop")
+    assert op.status == "SUCCEEDED"
+    assert service.store.get_task("t1").worker_slot is None
+    assert service.stop_task(actor, "t1", key="drift-stop") == op
+    assert herdr.exits == 1
+
+
 class FakeProcesses:
     def __init__(self):
         self.alive = True
