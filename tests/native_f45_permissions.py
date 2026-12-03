@@ -1,4 +1,4 @@
-"""Scoped operator consent for the F45 MCP catalog; never an execution attestation."""
+"""Record the user's authorized F45 test scope; never an execution attestation."""
 
 import hashlib
 from pathlib import Path
@@ -44,8 +44,9 @@ def approved_tools(config, role, catalog):
         raise RuntimeError("F45_TOOL_SCOPE_CHANGED")
     decision = protected_config(Path(config["tool_approval"]))
     expected = hashlib.sha256(canonical_json(scope).encode()).hexdigest()
-    if (decision.get("source") != "USER_EXPLICIT_F45_TOOL_SCOPE"
+    if (decision.get("source") != "USER_AUTHORIZED_F45_TEST_RUN"
             or decision.get("scope_sha256") != expected
-            or not decision.get("user_instruction") or not decision.get("received_at")):
-        raise RuntimeError("F45_EXPLICIT_TOOL_DECISION_REQUIRED")
+            or not decision.get("user_instruction") or not decision.get("authorization_basis")
+            or not decision.get("recorded_at")):
+        raise RuntimeError("F45_USER_AUTHORIZATION_REQUIRED")
     return catalog

@@ -5,6 +5,7 @@ must still be unregistered. Its existing board mapping and repositories remain.
 No native launch is possible until the exact new tool scope has user consent.
 """
 
+import re
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -23,10 +24,12 @@ from orchestrator.domain.policy import Actor, Role
 from orchestrator.persistence.store import StateStore
 
 
-def prepare_revision(root):
+def prepare_revision(root, revision="r2"):
     root = root.resolve()
-    target = root / "revisions/r2"
-    home = root / "preflight-r2"
+    if not re.fullmatch(r"r[2-9][0-9]?", revision):
+        raise ValueError("F45_REVISION_INVALID")
+    target = root / "revisions" / revision
+    home = root / ("preflight-" + revision)
     if target.exists() or home.exists():
         raise RuntimeError("F45_REVISION_EXISTS_NO_OVERWRITE")
     original = protected_config(root / "config.json")
@@ -65,9 +68,10 @@ def prepare_revision(root):
         host=str(snapshot / "tests/native_f45_host.py"), run_id=str(uuid4()),
         root=str(target / "observations"), gate_receipt=str(target / "gate.json"),
         preflight_config=str(target / "preflight.json"),
-        preflight_identity=dict(epic_id="PREFLIGHTR2", run_id="f45-native-preflight-r2"),
+        preflight_identity=dict(epic_id="PREFLIGHT" + revision.upper(),
+                                run_id="f45-native-preflight-" + revision),
     )
-    current = with_tool_scope(current, target, settings.repository, "F45-r1-launch-r2")
+    current = with_tool_scope(current, target, settings.repository, "F45-r1-launch-" + revision)
     pre_settings = Settings(repository=settings.repository, worktree_root=home / "worktrees",
                             sqlite_path=home / "state.db", max_workers=2,
                             worker_test_command=primary.worker_test_command)
@@ -78,7 +82,7 @@ def prepare_revision(root):
         root=str(home / "observations"), settings=pre_settings.model_dump(mode="json")))
     write_json(target / "config.json", current)
     write_json(target / "preparation.json", dict(
-        stage="PREPARED_AWAITING_EXPLICIT_TOOL_CONSENT", previous_config=str(root / "config.json"),
+        stage="PREPARED_AWAITING_USER_SCOPE_RECORD", previous_config=str(root / "config.json"),
         previous_task_run_id=task.id, previous_session_id=task.codex_session_id,
         previous_physical_stop="VERIFIED_BY_ORIGINAL_LIFECYCLE",
         source_commit=source_commit, primary_runtime_registered=False,
@@ -88,4 +92,4 @@ def prepare_revision(root):
 
 
 if __name__ == "__main__":
-    print(prepare_revision(Path(sys.argv[1])))
+    print(prepare_revision(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "r2"))

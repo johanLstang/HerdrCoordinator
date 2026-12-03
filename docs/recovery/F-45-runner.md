@@ -89,3 +89,20 @@ hela databaser i Git. En ändrad boot-identitet bevisar värdomstart men inte ko
 recovery; originalruns, slots, sessions-ID, arbete, reviews, operationsnycklar,
 merge-SHA och synkutfall måste fortfarande jämföras. Pi-omstart utförs sist av
 operatören efter att aktiva provruns kontrollpunkt och efterinsamling är klara.
+
+
+### Aktuell revision och befintligt användaruppdrag
+
+R2 är förberedd men aldrig native-startad. Den bevaras oförändrad. R3 använder
+samma rollkatalog och snäva resursscope, med ett uttryckligt operatörsunderlag för
+det redan givna användaruppdraget att köra F45-provet (“Ok, go agead”). Det nya
+underlaget påstår inte att användaren räknat upp eller separat godkänt24 verktyg.
+Fältet source är USER_AUTHORIZED_F45_TEST_RUN; authorization_basis anger att just
+nödvändiga testrollverktyg följer av det befintliga uppdraget. Repositorytrust och
+Herdr-hooktrust har sina separata faktiska användarbeslut.
+
+R3 måste fortfarande ha exakt scope-hash, underlagets källa/text/tid och matchande
+resurser/rollkatalog innan någon adapter kan starta. R3 fryses i revisions/r3;
+R1/R2:s konfigurationer, misslyckanden och evidens skrivs inte om. Inga globala
+Codex-toolgrants eller nya TeamPlayer-provobjekt skapas. Native-grinden kräver
+fortfarande verkliga, aktuella broker-/stopp-/ACK-/OS-bevis.

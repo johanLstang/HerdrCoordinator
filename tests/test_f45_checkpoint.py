@@ -137,7 +137,8 @@ def test_scoped_launcher_requires_exact_operator_decision_and_role_catalog(
         with pytest.raises(FileNotFoundError):
             adapter_for(config, Path("/private/config.json"), role)
     # Controlled unit data only, never a native test's consent or gate attestation.
-    decision = dict(source="USER_EXPLICIT_F45_TOOL_SCOPE", received_at="unit-fixture",
+    decision = dict(source="USER_AUTHORIZED_F45_TEST_RUN", recorded_at="unit-fixture",
+                    authorization_basis="unit-fixture",
                     user_instruction="unit-fixture", scope_sha256=hashlib.sha256(
                         canonical_json(config["tool_approval_scope"]).encode()).hexdigest())
     write_json(tmp_path / "tool-approval.json", decision)
@@ -155,7 +156,7 @@ def test_scoped_launcher_requires_exact_operator_decision_and_role_catalog(
         adapter_for(config, Path("/private/config.json"), "worker")
     config["policies"][0]["native_epic_id"] = "epic"
     (tmp_path / "tool-approval.json").write_text(json.dumps(decision | {"scope_sha256": "bad"}))
-    with pytest.raises(RuntimeError, match="EXPLICIT_TOOL_DECISION_REQUIRED"):
+    with pytest.raises(RuntimeError, match="USER_AUTHORIZATION_REQUIRED"):
         adapter_for(config, Path("/private/config.json"), "worker")
 
 

@@ -1,6 +1,6 @@
-# F45-r1 launch-r2: konkret verktygsscope för beslut
+# F45-r1 launch-r3: konkret scope för det godkända provuppdraget
 
-Godkännandet gäller denna separata provrevision i `hc-f45-r1`, högst två
+Det befintliga användaruppdraget att köra F45-provet omfattar denna separata provrevision i `hc-f45-r1`, högst två
 registrerade Workers, under verifierad utförare blitterbot@gmail.com.
 
 Repositories:
@@ -31,9 +31,9 @@ Runtime-/recoveryverktyg avser registrerade provresurser och bevarar historik.
 `coordinator_overview`, `epic_claim_next`, `coordinator_review_context`,
 `coordinator_review_read`, `coordinator_review_submit`, `coordinator_epic_deliver`.
 
-Varje process får endast sin rollkatalog. Beslutet kopplas till exakt privat
-`revisions/r2/tool-scope.json` genom SHA-256. Inga globala toolgrants skrivs.
+Varje process får endast sin rollkatalog. Operatörens underlag för befintligt användaruppdrag kopplas till exakt privat
+`revisions/r3/tool-scope.json` genom SHA-256. Inga globala toolgrants skrivs.
 De redan uppmätta filsystem-/nätverksgränserna gäller fortsatt och mäts igen.
-Detta beslut är verktygsåtkomst för provet; native-grind, review, Git-leverans,
+Detta är nödvändig rollavgränsad verktygsåtkomst för provet; native-grind, review, Git-leverans,
 avbrottsmatris och operatörens slutliga Pi-omstart kräver fortfarande sina faktiska
 kontroller. Godkännandet räknas inte som att någon task eller F45-acceptans är klar.
