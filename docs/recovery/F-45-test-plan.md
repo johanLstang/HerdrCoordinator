@@ -184,3 +184,31 @@ Separat privat `ssh-probe-02.py`/`ssh-plan-02.json` använder nytt evidensmål
 Wrappern `ssh-test` pekar nu på02; originalwrappern sparad som `ssh-test-01`.
 Nytt försök börjar med samma kommando **utan `--after`** i direkt SSH-terminal,
 sedan `armed` och ny operatörskontrollpunkt före frånkoppling. Ingen reboot.
+
+## SSH-försök02 verifierat
+
+Användarens verkliga ARMED verifierades före en färsk läsande kontrollpunkt
+`ssh-02-armed-before-disconnect`. Därefter frånkoppling, observerad SIGHUP,
+ursprunglig probe och SSH-process borta, ny kernelverifierad SSH-process och
+RECONNECTED på samma boot. Rättad recorder02 gav komplett signalmarkör.
+
+Eftercheckpoint `ssh-02-after-reconnect` jämfördes oberoende med föredata:
+
+- SQLite integrity ok och samtliga databastabeller oförändrade, inklusive
+  run-/session-/slot-ID:n, operationsjournaler, reviews och synkavsikter.
+- Samma Git-refs/graf/worktrees och samma hash för alla sex arbetsfilsarkiv.
+- Samma native agent-/session-/workspace-/pane-/terminal-ID:n, status och
+  completion/state-change-räknare; ingen extra agentturn påstås eller observeras.
+- Samma TeamPlayer-statusar/versioner och User105-tilldelning för F45 och alla
+  fyra provtasks samt oförändrade båda epicstatusar/versioner vid jämförelsen.
+
+Privat `ssh-evidence/ssh-02/verified-comparison.json` binder före-/efterfilerna
+med SHA256. De ursprungliga observationsmarkörerna skrivs inte om till ett
+appgodkännande. Avgränsat SSH-frånkopplings-/återanslutningsfall **PASS** med
+uttryckligt befintligt Integration-Attention som baslinje. Det bevisar bevarat
+arbete över SSH-avbrottet, inte reparerad pipeline eller genomförd recovery av
+en död Herdr/Codex/host. F45-acceptans fortsatt0/3 och E11 Active/egenacceptans2/3.
+
+Uppdaterat nativeomprov, övriga avbrott och faktisk slutlig maskinomstart
+återstår. Provtask D:s retentionfråga har nu ställts till användaren med7 dagar
+som föreslaget fixturvärde; inget svar eller sparat beslut fabriceras.
