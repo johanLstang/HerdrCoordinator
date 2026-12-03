@@ -1,6 +1,6 @@
 # F45 provplan och extern förutsättning X-03
 
-**Aktuellt läge:** F45 NeedsInput19/Attention, E11 Active19. Hook/repon godkända;54 riktade tester och build/Ruff PASS på nativefynd. Original R3 bevaras med Integration-Attention, C review och D PARKED. SSH-väg efterfrågad; nytt verifierat nativeomprov, avbrottsmatris och Pi-omstart återstår. Acceptans0/3. [Detaljer och rättad auditrapportering](F-45-native-findings.md).
+**Aktuellt läge:** F45 NeedsInput30/User105 → Attention inför manuell värdomstart; E11 Active25/egenacceptans2/3. Nytt R2 har A/B/C verifierat Done, D PARKED och sparat användarvärde7. Controller-SIGTERM, Integration-Codex exit/resume och Coordinatorns icke terminala park/resume PASS. Herdr-omstarten gav verklig Attention eftersom terminal-ID byts; originaldata är bevarade och automatisk fortsättning är inte verifierad. [R2-resultat](F-45-r2.md), [Herdr-utfall](F-45-herdr-result.json) och [värdomstartsplan](F-45-host-reboot.md). F45-acceptans0/3. Äldre lägen nedan är daterad historik.
 
 **Förberedelseläge 2026-12-03:** F45 InProgress7/User105, lokal Active, task/e11-f45. Användaren har valt denna Pi och begärt testrepo/projekt. Den separata Git-fixturen och en märkt provepic med fyra tilldelade tasks är skapade/verifierade. Native runtime, avbrottsprov och omstart har inte startats; F45-acceptans0/3. E11 förblir Active/egenacceptans2/3.
 

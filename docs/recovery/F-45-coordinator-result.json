@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "verified_at": "2026-12-03T21:21:06.908386+00:00",
+  "result": "PASS",
+  "case": "coordinator_nonterminal_park_and_same_session_resume",
+  "coordinator_run_id": "04682a60-cc0f-424b-8003-ed05bbb27aed",
+  "session_id": "01a23d88-b6d0-7151-92fa-9f693ea83795",
+  "park_operation_id": "8ccefe86-449d-4312-92cf-0e9aec0cffbb",
+  "resume_operation_id": "0879a78e-81b9-46ff-b128-24093bcc9cef",
+  "business_state": "ACTIVE",
+  "completed_at": null,
+  "actual_native_mcp_call_verified": true,
+  "native_readonly_calls": 1,
+  "native_thread_sha256": "fe6f50dac7051f5869d660a551efbef65e06ada6ea5d22797b2782427e9db5bb",
+  "runtime_source_commit": "3ddb29893b350842c0c2a70ac20d260b6b7ca8a1",
+  "operator_source_commit": "ec9d24688a7cbba09892bc9413bf51fa0c230428",
+  "f45_acceptance": "0/3",
+  "full_interruption_matrix_verified": false
+}

@@ -1,6 +1,20 @@
 # F45 nativefynd och återstående verifiering
 
-## Faktiska resultat
+## Aktuellt läge efter R2 och Herdr-omstart
+
+F45 NeedsInput30/User105→Attention inför sista manuella Pi-omstarten; E11
+Active25/egenacceptans2/3. [R2-resultat](F-45-r2.md): A/B/C faktiskt Done,
+D PARKED/STOPPED utan slot, användarbeslut7 sparat utan inputleverans.
+Controller-SIGTERM, Integration-Codex exit/resume och Coordinatorns icke terminala
+park/resume PASS, inklusive verkliga nativeverktyg efter återupptagning.
+[Herdr-omstart](F-45-herdr-result.json) gav korrekt Attention: terminal-ID byts,
+exakt originalbindning nekar launch, arbete/reviews/sessioner/refs bevaras.
+Ingen automatisk Herdr-återhämtning eller F45.A1 påstås. [Värdomstartsplan](F-45-host-reboot.md)
+och föredata är färdiga; nytt boot-ID och databevarande verifieras efter användarens
+omstart. Stödd verifierad terminalåterställning krävs före originalpipeline/input7/
+slutreview. F45-acceptans0/3; ingen task-/epic-mainintegration ännu.
+
+## Tidigare faktiska resultat (original R1 och revisioner)
 
 Herdr-hooken är uttryckligen godkänd och Codex har visat Trusted. Båda
 testrepositories är godkända. R1:s original-ACK/session återställdes genom riktig
