@@ -521,4 +521,4 @@ F43 levererad till E11: granskad task6cf4782, no-ff9dba975,21 eftertester PASS28
 
 F44 är verifierad och levererad till E11 (Done8/no-ff18415ef/12 eftertester PASS): [kontrakt och operatörskomposition](docs/recovery/F-44-operations.md) för avgränsad återställning av sparade originaloperationer. [Slutreview och källkvalificering](docs/reviews/F-44.md). F45:s verkliga avbrottsmatris och vald målmaskin återstår.
 
-E11 är Active14, egenacceptans2/3. Användaren har valt denna Pi för F45: [provplan och isolerat testprojekt](docs/recovery/F-45-test-plan.md). F45 är Pending5/Planned inför förberedelse,0/3 verifierad acceptans; F44 är Done8 efter granskad no-ff18415ef och12 eftertester PASS.
+E11 och F45 är Active, egenacceptans2/3 respektive0/3. Den valda Pi:n används för [verkliga avbrottsprov](docs/recovery/F-45-test-plan.md). SSH-fallet är verifierat med deklarerad tidigare Attention. Original R3 är bevarat och dess kvarvarande Workers säkrade; [separat R2 med uppdaterad kod](docs/recovery/F-45-r2.md) har ny native-preflight/grind. Full avbrottsmatris, Pi-omstart och E11-integration återstår.

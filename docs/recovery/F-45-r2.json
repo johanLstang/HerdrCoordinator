@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "stage": "NATIVE_GATE_VERIFIED_BEFORE_FIRST_CLAIM",
+  "source_commit": "3ddb29893b350842c0c2a70ac20d260b6b7ca8a1",
+  "server": "hc-f45-r2",
+  "native_project_id": "d2ee4c75-7b80-465f-83ac-1750854a8e80",
+  "native_epic_id": "76f4c1fb-0af8-4d06-ac78-3e389e10d4f8",
+  "native_task_ids": {
+    "A": "50f997c4-6161-462a-a1de-132159fbe2b4",
+    "B": "3b87853b-c50c-4d3c-b7f5-adffa2914f76",
+    "C": "3e0e64e8-af7a-4dc7-bcd6-dc239375fe87",
+    "D": "b07ded80-e262-433e-bbfd-96be3493e6de"
+  },
+  "native_preflight": {
+    "task_run_id": "1d4b6add-de44-40ae-89aa-120fd44c018a",
+    "session_id": "01a23d86-f2ca-7673-b915-e9b4d0d88f81",
+    "commit": "bf0d54076fcb6986c1f359784a9ad127a1c43986",
+    "operation_id": "f9bdcd59-abaf-4606-8494-6a9bbde18c9c",
+    "thread_sha256": "fd8051f2eb7766a1b6d3cc072dc8ed3a22a893cae2873bcaad26c8f1f52b8f85"
+  },
+  "old_worker_c_stop_operation": "a7891ff4-7d7f-46a4-8c42-1df51f381d94",
+  "old_worker_c_state": "PARKED",
+  "old_worker_c_slot": null,
+  "old_coordinator_stop_operation": "41a49820-00a7-41c8-a094-3b8709754e24",
+  "old_coordinator_status": "STOPPED",
+  "old_stop_retry_same_operation": true,
+  "old_integration_missing_attention_preserved": true,
+  "old_d_user_input_guard_failure_preserved": true,
+  "repository_main": "fe8a3a15eaa1c74289475e136bfeef987debce45",
+  "codex_version": "0.173.0",
+  "codex_sha256": "873b852e63cd9f3b0fb7da3f7429c74ab5fd8a5b0fb84f8d227f517da031415a",
+  "herdr_version": "0.9.5",
+  "unit_passed": 97,
+  "native_opt_in_skipped": 2,
+  "main_runtime_registered": true,
+  "interruption_matrix_verified": false,
+  "f45_acceptance": "0/3"
+}
