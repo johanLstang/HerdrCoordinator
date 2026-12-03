@@ -2,7 +2,7 @@
 
 HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. Denna backlogg omfattar hela implementationsplanen: **12 epics och 50 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
 
-**Statuskälla:** TeamPlayer HerdrCoordinator, avstämd 2026-12-03. E01–E10 Done på main; F01–F44 Done/User105. F44 Done8: granskad sourcea4c09df, faktisk Task→E11no-ff18415ef,54 aktuella förtestfall och12 eftertester PASS. F43 Done11/no-ff9dba975; två äldre tekniska provjournaler avstämda genom F44 utan återstart. E11 Active14/egenacceptans2/3; F45 Active/InProgress6/User105, förberedelse i task/e11-f45 på vald Pi. Provplan/testprojekt preciserade; inga prov har startats. F46–F50 och E12 Planned. Ursprunglig backlogg12 epics/50tasks; separata produktprov är tydligt märkta.
+**Statuskälla:** TeamPlayer HerdrCoordinator, avstämd 2026-12-03. E01–E10 Done på main; F01–F44 Done/User105. F44 Done8: granskad sourcea4c09df, faktisk Task→E11no-ff18415ef,54 aktuella förtestfall och12 eftertester PASS. F43 Done11/no-ff9dba975; två äldre tekniska provjournaler avstämda genom F44 utan återstart. E11 Active15/egenacceptans2/3; F45 Active/InProgress7/User105, HerdrTests/PROV F45-r1 förberedda på vald Pi. Provplan/testprojekt preciserade; inga prov har startats. F46–F50 och E12 Planned. Ursprunglig backlogg12 epics/50tasks; separata produktprov är tydligt märkta.
 
 ## Styrande underlag
 
@@ -2070,7 +2070,7 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 **Epic/fas/prioritet:** E-11 / 11 / P1. **Kanban-status:** Active. **TeamPlayer Task-ID:** `da58688a-6542-49f4-be40-8df908a08ee0`.
 
-**Körbar:** Målmaskin vald 2026-12-03: denna Pi (`raspberrypi`, aarch64); SSH är aktiv. F44 Done8/no-ff18415ef och E10/main är verifierade. Förbered separat testrepository, egen SQLite/logg/Herdr och märkt provepic i befintliga TeamPlayer-projektet enligt provplanen. Den gamla target-blockeraren är löst; TeamPlayer Pending5/User105 återläst. Ingen F45-implementation eller faktisk provkörning har startats.
+**Körbar:** Pågår — InProgress7/User105 i task/e11-f45 från E11bas8cdbcf4. Denna Pi är vald. HerdrTests-fixture/egen SQLite/loggar/source-snapshot/backuper och märkt provepic med fyra Pending-tasks är förberedda. Nativeprofiler/recorder och faktiska avbrottsprov återstår; inga agenter eller omstart har startats. F45-acceptans0/3.
 
 **Källa:** A §§28, 45; W §§17–18, 35–40. **Berör:** Avbrottsmatris, verkliga integrationer, runbook.
 
@@ -2096,6 +2096,8 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 
 **Förberedelse startad 2026-12-03:** InProgress6/User105, task/e11-f45 från E11bas8cdbcf4. Användaren begär att testrepo/projekt förbereds. Första etappen skapar isolerad Git-fixture/SQLite/loggar och märkt provepic med User105-tasks; inga nativeagenter, avbrott eller omstart startas. Acceptans0/3 tills verkliga F45-prov genomförts.
+
+**Verifierad projektförberedelse 2026-12-03:** Användarens [HerdrTests](https://github.com/johanLstang/HerdrTests) var tomt; seedfe8a3a1 är publicerad och återläst. Fyra provtasks (A/B/C/D) i PROV F45-r1 med User105 och C→A/B-dependenser verifierade. Baseline1 PASS; oracle6 mot separat temporär referens och två negativa mutationer verifierade. Noll registrerade runs/slots, inga taskimplementationer eller native-/avbrottsprov. [Förberedelsekvitto](docs/recovery/F-45-preparation.json). F45 förblir Active och inte Done.
 
 ## Epic E-12 Härda orchestrering och gör drift spårbar
 
@@ -2333,11 +2335,11 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 49 | F-39 | Task/feature | Slutgranska epic och återför korrigeringskrav | E-10 | 10 | 0657116a-4cf9-483f-aa9f-57612d7cee39 | P1 | Done | Nej | 3/3 | E-09, F-38, X-02 | Granskad04fe7939; mergea388e6b4; post100 PASS; faktiskt native före/efter/stopp. |
 | 50 | F-40 | Task/feature | Integrera epic och fortsätt efter slutverifiering | E-10 | 10 | 4073e26d-b095-47e3-99a6-7704f757f485 | P0 | Done | Ja | 3/3 | E-09, F-39 | Granskad44cb0ef/no-ff f4d6621;35 eftertester PASS1263.82s. Native6aab460/repeat/stopp/test/Done verifierade; generell gate kvar inför F41. |
 | 51 | F-41 | Task/feature | Verifiera första kompletta autonoma epicflödet | E-10 | 10 | dc32d701-aca3-4f3d-a0fa-8a8e0e5457bb | P1 | Done | Nej | 3/3 | E-09, F-40, X-01, X-02 | Granskad7bd9c19/no-ff21b60d7; post6 PASS127.50s, runtime/migration25 PASS5.58s. R18 två nativeleveranser/fem Done; alla agenter STOPPED. |
-| 52 | E-11 | Epic | Återhämta körningar efter avbrott och omstart | — | 11 | c1a21c17-3fcf-4f15-800d-c69f61d07df8 | P1 | Active | Ja | 2/3 | E-10 Done på main | Active14; F42–F44 Done, denna Pi vald för F45/Planned5; faktisk avbrottsverifiering och mainleverans återstår. |
+| 52 | E-11 | Epic | Återhämta körningar efter avbrott och omstart | — | 11 | c1a21c17-3fcf-4f15-800d-c69f61d07df8 | P1 | Active | Ja | 2/3 | E-10 Done på main | Active15; F45 InProgress7/HerdrTests och fyra provtasks förberedda. Native-/avbrottsprov och mainleverans återstår. |
 | 53 | F-42 | Task/feature | Stäm av SQLite Git Herdr och TeamPlayer vid start | E-11 | 11 | 995ac9d9-31d6-4e87-ba5b-d8524fb2b298 | P0 | Done | Klar | 3/3 | E-10 | Done9/User105; granskad94f023d→E11 cf37091,32 eftertester/Ruff/build/CLI/wheel79+sex policies/86 pins PASS. F43 NeedsApproval5; inget ytterligare F42-arbete. |
 | 54 | F-43 | Task/feature | Återuppta verifierade sessioner och parkerade tasks | E-11 | 11 | bb3488c7-5c64-48ac-b105-72036fda275e | P0 | Done | Ja | 3/3 | E-10, F-42, X-01, X-02 | Done11; review6cf4782/no-ff9dba975/21 eftertester PASS; se slutreview. |
 | 55 | F-44 | Task/feature | Återställ halvfärdiga starter merges och synkskrivningar | E-11 | 11 | 6c45d324-00ea-473e-822b-9d31947efc75 | P0 | Done | Ja | 3/3 | E-10, F-43 | Done8; reviewa4c09df/no-ff18415ef/12 eftertester PASS; se slutreview. |
-| 56 | F-45 | Task/feature | Verifiera återhämtning genom avsiktliga avbrott | E-11 | 11 | da58688a-6542-49f4-be40-8df908a08ee0 | P1 | Active | Ja | 0/3 | E-10, F-44, X-01, X-02, X-03 | InProgress6/User105; denna Pi vald, isolerat testprojekt planerat och SSH aktiv. Förbered task-worktree före kod/prov. |
+| 56 | F-45 | Task/feature | Verifiera återhämtning genom avsiktliga avbrott | E-11 | 11 | da58688a-6542-49f4-be40-8df908a08ee0 | P1 | Active | Ja | 0/3 | E-10, F-44, X-01, X-02, X-03 | InProgress7/User105; HerdrTests/PROV F45-r1 förberedda; nativeprofiler/recorder och verkliga avbrott återstår. |
 | 57 | E-12 | Epic | Härda orchestrering och gör drift spårbar | — | 12 | be200a7c-4dad-47a1-a785-e25e84903124 | P0 | Planned | Nej | 0/3 | E-11 Done på main | Genomför ingående tasks; därefter epicacceptans och slutreview. |
 | 58 | F-46 | Task/feature | Härda project epic och task locks över processgränser | E-12 | 12 | 831d353a-a683-452f-864d-823b5908cd85 | P0 | Planned | Nej | 0/3 | E-11 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
 | 59 | F-47 | Task/feature | Inför deadlines begränsade retries och strukturerade fel | E-12 | 12 | cf9a3d67-b839-45a1-88ed-023369d7e3e5 | P0 | Planned | Nej | 0/3 | E-11, F-46 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |

@@ -1,14 +1,14 @@
 # F45 provplan och extern förutsättning X-03
 
-**Planeringsläge 2026-12-03:** användaren har valt denna Pi, `raspberrypi`/aarch64. SSH och användarens systemd-session är aktiva vid faktisk läsande kontroll. Det tidigare inputbehovet om målmaskin är besvarat; TeamPlayer Pending5/User105 och lokal Planned återlästa. E11-beskrivningen är synkad/återläst Active14. F45 har fortfarande0/3 verifierad acceptans; denna planuppdatering startar inga prov eller implementationsarbete. F44 är Done8 och E11 förblir Active/egenacceptans2/3.
+**Förberedelseläge 2026-12-03:** F45 InProgress7/User105, lokal Active, task/e11-f45. Användaren har valt denna Pi och begärt testrepo/projekt. Den separata Git-fixturen och en märkt provepic med fyra tilldelade tasks är skapade/verifierade. Native runtime, avbrottsprov och omstart har inte startats; F45-acceptans0/3. E11 förblir Active/egenacceptans2/3.
 
 ## Vald miljö och förberedelse
 
 Målmaskin: denna Pi. X-03:s val av värd är klart; isolerad provmiljö, backup och efterinsamling förbereds före avbrotten. Verklig omstart görs som sista kontrollerade steg efter säkrad kontrollpunkt och operatörens sparade övriga arbete. Inget omstartskommando har körts.
 
-Testprojektet ska bestå av ett eget återanvändbart Git-repository, planerat namn `HerdrCoordinator-Recovery-Test`, med en liten Python-fixture och oberoende tester. Det får en egen beständig SQLite-fil och logg-/backupkatalog under användarens hemkatalog samt en egen namngiven Herdr-instans. Provresurser får inga påhittade runtime-ID:n; dessa skapas och registreras av produktservices vid faktisk start.
+Testprojektet ska bestå av ett eget återanvändbart Git-repository, namn `HerdrTests`, remote https://github.com/johanLstang/HerdrTests.git, med en liten Python-fixture och oberoende tester. Det får en egen beständig SQLite-fil och logg-/backupkatalog under användarens hemkatalog samt en egen namngiven Herdr-instans. Provresurser får inga påhittade runtime-ID:n; dessa skapas och registreras av produktservices vid faktisk start.
 
-TeamPlayer använder en tydligt märkt `PROV F45-<försök>`-epic i befintliga HerdrCoordinator-projektet. Ingående provtasks tilldelas blitterbot@gmail.com. Ett nytt TeamPlayer-projekt behöver inte skapas manuellt. Provobjekten är separata från produktbackloggens F01–F50 och ännu inte skapade. Nya oberoende prov får egna försöksidentiteter; recovery inom ett prov behåller originalrun, session, worktree och operationsnycklar.
+TeamPlayer använder en tydligt märkt `PROV F45-<försök>`-epic i befintliga HerdrCoordinator-projektet. Ingående provtasks tilldelas blitterbot@gmail.com. Ett nytt TeamPlayer-projekt behöver inte skapas manuellt. Provobjekten är separata från produktbackloggens F01–F50 och skapade som PROV F45-r1, Pending. Nya oberoende prov får egna försöksidentiteter; recovery inom ett prov behåller originalrun, session, worktree och operationsnycklar.
 
 Fixturen planeras med två oberoende enkla kodtasks, en task som beror på båda samt en avsiktlig inputväntan med ett i förväg bestämt ofarligt provsvar. Detta gör två Worker-slots, beroenden, review/merge, parkering och samma-session-resume observerbara utan en stor demoapplikation.
 
@@ -38,3 +38,14 @@ Före målmaskinomstart förbereds på den valda värden en beständig efterinsa
 ## Leveransgrind
 
 F45.A1–A3 förblir omarkerade tills motsvarande faktiska prov finns. Därefter Worker READY_FOR_REVIEW → Integration-review av exakt task/epic → no-ff Task→E11 → eftertester → task Done. E11 får Done först efter samlad egenacceptans/slutreview, PR, mainmerge och slutverifiering. Inga senare beroende E12-tasks väljs medan F45/X-03 återstår.
+
+## Förberedda resurser och nästa steg
+
+- Git: [HerdrTests](https://github.com/johanLstang/HerdrTests), lokal `/home/stang/Documents/Projects/HerdrTests`, seed `fe8a3a15eaa1c74289475e136bfeef987debce45` pushad/återläst på main. Den lokala tidigare namnvarianten flyttades före någon runtime-registrering; gamla inställningar/manifest är bevarade privat.
+- Egen beständig state: `/home/stang/.local/state/herdr-coordinator/tests/F45/r1`. SQLite-schema och inställningar verifierade med noll runs/events/operationer/slots. Loggar, Git-bundle/SQLite-backup och90 frysta källpins finns. En aktiv Herdr-instans eller kompletta startprofiler påstås inte finnas ännu.
+- TeamPlayer-provepic `f60ba916-6242-402d-ac56-359a5a270580`: fyra Pending-tasks A/B/C/D tilldelade och återlästa User105. C beror på A/B. D kräver explicit operatorbeslut via den vanliga inputtjänsten även om fixturens oberoende oracle innehåller förväntat värde.
+- Baseline: ett faktiskt test PASS. Den oberoende acceptanssviten verifierades med sex fall mot en separat temporär referens och avvisade fel retention respektive saknad NFC. Dessa tillfälliga implementationer raderades; det riktiga testrepot innehåller avsiktligt inga tasklösningar. Detta är inte bevis för recovery eller levererade provtasks.
+
+[Förberedelsekvitto](F-45-preparation.json). Nästa etapp är skyddade runtime-/MCP-startprofiler och beständig före-/efterinsamling, därefter avgränsad native baslinjekörning och avbrottsmatris. Förberedelsebackupen är inte en återstartskontrollpunkt för aktiva agenter. Ingen F45-acceptans markeras före faktiska prov.
+
+Status och beskrivningar återlästa efter förberedelsen: F45 InProgress7/User105 och E11 Active15/egenacceptans2/3. Provepic och alla fyra provtasks är Pending. Detta är delresultat i F45; ingen task→epic-leverans eller F45-Done påstås.
