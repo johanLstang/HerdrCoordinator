@@ -56,3 +56,36 @@ Status och beskrivningar återlästa efter förberedelsen: F45 InProgress7/User1
 [Runner/runbook](F-45-runner.md) och [delresultat](F-45-native-progress.json) redovisar commit4a1e148, fryst implementation och privat före-/efterrecorder. OS-gränser mot faktisk Codex0.172.0 PASS,5 recorderfall samt8 kombinerade kompositionsfall PASS. Egen hc-f45-r1 kör server0.9.5; gemensam server lämnad orörd. Ingen avbrottstyp är ännu utförd.
 
 Separat originalpreflight har startat en native-agent, som visar Trust this folder för preflight/repo. Inget uppdrag har levererats. Dialogen är läst via agent get/visible; användaren ombeds besluta innan Trust and continue väljs enligt installerad herdr --skill. Taskrun252a82df/slot1 och startoperatione8c64054 sparas och återanvänds. F45 NeedsApproval9/Attention; E11 Active16; provboard fortsatt Pending. Native brokercommit/stopp, Coordinator-ACK, gate och hela avbrottsmatrisen återstår;0/3 acceptans.
+
+
+## Repositorybeslut genomfört; separat hookreview
+
+Användaren godkände båda angivna testrepon: “They are both approved”. Faktisk
+foldertrust vald och samma preflight/start återanvänd. Ingen ny agent/run/slot
+eller omsänd assignment. Native Worker implementerade answer.py och dess test;
+oberoende bwrap-unittest1 PASS på de bevarade ocommittade filerna.
+
+Nästa faktiska startuphinder är den ändrade Herdr SessionStart-hooken:
+`bash '/home/stang/.codex/herdr-agent-state.sh' session`, source User config,
+~/.codex/hooks.json. Scriptet har granskats och rapporterar verklig session-ID
+från Codex-event till lokal HERDR_SOCKET_PATH. Hooken är fortfarande untrusted;
+exakt godkännande har efterfrågats separat eftersom det är en user-level Codex
+hooktrust, inte repositorytrust. Ingen annan hook har aktiverats eller ändrats.
+
+Utan denna native sessionsrapport saknar Herdr verifierad sessionbindning.
+Commitbroker nekar korrekt WORKER_COMMIT_ASSIGNMENT_UNVERIFIED. Worker har
+avslutat med BLOCKED och behållit arbete/session. Read-only CodexAdapter kan läsa
+den verkliga originaltråden och verifiera exakt ACK före originaldeadline, men
+SID skrivs inte manuellt till state och den observationen ersätter inte
+Herdr-/process-/cwd-bindningen. Privat checkpoint preflight-registration-blocked,
+native-tråd, ACK-observation, hook-script-SHA och isolerat test säkrar underlaget.
+
+F45 NeedsApproval12/Attention, E11 Active17/egenacceptans2/3. Provboard Pending,
+mainfixtur utan registrerade runs, ingen nativegrind/brokercommit/stopp eller
+avbrottstyp/omstart. Nästa steg är operatörens kontroll av faktisk nativebindning
+på samma originalsession efter hookbeslut, sedan observation av originalstart/ACK.
+Att trust sparas bevisar inte att en redan förfluten SessionStart har körts om.
+Inga senare beroenden väljs och acceptans är fortfarande0/3.
+
+Hooktrust och SessionStart-källor har kontrollerats mot
+[officiell Codex-dokumentation](https://learn.chatgpt.com/docs/hooks).

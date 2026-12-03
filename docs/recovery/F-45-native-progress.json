@@ -1,6 +1,6 @@
 {
   "feature": "F-45",
-  "stage": "NATIVE_PREFLIGHT_FOLDER_TRUST_PENDING",
+  "stage": "NATIVE_PREFLIGHT_HERDR_HOOK_TRUST_PENDING",
   "acceptance_verified": 0,
   "source_commit": "4a1e148646fa80a81a695208762aca6bbe8093a3",
   "source_pins_count": 97,
@@ -12,7 +12,7 @@
   "preflight_task_run_id": "252a82df-4374-4386-bfc7-a31f42b76167",
   "preflight_start_operation_id": "e8c64054-a807-40ff-af64-e371d78ee94f",
   "actual_agent_name": "hc-e8c64054a80740ffaf64e371",
-  "assignment_delivered": false,
+  "assignment_delivered": true,
   "native_gate_receipt_exists": false,
   "interruption_scenarios_executed": [],
   "verification": {
@@ -24,9 +24,19 @@
   },
   "config_sha256": "4233eb79b2a2e3a2752e376fe4256137d54133c202037b8d62f08be0d5c781f8",
   "checkpoint_directory": "/home/stang/.local/state/herdr-coordinator/tests/F45/r1/checkpoints",
-  "next_action": "User decides actual preflight Trust this folder dialog; reuse original start intent",
+  "next_action": "User decides exact Herdr SessionStart hook trust; operator must verify actual original native binding/ACK without assignment resend",
   "implementation_task_status": "NeedsApproval",
-  "implementation_task_version": 9,
+  "implementation_task_version": 12,
   "epic_status": "Active",
-  "epic_version": 16
+  "epic_version": 17,
+  "repository_trust_approved": true,
+  "repository_trust_user_instruction": "They are both approved",
+  "assignment_resent": false,
+  "preflight_ack_matched": true,
+  "preflight_ack_timely": true,
+  "preflight_herdr_session_binding_verified": false,
+  "preflight_broker_commit_created": false,
+  "preflight_physical_stop_confirmed": false,
+  "preflight_independent_test": "1 passed in bwrap; uncommitted files preserved",
+  "hook_approval_pending": "bash '/home/stang/.codex/herdr-agent-state.sh' session"
 }
