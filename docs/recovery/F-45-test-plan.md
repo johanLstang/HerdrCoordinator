@@ -126,3 +126,32 @@ authorized_keys eller globala known_hosts ändrade. Själva SSH-avbrottet åters
 ## Senaste underlag
 
 [Nativefynd](F-45-native-findings.md) skiljer faktiska native-preflight/pipeline-resultat, rättade produktfel,54 riktade regressionsfall och operatörens oplanerade Integration-exit. Ursprungliga R3-filer/argv/journaler hotpatchas inte. Uppdaterad separat operatorpoll sparar verklig Attention och bevarar original-ID:n/slotar. Detta gör inte avbrottsmatrisen godkänd. F45 NeedsInput19/User105 och E11 Active19,0/3 acceptans.
+
+## SSH-prov med användarens anslutning
+
+Användaren bekräftade fungerande SSH från annan dator. F45 återupptogs
+InProgress20. `tests/native_f45_ssh_probe.py` är en separat observationsrecorder;
+en privat, SHA-bunden kopia och plan ligger under F45/r1. Den ändrar inte R3:s
+konfiguration, frysta gateway, runtime eller autentiseringsinställningar.
+
+1. Kör `~/.local/state/herdr-coordinator/tests/F45/r1/ssh-test` i ett interaktivt
+   SSH-fönster. Recorder kräver faktisk TTY och kärnobserverad processkedja till
+   rootägd sshd. När ARMED visas: svara `armed` och håll anslutningen öppen.
+2. Operatören verifierar armningen och tar en färsk läsande kontrollpunkt innan
+   användaren får instruktion att stänga enbart den egna SSH-anslutningen.
+3. Återanslut till samma Pi och kör samma kommando med `--after`. Ny SSH-process,
+   gammal process frånvarande, observerad HUP, samma boot och oförändrad plan
+   krävs. Ctrl+C eller timeout ger avbrutet prov, inte framgång.
+4. Operatören jämför oberoende SQLite/Git/arbetsfiler, run-/session-/slot-ID:n,
+   Herdr och board. Transportmarkörer ensamma verifierar aldrig appresultatet.
+
+Förberedelse:17 pytestfall PASS (10 negativa SSH-/identitets-/evidensfall och
+7 befintliga checkpointfall), Ruff PASS. Faktiskt lokalt anrop utan SSH avvisades
+INTERACTIVE_SSH_REQUIRED utan skapad armning. Privat kontrollpunkt
+`ssh-01-pre-arm`: SQLite integrity ok, Git/bundle och namngiven Herdr-läsning
+exit0, sex arbetsfilsarkiv utan osäkerhet. Detta är inte avbrottsbevis.
+
+R3:s Integration-Attention är uttryckligt startläge. SSH-provet kan verifiera
+att transportavbrottet bevarar detta läge; det verifierar inte en reparerad
+native-pipeline. Uppdaterad nativekälla och full avbrottsmatris återstår.
+F45-acceptans0/3; ingen Pi-omstart före separat färdig aktiv kontrollpunkt.
