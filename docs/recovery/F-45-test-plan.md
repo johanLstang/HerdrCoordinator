@@ -49,3 +49,10 @@ F45.A1–A3 förblir omarkerade tills motsvarande faktiska prov finns. Därefter
 [Förberedelsekvitto](F-45-preparation.json). Nästa etapp är skyddade runtime-/MCP-startprofiler och beständig före-/efterinsamling, därefter avgränsad native baslinjekörning och avbrottsmatris. Förberedelsebackupen är inte en återstartskontrollpunkt för aktiva agenter. Ingen F45-acceptans markeras före faktiska prov.
 
 Status och beskrivningar återlästa efter förberedelsen: F45 InProgress7/User105 och E11 Active15/egenacceptans2/3. Provepic och alla fyra provtasks är Pending. Detta är delresultat i F45; ingen task→epic-leverans eller F45-Done påstås.
+
+
+## Native runner 2026-12-03 — faktisk dialog väntar
+
+[Runner/runbook](F-45-runner.md) och [delresultat](F-45-native-progress.json) redovisar commit4a1e148, fryst implementation och privat före-/efterrecorder. OS-gränser mot faktisk Codex0.172.0 PASS,5 recorderfall samt8 kombinerade kompositionsfall PASS. Egen hc-f45-r1 kör server0.9.5; gemensam server lämnad orörd. Ingen avbrottstyp är ännu utförd.
+
+Separat originalpreflight har startat en native-agent, som visar Trust this folder för preflight/repo. Inget uppdrag har levererats. Dialogen är läst via agent get/visible; användaren ombeds besluta innan Trust and continue väljs enligt installerad herdr --skill. Taskrun252a82df/slot1 och startoperatione8c64054 sparas och återanvänds. F45 NeedsApproval9/Attention; E11 Active16; provboard fortsatt Pending. Native brokercommit/stopp, Coordinator-ACK, gate och hela avbrottsmatrisen återstår;0/3 acceptans.
