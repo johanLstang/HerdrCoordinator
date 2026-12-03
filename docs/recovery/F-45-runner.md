@@ -42,6 +42,33 @@ start. Kör därefter den frysta native_f45_probe.py med config-sökväg och kom
 Enbart sandboxmätning, ett positivt JSON-dokument eller ett användargodkännande
 kan inte öppna native-grinden. Saknad verifiering lämnar claim i WAIT.
 
+## Korrigerad verktygskonfiguration efter första preflighten
+
+Den första frysta revisionen hade `never` och tom godkänd MCP-katalog. Efter
+verklig hooktrust, återställd original-SID och tidsverifierad original-ACK
+nekade Codex därför worker_commit före broker. Första provet gav ingen commit
+och räknas inte som native-grind. Originalservice har stoppat dess faktiska
+processer med operation59a3b854; session, journal och ocommittade filer finns kvar.
+
+`tests/native_f45_revision.py <state-dir>` förbereder separat `revisions/r2`.
+Kommandot kräver faktisk STOPPED från original-livscykeln och ännu oregistrerad
+huvudfixtur. Det ändrar inga originalkonfigurationer, Git-refs eller boardobjekt.
+Ny preflight har egen SQLite, epic-/runidentitet och worktrees i det redan
+godkända preflightrepositoryt. Detta är ett nytt konfigurationsprov efter ett
+dokumenterat misslyckande, inte en recovery som ersätter originalidentiteter.
+
+De slutliga katalogerna och resurserna finns i revisionens `tool-scope.json`
+och [läsbara verktygsscope](F-45-tool-scope.md). `tool-approval.json` skapas endast
+efter ett faktiskt användarbeslut, med exakt scope-hash och beslutets källa/text.
+Den saknas i förberett läge. Adapter för varje roll kontrollerar beslutet och
+exakt rollkatalog innan native-/boardanslutningar öppnas. Fel scope/hash/roll
+nekas; varken globala Codex-permissioner eller sandboxgränser utökas.
+
+Efter beslut använder den nya frysta launchern explicita `approval_mode=approve`
+för just den egna rollkatalogen. Produktens process-/session-/cwd-/roll-/Git-
+kontroller gäller fortfarande varje anrop. Kör fortfarande faktisk ny native
+brokercommit, bekräftat stopp och aktuella OS-mätningar innan grinden öppnas.
+
 ## Före/efter och omstart
 
 `config.json checkpoint <unik-etikett>` skapar privat exklusiv kontrollpunkt med

@@ -1,5 +1,6 @@
 """Real Git/SQLite evidence tests; no simulated interruption is native acceptance."""
 
+import hashlib
 import json
 import sqlite3
 import tarfile
@@ -7,12 +8,15 @@ from pathlib import Path
 
 import pytest
 from native_f45_checkpoint import checkpoint, compare_boot
-from native_f45_host import adapter_for
+from native_f45_host import INTEGRATION_TOOLS, ROOT_TOOLS, WORKER_TOOLS, adapter_for
+from native_f45_permissions import with_tool_scope
+from native_f45_revision import prepare_revision
 from native_f45_setup import finalize
 from prepare_f45_project import write_json
 from test_codex_execution import execution_policy  # noqa: F401
 
 from orchestrator.adapters.git import GitAdapter
+from orchestrator.domain.worker_contracts import canonical_json
 
 
 @pytest.fixture
@@ -102,7 +106,10 @@ def test_prepared_runtime_cannot_be_overwritten(tmp_path):
     assert (tmp_path / "config.json").read_text() == "original"
 
 
-def test_f45_launch_does_not_inherit_prior_tool_approvals(execution_policy):  # noqa: F811
+def test_f45_launch_does_not_inherit_prior_tool_approvals(
+    execution_policy, monkeypatch,  # noqa: F811
+):
+    monkeypatch.setenv("HERDR_ENV", "1")
     config = dict(server="hc-f45-unit", python="/usr/bin/python3", host="/private/host.py",
                   disabled_servers=["teamplayer"], disabled_plugins=[],
                   profiles={k: execution_policy.model_copy(update={
@@ -112,3 +119,51 @@ def test_f45_launch_does_not_inherit_prior_tool_approvals(execution_policy):  # 
     for role in config["profiles"]:
         adapter = adapter_for(config, Path("/private/config.json"), role)
         assert adapter.mcp.auto_approved_tools == ()
+
+
+def test_scoped_launcher_requires_exact_operator_decision_and_role_catalog(
+    execution_policy, tmp_path, monkeypatch,  # noqa: F811
+):
+    monkeypatch.setenv("HERDR_ENV", "1")
+    config = dict(server="hc-f45-unit", python="/usr/bin/python3", host="/private/host.py",
+                  disabled_servers=["teamplayer"], disabled_plugins=[], native_project="project",
+                  user="user", policies=[dict(native_epic_id="epic", native_task_ids=["task"])],
+                  settings=dict(repository="/private/repo", max_workers=2),
+                  profiles={k: execution_policy.model_copy(update={
+                      "workspace_access": "write" if k == "worker" else "read",
+                  }).model_dump(mode="json") for k in ("worker", "integration", "coordinator")})
+    config = with_tool_scope(config, tmp_path, Path("/private/preflight"), "unit-only")
+    for role in config["profiles"]:
+        with pytest.raises(FileNotFoundError):
+            adapter_for(config, Path("/private/config.json"), role)
+    # Controlled unit data only, never a native test's consent or gate attestation.
+    decision = dict(source="USER_EXPLICIT_F45_TOOL_SCOPE", received_at="unit-fixture",
+                    user_instruction="unit-fixture", scope_sha256=hashlib.sha256(
+                        canonical_json(config["tool_approval_scope"]).encode()).hexdigest())
+    write_json(tmp_path / "tool-approval.json", decision)
+    for role, expected in (("worker", WORKER_TOOLS), ("integration", INTEGRATION_TOOLS),
+                           ("coordinator", ROOT_TOOLS)):
+        adapter = adapter_for(config, Path("/private/config.json"), role)
+        assert adapter.mcp.auto_approved_tools == expected
+        assert "--dangerously-bypass-approvals-and-sandbox" not in adapter.mcp.cli_args()
+    config["tool_grants"]["worker"].append("coordinator_epic_deliver")
+    with pytest.raises(RuntimeError, match="SCOPE_CHANGED"):
+        adapter_for(config, Path("/private/config.json"), "worker")
+    config["tool_grants"]["worker"].pop()
+    config["policies"][0]["native_epic_id"] = "different-epic"
+    with pytest.raises(RuntimeError, match="SCOPE_CHANGED"):
+        adapter_for(config, Path("/private/config.json"), "worker")
+    config["policies"][0]["native_epic_id"] = "epic"
+    (tmp_path / "tool-approval.json").write_text(json.dumps(decision | {"scope_sha256": "bad"}))
+    with pytest.raises(RuntimeError, match="EXPLICIT_TOOL_DECISION_REQUIRED"):
+        adapter_for(config, Path("/private/config.json"), "worker")
+
+
+def test_revision_preserves_existing_preparation(tmp_path):
+    prepared = tmp_path / "revisions/r2"
+    prepared.mkdir(parents=True)
+    sentinel = prepared / "original"
+    sentinel.write_text("preserved")
+    with pytest.raises(RuntimeError, match="NO_OVERWRITE"):
+        prepare_revision(tmp_path)
+    assert sentinel.read_text() == "preserved"

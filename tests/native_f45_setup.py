@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from native_f37_host import protected_config
 from native_f45_gate import isolated_argv
+from native_f45_permissions import with_tool_scope
 from prepare_f45_project import PROJECT_ID, USER_ID, write_json
 
 from orchestrator.adapters.git import GitAdapter
@@ -20,6 +21,21 @@ from orchestrator.domain.integration_contracts import EpicIntegrationSpec
 from orchestrator.domain.policy import Actor, Role
 from orchestrator.domain.worker_contracts import canonical_json
 from orchestrator.persistence.store import StateStore
+
+
+def freeze_source(source, snapshot):
+    pins = {}
+    for path in [*sorted((source / "src/orchestrator").rglob("*.py")),
+                 *sorted((source / "prompts").glob("*.md")),
+                 *sorted((source / "tests").glob("native_f45_*.py")),
+                 source / "tests/native_f37_host.py", source / "tests/native_f37_probe.py",
+                 source / "tests/prepare_f45_project.py"]:
+        name = str(path.relative_to(source))
+        target = snapshot / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+        pins[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return pins
 
 
 def finalize(root):
@@ -72,17 +88,7 @@ def finalize(root):
     source = Path(__file__).resolve().parents[1]
     source_commit = GitAdapter(source).inspect(source, "task/e11-f45", clean=True)
     snapshot = root / "runtime-source"
-    pins = {}
-    for path in [*sorted((source / "src/orchestrator").rglob("*.py")),
-                 *sorted((source / "prompts").glob("*.md")),
-                 *sorted((source / "tests").glob("native_f45_*.py")),
-                 source / "tests/native_f37_host.py", source / "tests/native_f37_probe.py",
-                 source / "tests/prepare_f45_project.py"]:
-        name = str(path.relative_to(source))
-        target = snapshot / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(path, target)
-        pins[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    pins = freeze_source(source, snapshot)
     native = tomllib.loads((Path.home() / ".codex/config.toml").read_text())
     profiles = protected_config(root / "runtime-profiles-draft.json")["profiles"]
     settings = settings.model_copy(update={"worker_test_command": argv})
@@ -124,6 +130,8 @@ def finalize(root):
                             worker_test_command=argv)
     for path in (root / "observations", home / "observations", root / "checkpoints"):
         path.mkdir(mode=0o700)
+    config = with_tool_scope(config, root, repo, "initial")
+    write_json(root / "tool-scope.json", config["tool_approval_scope"])
     write_json(root / "preflight.json", config | dict(
         root=str(home / "observations"), settings=pre_settings.model_dump(mode="json")))
     write_json(root / "config.json", config)

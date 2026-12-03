@@ -24,6 +24,7 @@ if __name__ == "__main__":
 
 from native_f37_host import protected_config
 from native_f37_probe import save
+from native_f45_permissions import approved_tools
 
 from orchestrator.adapters.codex import CodexAdapter
 from orchestrator.adapters.herdr import HerdrAdapter
@@ -92,6 +93,7 @@ def fingerprint_files(c):
             raise RuntimeError("F45_FROZEN_SOURCE_CHANGED")
     return hashlib.sha256(canonical_json(dict(
         source_pins=c["source_pins"], profiles=c["profiles"],
+        tool_grants=c.get("tool_grants", {}),
         test_command=c["settings"]["worker_test_command"],
         tools=dict(coordinator=ROOT_TOOLS, integration=INTEGRATION_TOOLS, worker=WORKER_TOOLS),
     )).encode()).hexdigest()
@@ -100,12 +102,15 @@ def fingerprint_files(c):
 def adapter_for(c, config_path, role):
     if role not in {"coordinator", "integration", "worker"}:
         raise ValueError("F45_NATIVE_ROLE_INVALID")
+    catalog = {"coordinator": ROOT_TOOLS, "integration": INTEGRATION_TOOLS,
+               "worker": WORKER_TOOLS}[role]
+    tools = approved_tools(c, role, catalog)
     return HerdrAdapter(
         c["server"], sandbox="workspace-write" if role == "worker" else "read-only",
         mcp=CodexMCPLaunch(
             command=c["python"], args=(c["host"], str(config_path), role),
             disabled_servers=tuple(c["disabled_servers"]),
-            disabled_plugins=tuple(c["disabled_plugins"]), auto_approved_tools=(),
+            disabled_plugins=tuple(c["disabled_plugins"]), auto_approved_tools=tools,
         ), execution_policy=CodexExecutionPolicy.model_validate(c["profiles"][role]),
     )
 

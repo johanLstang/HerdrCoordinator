@@ -34,16 +34,19 @@ def preflight_scope(c):
     coordinator = Actor(actor_id="f45-preflight-coordinator", role=Role.COORDINATOR,
                         project_id=c["spec"]["project_id"])
     integration = Actor(actor_id="f45-preflight-integration", role=Role.INTEGRATION,
-                        project_id=c["spec"]["project_id"], epic_run_id="f45-native-preflight")
+                        project_id=c["spec"]["project_id"], epic_run_id=c.get(
+                            "preflight_identity", {}).get("run_id", "f45-native-preflight"))
     return settings, coordinator, integration
 
 
 def start_preflight(c, path):
     settings, coordinator, integration = preflight_scope(c)
     native = adapter_for(c, path, "worker")
+    identity = c.get("preflight_identity", {})
+    epic_id = identity.get("epic_id", "PREFLIGHT")
     with StateStore(settings.sqlite_path) as store:
         epic = WorktreeService(settings, store).create_epic_worktree(
-            coordinator, epic_id="PREFLIGHT", run_id=integration.epic_run_id,
+            coordinator, epic_id=epic_id, run_id=integration.epic_run_id,
         )
         if epic.status == EpicState.PLANNED:
             StateService(store).transition_epic(
@@ -53,7 +56,7 @@ def start_preflight(c, path):
         elif epic.status != EpicState.ACTIVE:
             raise RuntimeError("F45_PREFLIGHT_STATE_CHANGED")
         spec = dict(
-            version=1, project_id=c["spec"]["project_id"], epic_id="PREFLIGHT", task_id="NATIVE",
+            version=1, project_id=c["spec"]["project_id"], epic_id=epic_id, task_id="NATIVE",
             name="F45 real restricted broker preflight",
             goal="Implement answer() returning integer42 in answer.py and real unittest in "
                  "tests/test_answer.py. Run python3 -B tests. Commit once via worker_commit "
