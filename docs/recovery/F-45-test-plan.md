@@ -212,3 +212,35 @@ en död Herdr/Codex/host. F45-acceptans fortsatt0/3 och E11 Active/egenacceptans
 Uppdaterat nativeomprov, övriga avbrott och faktisk slutlig maskinomstart
 återstår. Provtask D:s retentionfråga har nu ställts till användaren med7 dagar
 som föreslaget fixturvärde; inget svar eller sparat beslut fabriceras.
+
+## Retentionbeslut mottaget, leverans hindrad av saknad Integration
+
+Efter förklaringen att7 är ett ofarligt provvärde svarade användaren
+“ok, kör på det”. Faktiskt beslut om7 dagar sparat privat med egen input-ID,
+ursprunglig D-run/session/blocker och användarens ordagranna svar. Ingen ny
+fråga om samma värde behövs. Svaret är inte review-/mergegodkännande.
+
+Ordinarie `IntegrationControlService.call(..., resume_task, ...)` prövades mot
+originalkompositionen. Resultat FORBIDDEN, separat läsande orsaksverifiering
+INTEGRATION_RUNTIME_MISSING. Noll databasskrivningar och noll produktregistrerade
+task_resume-operationer. Ingen direkt serviceanropväg användes för att kringgå
+den saknade runtimebehörigheten. D:s ursprungliga Worker är fortsatt fysiskt
+STOPPED/PARKED med samma session och ingen slot.
+
+Prov-D flyttas administrativt från NeedsInput till Blocked: användarens input
+finns, men är ännu inte levererad till produkten. Originalförsökets state och
+argv/källpins bevaras; ingen ersättningssession eller godkänd återupptagning
+fabriceras. [Beslut och utfall](F-45-retention-input.json).
+
+Nästa tekniska åtgärd är ett separat nativeomprov med uppdaterad källa, tydligt
+märkt som ett nytt försök. Det måste få egen state/run-/boardidentitet och
+aktuell nativegrind; gamla R3-fynd och inputbeslutets faktiska provenance bevaras.
+Aktiva gamla Workers måste först säkras genom original-livscykeln så att
+Workergränsen hålls. Före-/efterprov och slutlig reboot återstår. F45/E11 Active,
+F45-acceptans0/3. Användaren behöver inte ange retentionvärdet igen.
+
+Privat `next-attempt-plan-after-r1.json` förbereder separat r2 med verifierad
+oförändrad HerdrTests-mainseed och samma två godkända repositoryrötter. Det är
+endast förberedelseplan: ingen ny runtimekonfiguration, inga nya boardobjekt eller
+native-starter har skapats. Eftercheckpoint `retention-after-guard-denial`
+bekräftar oförändrade databastabeller, refs och arbetsfilsarkiv mot före input.
