@@ -62,10 +62,12 @@ class SessionRecoveryService:
             parent = self.parents.get(epic_id)
             if not isinstance(resume, TaskResumeService) or parent is None or (
                 resume.store is not store or resume.settings != parent.startup.settings
+                or resume.lifecycle.store is not store
+                or resume.lifecycle.settings != parent.startup.settings
                 or resume.sync.project_id != project_id
                 or resume.sync.external_project_id != reader.project_id
                 or resume.sync.user_id != reader.user_id
-                or resume.lifecycle.herdr is not parent.startup.herdr
+                or resume.lifecycle.herdr.server_session != parent.startup.herdr.server_session
                 or resume.lifecycle.codex is not parent.startup.codex
             ):
                 raise SessionRecoveryError("RECOVERY_CONFIGURATION_INVALID")
@@ -110,7 +112,12 @@ class SessionRecoveryService:
         parent = self.parents.get(run.epic_run_id if isinstance(run, TaskRun) else run.id)
         if parent is None:
             return None
-        return (LifecycleObserver(parent.startup.lifecycle, parent.startup.principal)
+        # Integration and Workers may have distinct sandbox/MCP launch profiles.
+        # The trusted original resumer owns the Worker lifecycle; its normal
+        # reconnect checks still require the exact persisted Worker start binding.
+        resume = self.resumers.get(run.epic_run_id) if isinstance(run, TaskRun) else None
+        return (LifecycleObserver(resume.lifecycle if resume else parent.startup.lifecycle,
+                                  parent.startup.principal)
                 if isinstance(run, TaskRun) else parent)
 
     def _context(self, run):

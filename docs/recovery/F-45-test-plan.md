@@ -1,5 +1,7 @@
 # F45 provplan och extern förutsättning X-03
 
+**Aktuellt läge:** F45 NeedsInput19/Attention, E11 Active19. Hook/repon godkända;54 riktade tester och build/Ruff PASS på nativefynd. Original R3 bevaras med Integration-Attention, C review och D PARKED. SSH-väg efterfrågad; nytt verifierat nativeomprov, avbrottsmatris och Pi-omstart återstår. Acceptans0/3. [Detaljer och rättad auditrapportering](F-45-native-findings.md).
+
 **Förberedelseläge 2026-12-03:** F45 InProgress7/User105, lokal Active, task/e11-f45. Användaren har valt denna Pi och begärt testrepo/projekt. Den separata Git-fixturen och en märkt provepic med fyra tilldelade tasks är skapade/verifierade. Native runtime, avbrottsprov och omstart har inte startats; F45-acceptans0/3. E11 förblir Active/egenacceptans2/3.
 
 ## Vald miljö och förberedelse
@@ -89,3 +91,38 @@ Inga senare beroenden väljs och acceptans är fortfarande0/3.
 
 Hooktrust och SessionStart-källor har kontrollerats mot
 [officiell Codex-dokumentation](https://learn.chatgpt.com/docs/hooks).
+
+
+## Aktuell körning efter hookbeslut och korrigerad launcher
+
+Faktisk hooktrust Trusted och original-SID/ACK återställd utan omsänd assignment.
+Första launcherrevisionen visade därefter en verklig Codex-policynekning före
+worker_commit: never kombinerat med tom skrivverktygskatalog. R1 är fysiskt stoppad
+via originalservice, med arbete/session/journal bevarade. Den räknas inte som
+framgång. R2 är förberedd men aldrig native-startad och bevarad oförändrad.
+
+Korrigerad R3/8f44153 använder exakt rollavgränsad katalog inom det redan givna
+användaruppdraget att köra F45; separat usergodkännande av24 namn påstås inte.
+[Verktygsscope](F-45-tool-scope.md). Scope-hash och faktisk instruktion/basis/tid
+registrerade privat. Inga globala toolgrants eller nya boardobjekt.
+
+R3 native-preflight: brokercommit22d866bd5aaaf16306ba3a70cd08592235f1c3e9,
+unittest1 PASS, clean worktree, fysisk STOPPED återläst. Verifieraren kontrollerar
+faktisk native MCP-call, Git-förälder/markör, session, MCP-fingerprint och stopp.
+OS-gränser mätta igen för alla roller/testprocess. Aktuell nativegrind PASS.
+Riktiga Coordinator/Integration har registrerade ACK/SID/claims/activation och
+Integration kör PROV F45-r1 enligt max två slots och beroenden. A faktisk
+brokercommit41af5b1/test5/READY inför review, B startad. Root väntar på kontroll;
+slutreview/mainleverans hålls tills verklig avbrottsmatris verifierats.
+
+Beständiga R3-kontrollpunkter before-first-claim och baseline-workers-active har
+read-only audit0 findings. F45 InProgress15/User105 och E11 Active18/egenacceptans2/3.
+Detta är native baslinje, ingen godkänd avbrottsmatris; F45-acceptans0/3.
+SSH-prereq: localhost hostkey jämförd mot lokal systempublickey, i separat privat
+known_hosts. Befintlig BatchMode-auth ger Permission denied; inga keys,
+authorized_keys eller globala known_hosts ändrade. Själva SSH-avbrottet återstår.
+
+
+## Senaste underlag
+
+[Nativefynd](F-45-native-findings.md) skiljer faktiska native-preflight/pipeline-resultat, rättade produktfel,54 riktade regressionsfall och operatörens oplanerade Integration-exit. Ursprungliga R3-filer/argv/journaler hotpatchas inte. Uppdaterad separat operatorpoll sparar verklig Attention och bevarar original-ID:n/slotar. Detta gör inte avbrottsmatrisen godkänd. F45 NeedsInput19/User105 och E11 Active19,0/3 acceptans.

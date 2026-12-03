@@ -108,6 +108,8 @@ async def main():
                 env.settings, env.store, env.claims.reader,
                 project_id=runtime.spec.project_id, coordinator=runtime,
                 integrations=[s.plan.registered_view() for s in env.subjects.values()],
+                resumers={key: s.context()[0].scheduler.resume
+                          for key, s in env.subjects.items()},
             )
             # Inspect only; poll/retry/reconnect are separate effectful actions.
             report = await recovery.audit.inspect()
@@ -118,7 +120,11 @@ async def main():
             except Exception as error:
                 save(target / "board-uncertain.json", dict(error_type=type(error).__name__),
                      exclusive=True)
-            print(json.dumps(dict(checkpoint=str(target), findings=len(report["findings"]))))
+            findings = [*report["findings"],
+                        *(f for row in [*report["runs"], *report["operations"]]
+                          for f in row["findings"])]
+            print(json.dumps(dict(checkpoint=str(target), classification=report["classification"],
+                                  findings=len(findings))))
         elif command == "start-coordinator":
             result = runtime.start(runtime.principal)
             save(Path(c["root"]) / "start.json", result.model_dump(mode="json"))
