@@ -36,7 +36,7 @@ uv build
 
 Även Ruff och paketbygget passerade.
 
-Fortsätt prov 3 efter att Herdr kan identifiera den andra sessionen. Kör samma `prepare` igen och kontrollera att stoppjournalen innehåller föredata. Först därefter får provserver 3 stoppas och startas om för `restore`, kontroll av återanrop med samma nyckel och `finish`. Behåll gamla R2 och prov 2 som historiska resultat. Kvar för full F45-acceptans är bland annat en återupptagen flödeskedja med Integration och Worker, leverans av operatörssvaret och slutverifiering.
+Operatören fick svar från Codex i den högra panelen. Vid ny läsning saknade Herdr fortfarande sessions-ID och samma `prepare` avvisades med `RESTORE_SESSION_OWNERSHIP_UNCERTAIN`. Provservern fortsatte köra med den ursprungliga parkeringen. Operatören kan avsluta den inaktiva högra Codex-sessionen när den kan stängas. Verifiera därefter agentlistan innan prov 3 fortsätter. Kör samma `prepare` igen och kontrollera att stoppjournalen innehåller föredata. Först därefter får provserver 3 stoppas och startas om för `restore`, kontroll av återanrop med samma nyckel och `finish`. Behåll gamla R2 och prov 2 som historiska resultat. Kvar för full F45-acceptans är bland annat en återupptagen flödeskedja med Integration och Worker, leverans av operatörssvaret och slutverifiering.
 
 ## Ursprunglig provplan och efterinsamling
 
