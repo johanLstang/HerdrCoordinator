@@ -18,13 +18,14 @@ Koden finns på `task/e11-f45` i commit `0fd9a16`. Operatören parkerar Coordina
 
 Efter serverstart kontrollerar operatören samma körning och stoppnyckel med `restore_terminal` respektive `planned_terminal_restart(..., prepare=False)`. Tjänsten kontrollerar även Git-HEAD, sessionens historik, maskin, faktisk serverprocess, skal och aktiva Codex-sessioner. En lyckad registrering sparar den nya terminalen atomiskt. Ordinarie resume använder sedan samma Codex-session. Vid okänt startutfall ska samma operationsnyckel läsas igen.
 
-Tre separata, lokala Coordinator-prov använde HerdrTests och var sin SQLite-databas. Provserverns namn är `hc-f45-terminal-probe` med motsvarande suffix för prov 2 och 3. Provernas journaler ligger under F45:s privata rot i `terminal-generation-probe*`.
+Fyra separata, lokala Coordinator-prov använde HerdrTests och var sin SQLite-databas. Provserverns namn är `hc-f45-terminal-probe` med motsvarande suffix för prov 2–4. Provernas journaler ligger under F45:s privata rot i `terminal-generation-probe*`.
 
 | Prov | Observerat utfall |
 | --- | --- |
 | 1 · Codex 0.173.0 | Herdr-servern startades om. Session `01a24101-8ffe-7873-99b8-26ba48b7cf84` återupptogs på samma körning från `term_661cdeccaf1de1` till `term_661cdf4a2e2f91`. Ordinarie anslutningskontroll och slutstopp lyckades. Detta prov föregick slutversionens kontroll av ägarskap över servergränser. |
 | 2 · versionsbyte under körning | Terminalbytet registrerades. Codex-starten avbröts med `Text file busy` när den installerade binären byttes. Journalen bevarade en enda väntande resume med `START_REQUESTED`; återläsning gav okänt utfall. |
 | 3 · Codex 0.174.0 | Coordinator startade med verifierat ACK och parkerades. En annan Codex i `default`, panel `w3:p2`, saknade läsbart sessions-ID. Kontrollpunkten avvisades med `RESTORE_SESSION_OWNERSHIP_UNCERTAIN`. Den efterföljande omstarten stoppade provservern innan föredata kunde registreras. |
+| 4 · Codex 0.174.0 | Faktisk omstart av hc-f45-terminal-probe-4. Samma Coordinator och Codex-session återupptogs på ny terminal. Upprepad restore och verifierat slutstopp passerade. |
 
 På commit `0fd9a16` passerade 154 riktade tester på Pi:n (117,87 sekunder, exitkod 0). Fem av fallen kontrollerade sessionsidentitet på en annan server. Integration och Worker provades med temporär Git, SQLite och simulerad runtime. Kontrollkommandon från reporoten:
 
@@ -36,9 +37,20 @@ uv build
 
 Även Ruff och paketbygget passerade.
 
-Högerpanelen är nu fri. Efter omstarten är enbart defaultservern aktiv. Prov 3 har en verifierad parkering men saknar föredata för terminalbyte. Bevara journalen och använd ett separat prov 4 med ny databas och ny provserver.
+### Kvitto för prov 4
 
-Den återupptagna vänsterpanelen kör Codex via den gemensamma bakgrundsservern. Panelen har Herdr-miljön men verktygsprocessen saknar `HERDR_ENV` och Herdr saknar sessions-ID för panelen. Starta om endast Codex i samma panel med `codex --no-daemon resume <ursprungligt tråd-ID>`. Kontrollera verktygens faktiska panelkontext och Herdrs sessionsrapport. Parkera sedan prov 4 och kontrollera att stoppjournalen innehåller föredata innan den namngivna provservern startas om. Återuppta samma provsession och verifiera återanrop och slutstopp.
+Operatörens verktygsprocess rapporterade `HERDR_ENV=1` och panel `w3:p1`. Herdrs sessionsrapport matchade den aktuella Codex-tråden. Prov 4 använde separat server och SQLite-databas. Prov 3 hade en verifierad parkering men saknade föredata när dess server stoppades.
+
+| Observation | Resultat i prov 4 |
+| --- | --- |
+| Körning och ursprunglig session | `terminal-generation-probe-4`, `01a2412c-002a-7561-a1d7-f834d7edce8e` |
+| Före omstart | Start bekräftad. Parkering `b7fb8eac-dfaf-4b11-8b84-13ea611ecdd9` var PARKED med föredata. Noll agenter, därefter serverstopp med exitkod 0. |
+| Efter omstart | Panel `w2:p1` bytte från `term_661ce93c1438a2` till `term_661ce9887421f2`. Ordinarie resume och kontroll av anslutning verifierade den ursprungliga sessionen. |
+| Upprepat återanrop | Samma nyckel gav samma run och session. En agent och en enda lyckad resumeoperation `de14a682-ac95-439b-b9f5-cbc9e5264a5b`. |
+| Slutstopp | Första väntan på idle fick timeout. Efter exit-signalen var stoppet kortvarigt obekräftat. Återläsning med samma nyckel bekräftade STOPPED och noll agenter. Samtliga fyra journaloperationer var SUCCEEDED. Provservern stoppades med exitkod 0. |
+
+Privat journal: `~/.local/state/herdr-coordinator/tests/F45/terminal-generation-probe-4/state.db`.
+Nästa F45-prov omfattar Integration och Worker tillsammans med Coordinator, fortsatt arbete med det tidigare operatörssvaret 7 och verifiering av den samlade leveransen.
 
 ## Ursprunglig provplan och efterinsamling
 
