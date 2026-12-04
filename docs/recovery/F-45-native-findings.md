@@ -1,5 +1,9 @@
 # F45 nativefynd och återstående verifiering
 
+**Utfall 2026-12-04.** Pi-omstarten är verifierad 2026-12-04. Alla tio datakontroller passerade. Fem tasks och två epics matchade TeamPlayers sparade status och version. Taskägarna stämde. F45 är Blocked32 (Attention) på terminalbindningen. E11 är Active26. [Provresultat](F-45-host-result.json).
+
+Tidigare provanteckningar följer nedan.
+
 ## Aktuellt läge efter R2 och Herdr-omstart
 
 F45 NeedsInput30/User105→Attention inför sista manuella Pi-omstarten; E11

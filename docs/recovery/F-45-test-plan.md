@@ -1,5 +1,9 @@
 # F45 provplan och extern förutsättning X-03
 
+**Utfall 2026-12-04.** Pi-omstarten är verifierad 2026-12-04. Alla tio datakontroller passerade. Fem tasks och två epics matchade TeamPlayers sparade status och version. Taskägarna stämde. F45 är Blocked32 (Attention) på terminalbindningen. E11 är Active26. [Provresultat](F-45-host-result.json).
+
+Tidigare provanteckningar följer nedan.
+
 **Aktuellt läge:** F45 NeedsInput30/User105 → Attention inför manuell värdomstart; E11 Active25/egenacceptans2/3. Nytt R2 har A/B/C verifierat Done, D PARKED och sparat användarvärde7. Controller-SIGTERM, Integration-Codex exit/resume och Coordinatorns icke terminala park/resume PASS. Herdr-omstarten gav verklig Attention eftersom terminal-ID byts; originaldata är bevarade och automatisk fortsättning är inte verifierad. [R2-resultat](F-45-r2.md), [Herdr-utfall](F-45-herdr-result.json) och [värdomstartsplan](F-45-host-reboot.md). F45-acceptans0/3. Äldre lägen nedan är daterad historik.
 
 **Förberedelseläge 2026-12-03:** F45 InProgress7/User105, lokal Active, task/e11-f45. Användaren har valt denna Pi och begärt testrepo/projekt. Den separata Git-fixturen och en märkt provepic med fyra tilldelade tasks är skapade/verifierade. Native runtime, avbrottsprov och omstart har inte startats; F45-acceptans0/3. E11 förblir Active/egenacceptans2/3.

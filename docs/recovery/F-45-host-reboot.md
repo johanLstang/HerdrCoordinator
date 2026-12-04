@@ -1,12 +1,18 @@
-# F45: sista manuella Pi-omstartsprovet
+# F45 – verifierad Pi-omstart den 4 december 2026
 
-Provet är förberett på denna Pi och körs sist. Ingen värdomstart har utförts. [Förberedelsekvitto](F-45-host-preparation.json):
-218 skyddade filhashar,6 ursprungliga nativejournaler säkerhetskopierade,
-SQLite integrity ok, Gitbundle och6 aktuella arbetsfilsarkiv. Efterinsamlarens
-verkliga prov på samma boot gav REBOOT_NOT_OBSERVED/exit3 utan efterarkiv.
-Användaren behöver spara annat arbete, köra `sudo reboot`, återansluta till Pi:n
-och skriva att återanslutningen är klar i samma Codex-konversation. Starta inte
-nya provagenter eller radera sessions-/statefiler. Codex utför efterinsamlingen.
+Operatören startade om Pi:n och återanslöt. På samma maskin ändrades kernelns boot-ID.
+SQLite-tabellerna, Git-referenserna, arbetsfilerna, de sex sessionsjournalerna och användarens sparade svar klarade jämförelsen med kontrollpunkten. Alla tio kontroller passerade.
+Vid separat läsning av TeamPlayer stämde status och version för de sju berörda objekten och ägare för alla fem tasks. [Verifierat resultat](F-45-host-result.json).
+
+Provservern var avstängd efter omstarten. Efter datainsamlingen startades enbart hc-f45-r2. Herdr återställde panel w2:p1, men med ännu ett nytt terminal-ID. Den sparade layouten från före omstarten saknade agentreferenser i alla sju paneler och servern rapporterade noll agenter efteråt. En läsande avstämning hittade samma hinder för Coordinator, Integration och D som före omstarten. Herdrs dokumentation beskriver hur layouten återställs och vilka sparade agentreferenser som krävs för native resume. [Herdr 0.9.5 om sessionsåterställning](https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/docs/next/website/src/content/docs/session-state.mdx).
+
+## Beslut om terminalbyte
+
+F45:s nuvarande kontrakt kräver att terminal-ID stämmer med ursprungsregistreringen. Efter en serveromstart kan samma panel innehålla ett nytt skal. Det gör att enbart panelnummer och sökväg inte räcker för att ge det skalet den tidigare agentens rättigheter.
+
+Förslaget är att lägga till en särskild återställningsoperation för planerade avbrott. Före stoppet binder operatörstjänsten körningen till maskinen, den namngivna servern, ursprunglig panel, worktree, Codex-session, startprofil och ett verifierat stopp. Efter omstarten måste tjänsten verifiera dessa uppgifter, att panelen är ledig och att ingen annan agent äger sessionen. En beständig operationsnyckel och atomisk registrering av den verifierade nya terminalgenerationen skyddar mot dubbel start. Vid osäkerhet stannar körningen i Attention. Prova detta i en separat körning med föredata insamlade enligt det nya kontraktet och bevara R2 som belägg för det gamla beteendet.
+
+## Ursprunglig provplan och efterinsamling
 
 Privat plan och föredata ligger i
 `/home/stang/.local/state/herdr-coordinator/tests/F45/r2/host-reboot/plan.json`.

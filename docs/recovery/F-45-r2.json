@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "stage": "WAITING_MANUAL_HOST_REBOOT_WITH_DECLARED_HERDR_ATTENTION",
+  "stage": "HOST_REBOOT_VERIFIED_TERMINAL_BINDING_BLOCKED",
   "source_commit": "3ddb29893b350842c0c2a70ac20d260b6b7ca8a1",
   "server": "hc-f45-r2",
   "native_project_id": "d2ee4c75-7b80-465f-83ac-1750854a8e80",
@@ -45,12 +45,12 @@
   "integration_codex_exit_resume": "PASS",
   "coordinator_nonterminal_park_resume": "PASS",
   "herdr_restart": "ATTENTION_TERMINAL_ID_CHANGED",
-  "host_reboot": "NOT_RUN",
+  "host_reboot": "DATA_PRESERVED_WITH_DECLARED_ATTENTION",
   "epic_head": "6e4f3d41d4698d84aeba4e1d6ec5e833215de90a",
   "operator_source_commit": "ec9d24688a7cbba09892bc9413bf51fa0c230428",
   "herdr_work_resumption_verified": false,
-  "product_task_status": "NeedsInput",
-  "product_task_version": 30,
+  "product_task_status": "Blocked",
+  "product_task_version": 32,
   "epic_status": "Active",
-  "epic_version": 25
+  "epic_version": 26
 }
