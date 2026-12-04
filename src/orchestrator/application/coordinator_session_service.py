@@ -8,6 +8,11 @@ from uuid import UUID
 
 from orchestrator.adapters.herdr import HerdrError
 from orchestrator.application.coordinator_runtime_service import CoordinatorRuntimeService
+from orchestrator.application.terminal_restart import (
+    live_binding,
+    terminal_restart,
+    verify_restored_destination,
+)
 from orchestrator.domain.coordinator import ProjectOperation
 from orchestrator.domain.models import utc_now
 
@@ -98,7 +103,8 @@ class CoordinatorSessionService:
         # A new boot proves the old kernel processes are gone, but never proves
         # that a new pane with different ownership is the original launch target.
         pane = self.runtime.herdr.pane(run.herdr_pane_id)
-        if (any(pane.get(k) != v for k, v in op.result["anchor"]["binding"].items())
+        start = self.store.get_project_operation(run.project_id, self.runtime.KIND, run.id)
+        if (any(pane.get(k) != v for k, v in live_binding(start).items())
                 or pane.get("cwd") != run.worktree_path):
             raise CoordinatorSessionError("COORDINATOR_PARK_PANE_CHANGED")
         if identity["boot_id"] != op.result["machine"]["boot_id"]:
@@ -108,6 +114,25 @@ class CoordinatorSessionService:
                     and info.get("pane_id") == run.herdr_pane_id
                     and len(foreground) == 1 and foreground[0]["pid"] == info["shell_pid"])
         return self.runtime._stopped(run, op)
+
+    def prepare_terminal_restart(self, actor, *, park_key):
+        return self._terminal_restart(actor, park_key, prepare=True)
+
+    def restore_terminal(self, actor, *, park_key):
+        return self._terminal_restart(actor, park_key, prepare=False)
+
+    def _terminal_restart(self, actor, park_key, *, prepare):
+        with self.runtime.lock(), self.store.transaction():
+            run, start = self._scope(actor, park_key)
+            self._busy()
+            park = self.store.get_project_operation(run.project_id, self.PARK, park_key)
+            if park is None or park.result["anchor"] != self._anchor(run, start):
+                raise CoordinatorSessionError("ORIGINAL_COORDINATOR_PARK_REQUIRED")
+            head = self.runtime.main()
+            if head != park.result["main_commit"]:
+                raise CoordinatorSessionError("COORDINATOR_PARK_MAIN_CHANGED")
+            return terminal_restart(self.runtime, run, start, park, head, prepare=prepare,
+                                    project_operation=True)
 
     def park(self, actor, *, key):
         with self.runtime.lock():
@@ -182,6 +207,7 @@ class CoordinatorSessionService:
             if op is None:
                 if not self._stopped(run, park):
                     raise CoordinatorSessionError("COORDINATOR_STOP_PROOF_REQUIRED")
+                verify_restored_destination(self.runtime, run, start, park, self.runtime.main)
                 self.runtime.codex.read_session(run.codex_session_id, run.worktree_path)
                 policy = getattr(self.runtime.herdr, "execution_policy", None)
                 if policy is not None:
@@ -199,7 +225,7 @@ class CoordinatorSessionService:
             agent = self.runtime.herdr.get_agent(run.coordinator_agent_id)
             if agent is None:
                 raise CoordinatorSessionError("COORDINATOR_RESUME_OUTCOME_UNKNOWN")
-            facts = self.runtime.herdr.verify_agent(agent, start.result["binding"],
+            facts = self.runtime.herdr.verify_agent(agent, live_binding(start),
                                                     run.worktree_path, run.coordinator_agent_id)
             if not facts["ready"] or facts["session_id"] != run.codex_session_id:
                 raise CoordinatorSessionError("COORDINATOR_RESUME_UNCONFIRMED")

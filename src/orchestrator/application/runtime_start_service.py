@@ -6,6 +6,7 @@ from uuid import uuid4
 from orchestrator.adapters.git import GitError
 from orchestrator.adapters.herdr import HerdrAdapter, HerdrError
 from orchestrator.application.state_service import StateError, StateService
+from orchestrator.application.terminal_restart import live_binding
 from orchestrator.application.worker_slots import SlotError, WorkerSlots
 from orchestrator.application.worktree_service import WorktreeError, WorktreeService
 from orchestrator.config import Settings
@@ -191,7 +192,7 @@ class RuntimeStartService:
 
     def _observe(self, actor, run, op):
         run, op = self._prepare(actor, run.id, isinstance(run, TaskRun))
-        binding, name = op.result["binding"], op.result["name"]
+        binding, name = live_binding(op), op.result["name"]
         pane = self.herdr.pane(binding["pane_id"])
         if (
             any(pane.get(k) != v for k, v in binding.items())

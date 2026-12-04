@@ -1,6 +1,7 @@
 """Shared atomic Worker reservations. Callers must first authorize the owning run."""
 
 from orchestrator.adapters.processes import ProcessObserver
+from orchestrator.application.terminal_restart import process_proof_inactive
 from orchestrator.domain.models import TaskRun, utc_now
 from orchestrator.domain.states import TaskState
 
@@ -72,7 +73,7 @@ class WorkerSlots:
                 and bool(proof["identities"])
                 and bool(proof["groups"])
                 and all(root in proof["identities"] for root in roots)
-                and self.processes.inactive(proof)
+                and process_proof_inactive(self.processes, run, start, op)
             )
 
         try:

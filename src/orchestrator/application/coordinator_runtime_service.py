@@ -15,6 +15,7 @@ from orchestrator.adapters.git import GitAdapter
 from orchestrator.adapters.herdr import HerdrError
 from orchestrator.adapters.processes import ProcessObserver
 from orchestrator.application.runtime_assignment_service import digest
+from orchestrator.application.terminal_restart import live_binding
 from orchestrator.domain.coordinator import CoordinatorRun, ProjectOperation
 from orchestrator.domain.coordinator_contracts import CoordinatorSpec
 from orchestrator.domain.models import utc_now
@@ -142,7 +143,7 @@ class CoordinatorRuntimeService:
             raise CoordinatorError("COORDINATOR_PROCESS_MISSING")
         verifier = (getattr(self.herdr, "verify_agent_for_stop", self.herdr.verify_agent)
                     if for_stop else self.herdr.verify_agent)
-        facts = verifier(agent, binding, run.worktree_path, run.coordinator_agent_id)
+        facts = verifier(agent, live_binding(op), run.worktree_path, run.coordinator_agent_id)
         if op.result.get("processes") != facts["processes"]:
             raise CoordinatorError("COORDINATOR_PROCESS_CHANGED")
         if run.codex_session_id is not None and facts["session_id"] != run.codex_session_id:

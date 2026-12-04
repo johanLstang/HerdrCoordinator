@@ -10,6 +10,7 @@ from orchestrator.adapters.git import GitError
 from orchestrator.adapters.herdr import HerdrError
 from orchestrator.application.runtime_start_service import RuntimeStartError, RuntimeStartService
 from orchestrator.application.state_service import StateError, StateService
+from orchestrator.application.terminal_restart import live_binding
 from orchestrator.application.worktree_service import WorktreeError
 from orchestrator.domain.models import Operation, utc_now
 from orchestrator.domain.policy import Role, VerifiedFacts
@@ -69,7 +70,7 @@ class RuntimeAssignmentService:
         return run, start
 
     def _runtime(self, run, start):
-        binding = start.result["binding"]
+        binding = live_binding(start)
         pane = self.herdr.pane(binding["pane_id"])
         if (
             any(pane.get(k) != v for k, v in binding.items())

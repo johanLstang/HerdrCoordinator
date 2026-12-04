@@ -11,6 +11,12 @@ from orchestrator.application.git_integration_service import IntegrationError
 from orchestrator.application.runtime_start_service import RuntimeStartError, RuntimeStartService
 from orchestrator.application.state_service import StateError, StateService
 from orchestrator.application.task_delivery_evidence import known_merge, passed_test
+from orchestrator.application.terminal_restart import (
+    live_binding,
+    process_proof_inactive,
+    terminal_restart,
+    verify_restored_destination,
+)
 from orchestrator.application.worker_slots import SlotError, WorkerSlots
 from orchestrator.application.worktree_service import WorktreeError
 from orchestrator.domain.models import Operation, TaskRun, utc_now
@@ -64,8 +70,27 @@ class RuntimeLifecycleService:
             raise LifecycleError("RUNTIME_BINDING_UNVERIFIED")
         return run, op
 
+    def planned_terminal_restart(self, actor, run_id, *, stop_key, prepare):
+        """Operator composition only; never exposed through the agent tool catalog."""
+        with self.store.transaction():
+            task = self.store.get_task(run_id) is not None
+            run, start = self._validate(actor, run_id, task)
+            if task and (run.internal_status != TaskState.PARKED or run.worker_slot is not None):
+                raise LifecycleError("RESTORE_PARKED_WORKER_REQUIRED")
+            epic = self.store.get_epic(run.epic_run_id) if task else run
+            if epic is None or epic.status != EpicState.ACTIVE:
+                raise LifecycleError("EPIC_NOT_ACTIVE")
+            self._busy(run)
+            stop = self.store.get_operation(run.project_id, "stop_runtime", stop_key)
+            if stop is None or stop.task_run_id != (run.id if task else None) or (
+                stop.epic_run_id != epic.id
+            ):
+                raise LifecycleError("RESTORE_ORIGINAL_STOP_REQUIRED")
+            head = self.start.worktrees.verify_owned_worktree(run)
+            return terminal_restart(self, run, start, stop, head, prepare=prepare)
+
     def _pane(self, run, start):
-        binding = start.result["binding"]
+        binding = live_binding(start)
         pane = self.herdr.pane(binding["pane_id"])
         if (
             any(pane.get(k) != v for k, v in binding.items())
@@ -82,7 +107,7 @@ class RuntimeLifecycleService:
         verifier = (getattr(self.herdr, "verify_agent_for_stop", self.herdr.verify_agent)
                     if for_stop else self.herdr.verify_agent)
         facts = verifier(
-            agent, start.result["binding"], run.worktree_path, start.result["name"]
+            agent, live_binding(start), run.worktree_path, start.result["name"]
         )
         if not changed_process and facts["processes"] != start.result["processes"]:
             raise LifecycleError("RUNTIME_PROCESS_CHANGED")
@@ -125,7 +150,7 @@ class RuntimeLifecycleService:
             and info.get("pane_id") == start.result["binding"]["pane_id"]
             and len(foreground) == 1
             and foreground[0]["pid"] == info["shell_pid"]
-            and self.processes.inactive(op.result["process_proof"])
+            and process_proof_inactive(self.processes, run, start, op)
         )
 
     def reconnect_task(self, actor, run_id):
@@ -410,6 +435,9 @@ class RuntimeLifecycleService:
                     if o.status == "SUCCEEDED"
                     and o.result["generation"] == start.result.get("generation", start.id)
                 ]
+                marker = start.result.get("planned_restart")
+                if marker and marker["generation"] == start.result.get("generation", start.id):
+                    stopped = [o for o in stopped if o.id == marker["stop_id"]]
                 if (
                     not stopped
                     or not self._inactive(run, start, stopped[-1])
@@ -417,6 +445,8 @@ class RuntimeLifecycleService:
                     and run.internal_status != TaskState.PARKED
                 ):
                     raise LifecycleError("RESUME_REQUIRES_VERIFIED_STOP")
+                verify_restored_destination(self, run, start, stopped[-1],
+                    lambda: self.start.worktrees.verify_owned_worktree(run))
                 self.codex.read_session(run.codex_session_id, run.worktree_path)
                 if task:
                     try:
