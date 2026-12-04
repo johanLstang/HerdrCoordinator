@@ -24,7 +24,7 @@ Tre separata, lokala Coordinator-prov använde HerdrTests och var sin SQLite-dat
 | --- | --- |
 | 1 · Codex 0.173.0 | Herdr-servern startades om. Session `01a24101-8ffe-7873-99b8-26ba48b7cf84` återupptogs på samma körning från `term_661cdeccaf1de1` till `term_661cdf4a2e2f91`. Ordinarie anslutningskontroll och slutstopp lyckades. Detta prov föregick slutversionens kontroll av ägarskap över servergränser. |
 | 2 · versionsbyte under körning | Terminalbytet registrerades. Codex-starten avbröts med `Text file busy` när den installerade binären byttes. Journalen bevarade en enda väntande resume med `START_REQUESTED`; återläsning gav okänt utfall. |
-| 3 · Codex 0.174.0 | Coordinator startade med verifierat ACK och parkerades. En annan Codex i `default`, panel `w3:p2`, saknade läsbart sessions-ID. Kontrollpunkten avvisades med `RESTORE_SESSION_OWNERSHIP_UNCERTAIN`. Provets ursprungliga skal och server finns kvar. |
+| 3 · Codex 0.174.0 | Coordinator startade med verifierat ACK och parkerades. En annan Codex i `default`, panel `w3:p2`, saknade läsbart sessions-ID. Kontrollpunkten avvisades med `RESTORE_SESSION_OWNERSHIP_UNCERTAIN`. Den efterföljande omstarten stoppade provservern innan föredata kunde registreras. |
 
 På commit `0fd9a16` passerade 154 riktade tester på Pi:n (117,87 sekunder, exitkod 0). Fem av fallen kontrollerade sessionsidentitet på en annan server. Integration och Worker provades med temporär Git, SQLite och simulerad runtime. Kontrollkommandon från reporoten:
 
@@ -36,7 +36,9 @@ uv build
 
 Även Ruff och paketbygget passerade.
 
-Operatören fick svar från Codex i den högra panelen. Vid ny läsning saknade Herdr fortfarande sessions-ID och samma `prepare` avvisades med `RESTORE_SESSION_OWNERSHIP_UNCERTAIN`. Provservern fortsatte köra med den ursprungliga parkeringen. Operatören kan avsluta den inaktiva högra Codex-sessionen när den kan stängas. Verifiera därefter agentlistan innan prov 3 fortsätter. Kör samma `prepare` igen och kontrollera att stoppjournalen innehåller föredata. Först därefter får provserver 3 stoppas och startas om för `restore`, kontroll av återanrop med samma nyckel och `finish`. Behåll gamla R2 och prov 2 som historiska resultat. Kvar för full F45-acceptans är bland annat en återupptagen flödeskedja med Integration och Worker, leverans av operatörssvaret och slutverifiering.
+Högerpanelen är nu fri. Efter omstarten är enbart defaultservern aktiv. Prov 3 har en verifierad parkering men saknar föredata för terminalbyte. Bevara journalen och använd ett separat prov 4 med ny databas och ny provserver.
+
+Den återupptagna vänsterpanelen kör Codex via den gemensamma bakgrundsservern. Panelen har Herdr-miljön men verktygsprocessen saknar `HERDR_ENV` och Herdr saknar sessions-ID för panelen. Starta om endast Codex i samma panel med `codex --no-daemon resume <ursprungligt tråd-ID>`. Kontrollera verktygens faktiska panelkontext och Herdrs sessionsrapport. Parkera sedan prov 4 och kontrollera att stoppjournalen innehåller föredata innan den namngivna provservern startas om. Återuppta samma provsession och verifiera återanrop och slutstopp.
 
 ## Ursprunglig provplan och efterinsamling
 
