@@ -6,11 +6,37 @@ Vid separat läsning av TeamPlayer stämde status och version för de sju berör
 
 Provservern var avstängd efter omstarten. Efter datainsamlingen startades enbart hc-f45-r2. Herdr återställde panel w2:p1, men med ännu ett nytt terminal-ID. Den sparade layouten från före omstarten saknade agentreferenser i alla sju paneler och servern rapporterade noll agenter efteråt. En läsande avstämning hittade samma hinder för Coordinator, Integration och D som före omstarten. Herdrs dokumentation beskriver hur layouten återställs och vilka sparade agentreferenser som krävs för native resume. [Herdr 0.9.5 om sessionsåterställning](https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/docs/next/website/src/content/docs/session-state.mdx).
 
-## Beslut om terminalbyte
+## Godkänt beslut om terminalbyte
 
-F45:s nuvarande kontrakt kräver att terminal-ID stämmer med ursprungsregistreringen. Efter en serveromstart kan samma panel innehålla ett nytt skal. Det gör att enbart panelnummer och sökväg inte räcker för att ge det skalet den tidigare agentens rättigheter.
+Det ursprungliga R2-kontraktet kräver att terminal-ID stämmer med ursprungsregistreringen. Efter en serveromstart kan samma panel innehålla ett nytt skal. Det gör att enbart panelnummer och sökväg inte räcker för att ge det skalet den tidigare agentens rättigheter.
 
-Förslaget är att lägga till en särskild återställningsoperation för planerade avbrott. Före stoppet binder operatörstjänsten körningen till maskinen, den namngivna servern, ursprunglig panel, worktree, Codex-session, startprofil och ett verifierat stopp. Efter omstarten måste tjänsten verifiera dessa uppgifter, att panelen är ledig och att ingen annan agent äger sessionen. En beständig operationsnyckel och atomisk registrering av den verifierade nya terminalgenerationen skyddar mot dubbel start. Vid osäkerhet stannar körningen i Attention. Prova detta i en separat körning med föredata insamlade enligt det nya kontraktet och bevara R2 som belägg för det gamla beteendet.
+Operatören godkände den 4 december 2026 att lägga till en särskild återställningsoperation för planerade avbrott. Före stoppet binder operatörstjänsten körningen till maskinen, den namngivna servern, ursprunglig panel, worktree, Codex-session, startprofil och ett verifierat stopp. Efter omstarten måste tjänsten verifiera dessa uppgifter, att panelen är ledig och att ingen annan agent äger sessionen. En beständig operationsnyckel och atomisk registrering av den verifierade nya terminalgenerationen skyddar mot dubbel start. Vid osäkerhet stannar körningen i Attention. Prova detta i en separat körning med föredata insamlade enligt det nya kontraktet och bevara R2 som belägg för det gamla beteendet.
+
+## Verifiering av planerat terminalbyte den 4 december
+
+Koden finns på `task/e11-f45` i commit `0fd9a16`. Operatören parkerar Coordinator genom ordinarie tjänst och anropar `prepare_terminal_restart` med parkeringens nyckel medan ursprungsterminalen finns kvar. För Integration och en parkerad Worker använder operatören `planned_terminal_restart` med den ursprungliga stoppnyckeln och `prepare=True`. SQLite sparar kontrollpunkten i stoppjournalen.
+
+Efter serverstart kontrollerar operatören samma körning och stoppnyckel med `restore_terminal` respektive `planned_terminal_restart(..., prepare=False)`. Tjänsten kontrollerar även Git-HEAD, sessionens historik, maskin, faktisk serverprocess, skal och aktiva Codex-sessioner. En lyckad registrering sparar den nya terminalen atomiskt. Ordinarie resume använder sedan samma Codex-session. Vid okänt startutfall ska samma operationsnyckel läsas igen.
+
+Tre separata, lokala Coordinator-prov använde HerdrTests och var sin SQLite-databas. Provserverns namn är `hc-f45-terminal-probe` med motsvarande suffix för prov 2 och 3. Provernas journaler ligger under F45:s privata rot i `terminal-generation-probe*`.
+
+| Prov | Observerat utfall |
+| --- | --- |
+| 1 · Codex 0.173.0 | Herdr-servern startades om. Session `01a24101-8ffe-7873-99b8-26ba48b7cf84` återupptogs på samma körning från `term_661cdeccaf1de1` till `term_661cdf4a2e2f91`. Ordinarie anslutningskontroll och slutstopp lyckades. Detta prov föregick slutversionens kontroll av ägarskap över servergränser. |
+| 2 · versionsbyte under körning | Terminalbytet registrerades. Codex-starten avbröts med `Text file busy` när den installerade binären byttes. Journalen bevarade en enda väntande resume med `START_REQUESTED`; återläsning gav okänt utfall. |
+| 3 · Codex 0.174.0 | Coordinator startade med verifierat ACK och parkerades. En annan Codex i `default`, panel `w3:p2`, saknade läsbart sessions-ID. Kontrollpunkten avvisades med `RESTORE_SESSION_OWNERSHIP_UNCERTAIN`. Provets ursprungliga skal och server finns kvar. |
+
+På commit `0fd9a16` passerade 154 riktade tester på Pi:n (117,87 sekunder, exitkod 0). Fem av fallen kontrollerade sessionsidentitet på en annan server. Integration och Worker provades med temporär Git, SQLite och simulerad runtime. Kontrollkommandon från reporoten:
+
+```sh
+uv run --locked pytest -q tests/test_runtime_lifecycle.py tests/test_herdr_restart.py tests/test_coordinator_session.py tests/test_worker_slots.py tests/test_runtime_start.py tests/test_runtime_assignment.py tests/test_coordinator_runtime.py
+uv run --locked ruff check .
+uv build
+```
+
+Även Ruff och paketbygget passerade.
+
+Fortsätt prov 3 efter att Herdr kan identifiera den andra sessionen. Kör samma `prepare` igen och kontrollera att stoppjournalen innehåller föredata. Först därefter får provserver 3 stoppas och startas om för `restore`, kontroll av återanrop med samma nyckel och `finish`. Behåll gamla R2 och prov 2 som historiska resultat. Kvar för full F45-acceptans är bland annat en återupptagen flödeskedja med Integration och Worker, leverans av operatörssvaret och slutverifiering.
 
 ## Ursprunglig provplan och efterinsamling
 
