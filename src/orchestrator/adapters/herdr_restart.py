@@ -83,6 +83,17 @@ def _check_sessions(herdr, session_id):
 
 
 def empty_terminal(herdr, binding, label, cwd, session_id):
+    if not session_id:
+        raise HerdrError("RESTORE_SESSION_OWNERSHIP_UNCERTAIN")
+    return _empty_terminal(herdr, binding, label, cwd, session_id)
+
+
+def empty_start_terminal(herdr, binding, label, cwd):
+    """For an initial launch that has no registered Codex session yet."""
+    return _empty_terminal(herdr, binding, label, cwd, None)
+
+
+def _empty_terminal(herdr, binding, label, cwd, session_id):
     """Match saved layout, kernel shell and the actual server supervising that shell."""
     try:
         panes = herdr.call("pane", "list", "--workspace", binding["workspace_id"])["panes"]
@@ -115,7 +126,8 @@ def empty_terminal(herdr, binding, label, cwd, session_id):
         ):
             raise HerdrError("RESTORE_SERVER_UNVERIFIED")
         stamp = (server / "stat").read_text().rsplit(")", 1)[1].split()[19]
-        _check_sessions(herdr, session_id)
+        if session_id is not None:
+            _check_sessions(herdr, session_id)
         final_pane = herdr.pane(binding["pane_id"])
         final_info = herdr.process_info(binding["pane_id"])
         if (

@@ -30,6 +30,14 @@ EpicRun och TaskRun får nullable `herdr_server_session`, `herdr_tab_id`, `herdr
 
 Operation är unik per (project_id,start_runtime,run_id). Externa Herdrreferenser har provider `herdr:<server-session>` så att lokala w1-ID:n i skilda servrar inte krockar; befintliga relationer och owner-index skyddar resurser i samma projekt. Operatören får inte återanvända servernamn och nya terminaler som gamla ownershipbevis. Run/operation är också bundna till faktisk F-05-creation-operation och Gitbranchägare.
 
+## Återförsök vid första Worker-starten
+
+Ett nytt anrop till samma `start_task` kan återförsöka den första starten en gång. Detta gäller profilbundna Workers på Linux. Under det ursprungliga Herdr-anropet observerar tjänsten den faktiska Codex-binären, startargumenten, arbetskatalogen och processgruppen i den registrerade terminalen. Processen ska vara en efterkommande till panelens skal. Tjänsten binder observationen till startoperation, maskin, boot, server, skal, slot, Integration och Git-HEAD i SQLite. En förlorad transport, en oobserverad snabb exit eller en krasch före journalföringen lämnar försöket i observation.
+
+Före återförsök ska originalprocessen och dess processgrupp vara inaktiva. Tjänsten verifierar samma lediga terminal, worktree och rena commit, att ingen Codex använder arbetskatalogen samt att ingen uppdragsoperation registrerats. Run ska fortfarande vara STARTING med samma reserverade slot och utan registrerat sessions-ID. Beslutet om återförsök skrivs med SQLite-skrivlås före anropet till Herdr. Även efter nätfel eller omstart kan senare anrop bara observera detta andra försök. WORKING kräver fortfarande ordinarie leverans och ACK.
+
+Äldre startoperationer utan processobservation följer den tidigare återläsningen. Operatörens rapport och pane-utskrift räcker inte för att starta om dem. [Verkligt prov och R3](../recovery/F-45-r3.md).
+
 ## Verifiering
 
 Kontrollerade CLI-fakta testas med verkliga temporära Git-repos/worktrees och SQLite: start/reopen/dubbelstart, samtidiga anrop för samma run, max två reserverade slots, scope/roll, workspace-/startavbrott, trust-blockerare, fel cwd/branch och branchändring efter workspace-skapande, metadatarestriktion och CLI-kanaler/timeout. FakeHerdr är uttryckligen en adapterfixture.
