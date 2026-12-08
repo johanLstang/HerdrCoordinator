@@ -150,6 +150,11 @@ class HerdrAdapter:
         except (KeyError, TypeError):
             raise HerdrError("INVALID_RUNTIME_RESPONSE") from None
 
+    def observe_stopped_terminal(self, binding, label, cwd):
+        from orchestrator.adapters.herdr_restart import empty_start_terminal
+
+        return empty_start_terminal(self, binding, label, cwd)
+
     def pane(self, pane_id: str) -> dict:
         try:
             value = self.call("pane", "get", pane_id)["pane"]

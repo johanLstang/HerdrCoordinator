@@ -6,6 +6,7 @@ from uuid import UUID
 from orchestrator.adapters.codex import CodexAdapter, CodexError
 from orchestrator.adapters.git import GitError
 from orchestrator.adapters.herdr import HerdrError
+from orchestrator.adapters.herdr_restart import verify_retired_terminal
 from orchestrator.adapters.processes import ProcessError, ProcessObserver
 from orchestrator.application.git_integration_service import IntegrationError
 from orchestrator.application.runtime_start_service import RuntimeStartError, RuntimeStartService
@@ -182,6 +183,59 @@ class RuntimeLifecycleService:
             and o.result["generation"] == start.result.get("generation", start.id)
         ]
         return run.worker_slot is None and bool(stopped) and self._inactive(run, start, stopped[-1])
+
+    def confirm_delivered_worker_inactive(self, actor, run_id, delivery_key):
+        """Read-only aggregate check against the stop used by the completed delivery."""
+        return self._call(self._delivered_inactive, actor, run_id, delivery_key)
+
+    def _delivered_inactive(self, actor, run_id, delivery_key):
+        run, start = self._validate(actor, run_id, True, require_worktree=False)
+        delivery = self.store.get_operation(run.project_id, "task_merge", delivery_key)
+        if (
+            run.internal_status != TaskState.DONE or run.worker_slot is not None
+            or not run.completed_at or not run.codex_session_id or not run.merge_commit
+            or delivery is None or delivery.status != "SUCCEEDED"
+            or delivery.task_run_id != run.id or delivery.epic_run_id != run.epic_run_id
+            or delivery.result.get("stage") != "DONE"
+            or delivery.result.get("merge_commit") != run.merge_commit
+        ):
+            return False
+        stop = self.store.get_operation(
+            run.project_id, "stop_runtime", "delivery-stop:" + delivery.id
+        )
+        if (
+            stop is None or stop.id != delivery.result.get("stop_id")
+            or stop.result.get("delivery_key") != delivery_key
+            or not self.slots.confirm_stopped(run, stop.id)
+        ):
+            return False
+        try:
+            return self._inactive(run, start, stop)
+        except LifecycleError as error:
+            if str(error) != "RUNTIME_PANE_CHANGED":
+                raise
+        assignment = self.store.get_operation(run.project_id, "dispatch_assignment", run.id)
+        if (
+            assignment is None or assignment.status != "SUCCEEDED"
+            or assignment.epic_run_id != run.epic_run_id or assignment.task_run_id != run.id
+            or assignment.result.get("stage") != "CONFIRMED"
+            or assignment.result.get("start_operation_id") != start.id
+            or not isinstance(assignment.result.get("ack"), dict)
+            or assignment.result["ack"].get("session_id") != run.codex_session_id
+        ):
+            raise LifecycleError("DELIVERED_SESSION_HISTORY_UNVERIFIED")
+        binding = live_binding(start)
+        before = stop.result.get("delivery_terminal")
+        if before is None:
+            # Older receipts can still have an observed original server and shell.
+            witness = start.result.get("first_launch") or {}
+            if witness.get("operation") == start.id:
+                before = witness.get("terminal")
+        verify_retired_terminal(
+            self.herdr, binding, start.result["label"], run.worktree_path,
+            run.worker_agent_id, run.codex_session_id, before,
+        )
+        return True
 
     def reconnect_epic(self, actor, run_id):
         return self._call(self._reconnect, actor, run_id, False)
@@ -374,11 +428,21 @@ class RuntimeLifecycleService:
                         facts=VerifiedFacts(inactivity_confirmed=True),
                     )
                 self.slots.release_stopped(run, op)
+            result = {"stage": "STOPPED", "inactive": True}
+            observe = getattr(self.herdr, "observe_stopped_terminal", None)
+            if delivery_key and observe is not None:
+                binding = live_binding(current)
+                try:
+                    observed = observe(binding, current.result["label"], run.worktree_path)
+                    if observed["terminal_id"] == binding["terminal_id"]:
+                        result["delivery_terminal"] = observed
+                except HerdrError:
+                    pass  # The verified stop remains valid on its original terminal.
             return self._finish(
                 op,
                 status="SUCCEEDED",
                 error_code=None,
-                result={"stage": "STOPPED", "inactive": True},
+                result=result,
             )
 
     def resume_task(self, actor, run_id, *, key):

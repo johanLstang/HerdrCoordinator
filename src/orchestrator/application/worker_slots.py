@@ -27,7 +27,7 @@ class WorkerSlots:
             raise SlotError("WORKER_RESERVATION_OWNER_CHANGED")
         return current
 
-    def _stopped(self, run, stop_id=None):
+    def confirm_stopped(self, run, stop_id=None):
         start = self.store.get_operation(run.project_id, "start_runtime", run.id)
         if (
             start is None
@@ -102,7 +102,7 @@ class WorkerSlots:
             }
         ):
             return
-        if run.internal_status in {TaskState.PARKED, TaskState.DONE} and self._stopped(run):
+        if run.internal_status in {TaskState.PARKED, TaskState.DONE} and self.confirm_stopped(run):
             return
         raise SlotError("WORKER_UNRESERVED_RUNTIME_UNVERIFIED")
 
@@ -162,7 +162,7 @@ class WorkerSlots:
             if (
                 run.internal_status != TaskState.PARKED
                 or run.worker_slot is not None
-                or not self._stopped(run, stop_id)
+                or not self.confirm_stopped(run, stop_id)
             ):
                 raise SlotError("WORKER_RESUME_RESERVATION_UNVERIFIED")
             return self._reserve(run)

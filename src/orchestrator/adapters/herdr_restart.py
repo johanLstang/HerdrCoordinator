@@ -157,3 +157,54 @@ def _empty_terminal(herdr, binding, label, cwd, session_id):
         )
     except (OSError, KeyError, TypeError, ValueError, IndexError, subprocess.SubprocessError):
         raise HerdrError("RESTORE_OBSERVATION_UNVERIFIED") from None
+
+
+def verify_no_codex_in_worktree(cwd, *, active_code, uncertain_code):
+    root = Path(cwd)
+    for path in Path("/proc").iterdir():
+        if not path.name.isdigit():
+            continue
+        try:
+            if path.stat().st_uid != os.getuid() or (path / "comm").read_text().strip() != "codex":
+                continue
+            argv = (path / "cmdline").read_bytes().split(b"\0")
+            if os.fsencode(cwd) in argv:
+                raise HerdrError(active_code)
+            current = Path(os.readlink(path / "cwd").removesuffix(" (deleted)"))
+            if current.is_relative_to(root):
+                raise HerdrError(active_code)
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        except OSError:
+            raise HerdrError(uncertain_code) from None
+
+
+def verify_retired_terminal(herdr, binding, label, cwd, name, session_id, before):
+    """Observe a retired Worker without adopting the replacement terminal."""
+    if not isinstance(before, dict) or before.get("terminal_id") != binding["terminal_id"]:
+        raise HerdrError("DELIVERED_TERMINAL_HISTORY_UNVERIFIED")
+    try:
+        UUID(before["boot_id"])
+        for identity_key in ("server", "shell"):
+            pid, stamp = before[identity_key]
+            if (type(pid) is not int or pid <= 0
+                    or not isinstance(stamp, str) or not stamp.isdigit()):
+                raise ValueError
+        after = empty_terminal(herdr, binding, label, cwd, session_id)
+        if (
+            after["terminal_id"] == before["terminal_id"]
+            or after["machine_sha256"] != before["machine_sha256"]
+            or after["boot_id"] == before["boot_id"] and (
+                after["server"] == before["server"] or after["shell"] == before["shell"]
+                or process_exists(before["server"]) or process_exists(before["shell"])
+            )
+        ):
+            raise HerdrError("DELIVERED_SERVER_RESTART_UNVERIFIED")
+    except (OSError, KeyError, ValueError, TypeError, AttributeError, IndexError):
+        raise HerdrError("DELIVERED_TERMINAL_HISTORY_UNVERIFIED") from None
+    if herdr.get_agent(name) is not None:
+        raise HerdrError("DELIVERED_WORKER_STILL_ACTIVE")
+    verify_no_codex_in_worktree(
+        cwd, active_code="DELIVERED_WORKER_STILL_ACTIVE",
+        uncertain_code="DELIVERED_WORKER_INACTIVITY_UNVERIFIED",
+    )

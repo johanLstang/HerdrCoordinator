@@ -6,7 +6,7 @@ from pathlib import Path
 from threading import Event
 
 from orchestrator.adapters.herdr import HerdrError, process_stamp
-from orchestrator.adapters.herdr_restart import empty_start_terminal
+from orchestrator.adapters.herdr_restart import empty_start_terminal, verify_no_codex_in_worktree
 from orchestrator.adapters.processes import ProcessError, ProcessObserver
 
 
@@ -104,21 +104,6 @@ def verify_worker_exit(herdr, operation, cwd):
     actual = empty_start_terminal(herdr, data["binding"], data["label"], cwd)
     if actual != witness["terminal"] or herdr.get_agent(data["name"]) is not None:
         raise HerdrError("FIRST_WORKER_TERMINAL_CHANGED")
-    # Also reject an independently launched Codex in this worktree.
-    root = Path(cwd)
-    for path in Path("/proc").iterdir():
-        if not path.name.isdigit():
-            continue
-        try:
-            if path.stat().st_uid != os.getuid() or (path / "comm").read_text().strip() != "codex":
-                continue
-            argv = (path / "cmdline").read_bytes().split(b"\0")
-            if os.fsencode(cwd) in argv:
-                raise HerdrError("FIRST_WORKER_STILL_ACTIVE")
-            current = Path(os.readlink(path / "cwd").removesuffix(" (deleted)"))
-            if current.is_relative_to(root):
-                raise HerdrError("FIRST_WORKER_STILL_ACTIVE")
-        except (FileNotFoundError, ProcessLookupError):
-            continue
-        except OSError:
-            raise HerdrError("FIRST_WORKER_EXIT_UNVERIFIED") from None
+    verify_no_codex_in_worktree(
+        cwd, active_code="FIRST_WORKER_STILL_ACTIVE", uncertain_code="FIRST_WORKER_EXIT_UNVERIFIED"
+    )

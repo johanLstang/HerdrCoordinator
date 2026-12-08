@@ -375,3 +375,74 @@ def test_current_physical_worker_evidence_not_just_saved_stop(delivered):
     with pytest.raises(RuntimeError):
         asyncio.run(service.complete(actor, "e", key="not-physically-stopped"))
     assert not control.store.get_operations("e", kind=service.STEP)
+
+
+def test_aggregate_requires_exact_delivery_stop_after_rotation(setup, monkeypatch):  # noqa: F811
+    from orchestrator.adapters.herdr import HerdrError
+    from orchestrator.application import runtime_lifecycle_service
+
+    control, runtime, actor, _, sessions = setup
+    def capture(binding, label, cwd):
+        assert sessions.pane(binding["pane_id"])["cwd"] == cwd
+        return dict(terminal_id=binding["terminal_id"], shell=[22, "200"], server=[21, "190"],
+                    machine_sha256="a" * 64, boot_id="ce501670-5653-4fdb-9a9b-804786654573")
+    monkeypatch.setattr(sessions, "observe_stopped_terminal", capture, raising=False)
+    asyncio.run(deliver(control, runtime, sessions))
+    service = completion(control)
+    run = task(control, "F-01")
+    start = control.store.get_operation("p", "start_runtime", run.id)
+    parent = control.store.get_operation("p", "task_merge", "merge-F-01")
+    stop = control.store.get_operation("p", "stop_runtime", "delivery-stop:" + parent.id)
+    binding = start.result["binding"]
+    shell_receipt = stop.result["delivery_terminal"]
+    assert shell_receipt == capture(binding, start.result["label"], run.worktree_path)
+    sessions.workspaces[binding["pane_id"]]["terminal_id"] = "new-terminal"
+    visited = []
+
+    def verify(herdr, original, label, cwd, name, sid, before):
+        visited.append(run.id)
+        assert (original, label, cwd, name, sid, before) == (
+            binding, start.result["label"], run.worktree_path,
+            run.worker_agent_id, run.codex_session_id, shell_receipt,
+        )
+
+    monkeypatch.setattr(runtime_lifecycle_service, "verify_retired_terminal", verify)
+    writes = control.store.db.total_changes
+    snapshot = asyncio.run(service._snapshot(actor, actor.epic_run_id))
+    assert len(snapshot["manifest"]) == 3 and visited == [run.id]
+    assert control.store.db.total_changes == writes
+    assert control.store.get_operation("p", "start_runtime", run.id) == start
+
+    def reject(*args):
+        raise HerdrError("RESTORE_SESSION_OWNERSHIP_UNCERTAIN")
+
+    monkeypatch.setattr(runtime_lifecycle_service, "verify_retired_terminal", reject)
+    with pytest.raises(EpicCompletionError, match="RESTORE_SESSION_OWNERSHIP_UNCERTAIN"):
+        asyncio.run(service._snapshot(actor, actor.epic_run_id))
+
+    assignment = control.store.get_operation("p", "dispatch_assignment", run.id)
+    changed = assignment.result | {"ack": assignment.result["ack"] | {"session_id": "different"}}
+    control.store.update_operation(assignment.model_copy(update={"result": changed}))
+    with pytest.raises(EpicCompletionError, match="DELIVERED_SESSION_HISTORY_UNVERIFIED"):
+        asyncio.run(service._snapshot(actor, actor.epic_run_id))
+    control.store.update_operation(assignment)
+
+    for changes in ({"generation": "other"}, {"inactive": False}, {"delivery_key": "merge-F-02"}):
+        control.store.update_operation(stop.model_copy(update={"result": stop.result | changes}))
+        with pytest.raises(EpicCompletionError, match="WORKER_STOP_UNVERIFIED"):
+            asyncio.run(service._snapshot(actor, actor.epic_run_id))
+
+    # A legacy stop can use the independently recorded first-launch observation.
+    historic = stop.result.copy()
+    del historic["delivery_terminal"]
+    control.store.update_operation(stop.model_copy(update={"result": historic}))
+    witness = {"operation": start.id, "terminal": shell_receipt}
+    control.store.update_operation(start.model_copy(update={
+        "result": start.result | {"first_launch": witness},
+    }))
+    monkeypatch.setattr(runtime_lifecycle_service, "verify_retired_terminal", verify)
+    starts = sessions.starts
+    handed_off = asyncio.run(service.complete(actor, actor.epic_run_id, key="after-rotation"))
+    assert handed_off.result["stage"] == "EPIC_READY_FOR_REVIEW"
+    assert asyncio.run(service.require_current(actor, actor.epic_run_id, key="after-rotation"))
+    assert sessions.starts == starts

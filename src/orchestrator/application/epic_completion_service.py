@@ -6,6 +6,7 @@ from pathlib import Path
 
 from orchestrator.application.git_integration_service import GitIntegrationService
 from orchestrator.application.runtime_assignment_service import digest
+from orchestrator.application.runtime_lifecycle_service import LifecycleError
 from orchestrator.application.state_service import StateService
 from orchestrator.application.task_delivery_evidence import known_merge, passed_test
 from orchestrator.domain.epic_completion import EpicCompletionSpec
@@ -137,20 +138,13 @@ class EpicCompletionService:
             delivery = deliveries[0]
             sha = known_merge(self.settings, self.store, task, delivery, require_tip=False)
             test = passed_test(self.store, task, delivery, sha)
-            stop = next(
-                (
-                    o
-                    for o in self.store.get_operations(epic.id, kind="stop_runtime")
-                    if o.id == delivery.result.get("stop_id")
-                ),
-                None,
-            )
-            if (
-                stop is None
-                or stop.status != "SUCCEEDED"
-                or stop.task_run_id != task.id
-                or not self.scheduler.merge.lifecycle.confirm_task_inactive(actor, task.id)
-            ):
+            try:
+                inactive = self.scheduler.merge.lifecycle.confirm_delivered_worker_inactive(
+                    actor, task.id, delivery.idempotency_key
+                )
+            except LifecycleError as error:
+                raise EpicCompletionError(str(error)) from error
+            if not inactive:
                 raise EpicCompletionError("EPIC_COMPLETION_WORKER_STOP_UNVERIFIED")
             context = self.store.get_operation(
                 task.project_id, "task_review_request", delivery.result["context_key"]
@@ -181,7 +175,7 @@ class EpicCompletionService:
                     "worker_agent_id": task.worker_agent_id,
                     "delivery_id": delivery.id,
                     "aftertest": test.model_dump(mode="json"),
-                    "stop_id": stop.id,
+                    "stop_id": delivery.result["stop_id"],
                     "runtime_status": "STOPPED",
                     "worker_slot": None,
                     "context": context.result["context"],
