@@ -21,6 +21,7 @@ class TeamPlayerError(RuntimeError):
         self.current_version = current_version if type(current_version) is int else None
 
 
+MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 READ_TOOLS = frozenset({"get_me", "list_projects", "list_epics", "list_tasks", "get_task"})
 
 
@@ -93,7 +94,9 @@ async def teamplayer_connection(
         private_headers = headers()
         async with httpx2.AsyncClient(headers=private_headers, timeout=timeout_seconds) as http:
             async with Client(
-                streamable_http_client(endpoint, http_client=http),
+                streamable_http_client(
+                    endpoint, http_client=http, max_sse_event_size=MAX_RESPONSE_BYTES
+                ),
                 mode="legacy",
                 read_timeout_seconds=timeout_seconds,
             ) as client:
@@ -192,7 +195,7 @@ class TeamPlayerMCPAdapter:
             texts = [block.text for block in result.content if block.type == "text"]
             if len(texts) != 1:
                 raise TeamPlayerError("TEAMPLAYER_RESPONSE_INVALID")
-            if len(texts[0].encode()) > 16 * 1024 * 1024:
+            if len(texts[0].encode()) > MAX_RESPONSE_BYTES:
                 raise TeamPlayerError("TEAMPLAYER_RESPONSE_TOO_LARGE")
 
             def unique(pairs):
