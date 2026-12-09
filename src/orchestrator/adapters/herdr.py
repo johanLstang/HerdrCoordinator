@@ -74,6 +74,10 @@ class HerdrAdapter:
                 self.execution_policy.verify_files(cwd)
             except ExecutionPolicyError:
                 raise HerdrError("EXECUTION_POLICY_FILES_UNVERIFIED") from None
+        return self._configured_args(cwd)
+
+    def _configured_args(self, cwd):
+        """Original operator argv, without asserting current launch-file safety."""
         return [
             "--no-daemon",
             *(["--sandbox", self.sandbox] if self.execution_policy is None else []),
@@ -146,6 +150,11 @@ class HerdrAdapter:
         except (KeyError, TypeError):
             raise HerdrError("INVALID_RUNTIME_RESPONSE") from None
 
+    def observe_stopped_terminal(self, binding, label, cwd):
+        from orchestrator.adapters.herdr_restart import empty_start_terminal
+
+        return empty_start_terminal(self, binding, label, cwd)
+
     def pane(self, pane_id: str) -> dict:
         try:
             value = self.call("pane", "get", pane_id)["pane"]
@@ -208,6 +217,13 @@ class HerdrAdapter:
             raise HerdrError("INVALID_RUNTIME_RESPONSE") from None
 
     def verify_agent(self, agent: dict, binding: dict, cwd: str, name: str) -> dict:
+        return self._verify_agent(agent, binding, cwd, name, stopping=False)
+
+    def verify_agent_for_stop(self, agent: dict, binding: dict, cwd: str, name: str) -> dict:
+        """Only a lifecycle stop may use the pinned running image after package drift."""
+        return self._verify_agent(agent, binding, cwd, name, stopping=True)
+
+    def _verify_agent(self, agent, binding, cwd, name, *, stopping):
         try:
             if (
                 agent["name"] != name
@@ -218,7 +234,8 @@ class HerdrAdapter:
             ):
                 raise ValueError
             info = self.process_info(binding["pane_id"])
-            required = self._launch_args(cwd)
+            required = (self._configured_args(cwd) if stopping and self.execution_policy
+                        else self._launch_args(cwd))
             cli = shutil.which("codex")
             if cli is None:
                 raise HerdrError("CODEX_EXECUTABLE_UNVERIFIED")
@@ -258,7 +275,15 @@ class HerdrAdapter:
                     pid = process["pid"]
                     if type(pid) is not int or pid <= 0:
                         raise ValueError
-                    processes.append({"pid": pid, "start_time": process_stamp(pid, args, cwd)})
+                    stamp = process_stamp(pid, args, cwd)
+                    if stopping and self.execution_policy is not None and native:
+                        try:
+                            self.execution_policy.verify_running_binary(pid)
+                        except ExecutionPolicyError:
+                            raise HerdrError("EXECUTION_POLICY_PROCESS_UNVERIFIED") from None
+                        if process_stamp(pid, args, cwd) != stamp:
+                            raise ValueError
+                    processes.append({"pid": pid, "start_time": stamp})
             if info["pane_id"] != binding["pane_id"] or not processes or (
                 self.execution_policy is not None and not pinned_native
             ):

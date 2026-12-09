@@ -15,6 +15,10 @@ class CodexError(RuntimeError):
 
 
 class CodexAdapter:
+    # Full registered Integration history includes repeated review contexts.
+    # Keep a finite per-message bound consistent with the journal reader below.
+    MAX_METADATA_BYTES = 8 << 20
+
     def read_session(self, session_id: str, cwd: str) -> dict:
         thread = self.read_thread(session_id, cwd, include_turns=False)
         return {"id": thread["id"], "session_id": thread["sessionId"], "cwd": thread["cwd"]}
@@ -57,7 +61,7 @@ class CodexAdapter:
                 if not chunk:
                     break
                 pending += chunk
-                if len(pending) > 1024 * 1024:
+                if len(pending) > self.MAX_METADATA_BYTES:
                     raise CodexError("CODEX_METADATA_TOO_LARGE")
             raise CodexError("CODEX_METADATA_UNKNOWN")
 

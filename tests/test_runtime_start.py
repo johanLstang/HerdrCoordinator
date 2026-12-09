@@ -498,3 +498,110 @@ def test_known_workspace_ids_survive_cli_response_with_wrong_cwd(setup, monkeypa
     assert s.store.get_task("t1").herdr_workspace_id == "w42"
     assert len(s.store.get_references("e")) == 4
     assert not any(args[:2] == ["agent", "start"] for args in seen)
+
+
+def _observe_failed_first_launch(monkeypatch, setup):
+    service, _, actor, herdr = setup
+    herdr.execution_policy = object()
+
+    def started_and_exited(adapter, op, cwd):
+        adapter.starts += 1
+        return {
+            "operation": op.id,
+            "terminal": {"terminal_id": "term_1"},
+            "processes": {"identities": [{"pid": 42, "start_time": "1"}], "groups": [42]},
+        }
+
+    module = "orchestrator.application.runtime_start_service."
+    monkeypatch.setattr(module + "observed_worker_start", started_and_exited)
+    with pytest.raises(RuntimeStartError, match="START_OUTCOME_UNKNOWN"):
+        service.start_task(actor, "t1")
+    return module
+
+
+def test_first_worker_retry_reopen_reuses_run_slot_and_consumes_intent_once(setup, monkeypatch):
+    s, _, actor, h = setup
+    module = _observe_failed_first_launch(monkeypatch, setup)
+    monkeypatch.setattr(module + "verify_worker_exit", lambda *args: None)
+    old = s.store.get_task("t1")
+    with StateStore(s.settings.sqlite_path) as db:
+        service = RuntimeStartService(s.settings, db, h)
+        assert service.start_task(actor, old.id).worker_slot == old.worker_slot
+        assert service.start_task(actor, old.id).herdr_terminal_id == old.herdr_terminal_id
+        op = db.get_operation("p", service.KIND, old.id)
+        assert op.result["retry_reserved_at"] and op.result["first_launch"]["operation"] == op.id
+    assert len(h.workspaces) == 1 and h.starts == 2
+
+
+@pytest.mark.parametrize("reason", ["active", "dispatch", "actor", "dirty", "uncertain-retry"])
+def test_failed_first_worker_rejects_ambiguous_or_used_retry(setup, monkeypatch, reason):
+    from orchestrator.domain.models import Operation
+
+    s, _, actor, h = setup
+    module = _observe_failed_first_launch(monkeypatch, setup)
+
+    def check_exit(*args):
+        if reason == "active":
+            raise HerdrError("FIRST_WORKER_STILL_ACTIVE")
+
+    monkeypatch.setattr(module + "verify_worker_exit", check_exit)
+    if reason == "dispatch":
+        s.store.add_operation(
+            Operation(
+                project_id="p",
+                epic_run_id="e",
+                task_run_id="t1",
+                kind="dispatch_assignment",
+                idempotency_key="test",
+            )
+        )
+    if reason == "actor":
+        actor = actor.model_copy(update={"actor_id": "other-integration"})
+    if reason == "dirty":
+        (Path(s.store.get_task("t1").worktree_path) / "new").write_text("unsaved work")
+    if reason == "uncertain-retry":
+
+        def lost(*args):
+            h.starts += 1
+            raise HerdrError("UNKNOWN_RUNTIME_OUTCOME")
+
+        monkeypatch.setattr(h, "start_agent", lost)
+    for _ in range(2):
+        with pytest.raises(RuntimeStartError):
+            s.start_task(actor, "t1")
+    op = s.store.get_operation("p", s.KIND, "t1")
+    assert ("retry_reserved_at" in op.result) == (reason == "uncertain-retry")
+    assert h.starts == (2 if reason == "uncertain-retry" else 1)
+    assert s.store.get_task("t1").worker_slot == 1
+
+
+def test_concurrent_retry_observes_reserved_attempt_without_launching(setup, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    s, _, actor, h = setup
+    module = _observe_failed_first_launch(monkeypatch, setup)
+    monkeypatch.setattr(module + "verify_worker_exit", lambda *args: None)
+    entered, release = Event(), Event()
+    launch = h.start_agent
+
+    def wait_before_launch(*args):
+        entered.set()
+        assert release.wait(10)
+        launch(*args)
+
+    def retry():
+        with StateStore(s.settings.sqlite_path) as db:
+            return RuntimeStartService(s.settings, db, h).start_task(actor, "t1")
+
+    monkeypatch.setattr(h, "start_agent", wait_before_launch)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(retry)
+        assert entered.wait(10)
+        try:
+            with pytest.raises(RuntimeStartError, match="START_OUTCOME_UNKNOWN"):
+                s.start_task(actor, "t1")
+        finally:
+            release.set()
+        assert future.result(timeout=10).worker_slot == 1
+    assert h.starts == 2 and len(h.workspaces) == 1

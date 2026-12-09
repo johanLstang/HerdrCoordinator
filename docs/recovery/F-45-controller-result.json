@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "verified_at": "2026-12-03T20:32:50.656067+00:00",
+  "case": "actual_controller_sigterm_and_reconstruction",
+  "controller_before": {
+    "pid": 2720030,
+    "parent": 2033460,
+    "start_time": "156407421",
+    "name": "python",
+    "uid": 1000
+  },
+  "controller_after": {
+    "pid": 2784239,
+    "parent": 2033460,
+    "start_time": "156449246",
+    "name": "python",
+    "uid": 1000
+  },
+  "old_controller_absent": true,
+  "actual_exit_code": 143,
+  "same_product_run_session_slot_state": true,
+  "original_root_and_integration_connected": true,
+  "original_d_still_waiting_input": true,
+  "no_new_start_resume_commit_merge_or_input": true,
+  "refs_graph_worktrees_files_unchanged": true,
+  "review_and_external_references_unchanged": true,
+  "sqlite_integrity_ok": true,
+  "before_checkpoint_sha256": "d167f881df642aa8a99cffca2a457f50115b84f41596d346d7b538d0013bb3ad",
+  "after_checkpoint_sha256": "87e05da834baa4a5bcc4557660e85f884f2479e9797eb89c177b81d6b3d7fe25",
+  "operator_script_sha256": "92ff3785b7c1393f01fe507cd95ff684e27ecbaa0816b96030b34739f613e625",
+  "runtime_source_commit": "3ddb29893b350842c0c2a70ac20d260b6b7ca8a1",
+  "native_agents_signaled": false,
+  "result": "PASS",
+  "full_interruption_matrix_verified": false,
+  "f45_acceptance": "0/3"
+}

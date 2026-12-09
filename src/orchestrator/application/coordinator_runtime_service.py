@@ -15,6 +15,7 @@ from orchestrator.adapters.git import GitAdapter
 from orchestrator.adapters.herdr import HerdrError
 from orchestrator.adapters.processes import ProcessObserver
 from orchestrator.application.runtime_assignment_service import digest
+from orchestrator.application.terminal_restart import live_binding
 from orchestrator.domain.coordinator import CoordinatorRun, ProjectOperation
 from orchestrator.domain.coordinator_contracts import CoordinatorSpec
 from orchestrator.domain.models import utc_now
@@ -118,7 +119,7 @@ class CoordinatorRuntimeService:
             self.store.update_project_operation(saved)
             return saved
 
-    def _native(self, run, op):
+    def _native(self, run, op, *, for_stop=False):
         if run is None or run.completed_at is not None or (
             run.id != self.run_id or run.project_id != self.spec.project_id
             or run.actor_id != self.principal.actor_id
@@ -131,10 +132,18 @@ class CoordinatorRuntimeService:
         binding = op.result.get("binding")
         if not binding or any(getattr(run, "herdr_" + k) != v for k, v in binding.items()):
             raise CoordinatorError("COORDINATOR_BINDING_MISMATCH")
+        if not for_stop and any(
+            o.status == "PENDING" for kind in ("coordinator_session_park",
+                                               "coordinator_session_resume")
+            for o in self.store.project_operations(run.id, kind=kind)
+        ):
+            raise CoordinatorError("COORDINATOR_SESSION_LIFECYCLE_PENDING")
         agent = self.herdr.get_agent(run.coordinator_agent_id)
         if agent is None:
             raise CoordinatorError("COORDINATOR_PROCESS_MISSING")
-        facts = self.herdr.verify_agent(agent, binding, run.worktree_path, run.coordinator_agent_id)
+        verifier = (getattr(self.herdr, "verify_agent_for_stop", self.herdr.verify_agent)
+                    if for_stop else self.herdr.verify_agent)
+        facts = verifier(agent, live_binding(op), run.worktree_path, run.coordinator_agent_id)
         if op.result.get("processes") != facts["processes"]:
             raise CoordinatorError("COORDINATOR_PROCESS_CHANGED")
         if run.codex_session_id is not None and facts["session_id"] != run.codex_session_id:
@@ -241,6 +250,22 @@ class CoordinatorRuntimeService:
             with self.store.transaction():
                 run = CoordinatorRun.model_validate(run.model_dump() | dict(codex_session_id=sid))
                 self.store.update_coordinator(run)
+        proof = self._ack_proof(run, op, sid)
+        if op.result["stage"] == "REGISTERED":
+            if run.status != "ACTIVE" or op.result.get("ack") != proof:
+                raise CoordinatorError("COORDINATOR_REGISTRATION_CHANGED")
+            return run
+        with self.store.transaction():
+            registered = CoordinatorRun.model_validate(run.model_dump() | dict(
+                status="ACTIVE", codex_session_id=sid,
+            ))
+            self.store.update_coordinator(registered)
+            op = self._save(op, stage="REGISTERED", ack=proof)
+            self.store.update_project_operation(op.model_copy(update={"status": "SUCCEEDED"}))
+        return registered
+
+    def _ack_proof(self, run, op, sid):
+        """Original assignment/ACK history, also checkable while physically parked."""
         expected = dict(
             version=1, status="COORDINATOR_READY", project_id=run.project_id,
             coordinator_run_id=run.id, correlation_id=op.id,
@@ -288,18 +313,7 @@ class CoordinatorRuntimeService:
             if utc_now() > datetime.fromisoformat(op.result["deadline"]):
                 raise CoordinatorError("COORDINATOR_ACK_TIMEOUT")
             raise CoordinatorError("COORDINATOR_ACK_UNVERIFIED")
-        if op.result["stage"] == "REGISTERED":
-            if run.status != "ACTIVE" or op.result.get("ack") != matches[0]:
-                raise CoordinatorError("COORDINATOR_REGISTRATION_CHANGED")
-            return run
-        with self.store.transaction():
-            registered = CoordinatorRun.model_validate(run.model_dump() | dict(
-                status="ACTIVE", codex_session_id=sid,
-            ))
-            self.store.update_coordinator(registered)
-            op = self._save(op, stage="REGISTERED", ack=matches[0])
-            self.store.update_project_operation(op.model_copy(update={"status": "SUCCEEDED"}))
-        return registered
+        return matches[0]
 
     def connection_principal(self, actor):
         self.scope(actor)
@@ -331,12 +345,16 @@ class CoordinatorRuntimeService:
             if op is not None and op.coordinator_run_id != self.run_id:
                 raise CoordinatorError("COORDINATOR_STOP_KEY_CONFLICT")
             if op is None:
+                if any(o.status == "PENDING" for kind in ("coordinator_session_park",
+                                                          "coordinator_session_resume")
+                       for o in self.store.project_operations(self.run_id, kind=kind)):
+                    raise CoordinatorError("COORDINATOR_SESSION_OPERATION_PENDING")
                 pending = [o for o in self.store.project_operations(
                     self.run_id, kind="coordinator_stop"
                 ) if o.status == "PENDING"]
                 if pending:
                     raise CoordinatorError("COORDINATOR_STOP_ALREADY_PENDING")
-                facts = self._native(run, start)
+                facts = self._native(run, start, for_stop=True)
                 info = self.herdr.process_info(run.herdr_pane_id)
                 proof = self.processes.capture(facts["processes"], info["shell_pid"])
                 op = ProjectOperation(
@@ -348,7 +366,7 @@ class CoordinatorRuntimeService:
                 self.store.add_project_operation(op)
                 self.herdr.interrupt(run.coordinator_agent_id)
             if op.result["stage"] == "INTERRUPT_PENDING":
-                facts = self._native(run, start)
+                facts = self._native(run, start, for_stop=True)
                 if not facts["ready"]:
                     raise CoordinatorError("COORDINATOR_STOP_NOT_IDLE")
                 op = self._save(op, stage="EXIT_PENDING")

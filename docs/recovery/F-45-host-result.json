@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "recorded_at": "2026-12-04T12:16:23.679142+00:00",
+  "checks": {
+    "new_boot": true,
+    "same_hostname": true,
+    "same_configuration": true,
+    "sqlite_integrity_ok": true,
+    "all_database_tables_unchanged": true,
+    "git_refs_graph_worktrees_unchanged": true,
+    "current_worktree_archives_unchanged": true,
+    "preserved_archive_exclusions": true,
+    "saved_user_parameter_unchanged": true,
+    "native_history_unchanged": true
+  },
+  "stage": "HOST_DATA_PRESERVED_WITH_DECLARED_ATTENTION",
+  "before_boot_id": "a790c27d-433f-41fe-ac74-a25c0a9011f0",
+  "after_boot_id": "ec9f05bd-1700-435c-9b87-48d7bc768cb4",
+  "before_checkpoint_sha256": "7f17720b561841f08e9e37be6120eb15cf9941794e8762e7ecbcabd7351913b5",
+  "after_checkpoint_sha256": "b98a35349bcb6e17741b33b305e8eec757dabfe2e04058eb2fc4986ff9c3ce11",
+  "baseline": "Root/Integration/D Attention after verified Herdr terminal ID replacement",
+  "automatic_runtime_recovery_verified": false,
+  "board_verification_pending": false,
+  "herdr_observation_exit": 0,
+  "full_interruption_matrix_verified": false,
+  "f45_acceptance": "0/3",
+  "verified_board_objects_before_administrative_updates": {
+    "3b87853b-c50c-4d3c-b7f5-adffa2914f76": [
+      "Done",
+      8,
+      "User",
+      "105f26a7-0648-438d-94fd-3260ac3af4ee"
+    ],
+    "3e0e64e8-af7a-4dc7-bcd6-dc239375fe87": [
+      "Done",
+      9,
+      "User",
+      "105f26a7-0648-438d-94fd-3260ac3af4ee"
+    ],
+    "50f997c4-6161-462a-a1de-132159fbe2b4": [
+      "Done",
+      9,
+      "User",
+      "105f26a7-0648-438d-94fd-3260ac3af4ee"
+    ],
+    "b07ded80-e262-433e-bbfd-96be3493e6de": [
+      "NeedsInput",
+      9,
+      "User",
+      "105f26a7-0648-438d-94fd-3260ac3af4ee"
+    ],
+    "da58688a-6542-49f4-be40-8df908a08ee0": [
+      "NeedsInput",
+      30,
+      "User",
+      "105f26a7-0648-438d-94fd-3260ac3af4ee"
+    ],
+    "76f4c1fb-0af8-4d06-ac78-3e389e10d4f8": [
+      "InProgress",
+      6,
+      null,
+      null
+    ],
+    "c1a21c17-3fcf-4f15-800d-c69f61d07df8": [
+      "InProgress",
+      25,
+      null,
+      null
+    ]
+  },
+  "named_server_started_after_offline_capture": true,
+  "restored_agent_count": 0,
+  "post_restore_audit": "UNCERTAIN",
+  "original_registered_coordinator_terminal": "term_661c05dec9a392",
+  "observed_postboot_coordinator_terminal": "term_661cdd9c2b56d2"
+}

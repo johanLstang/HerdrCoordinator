@@ -259,6 +259,13 @@ class StateStore:
             "ORDER BY rowid", (coordinator_run_id, kind),
         )]
 
+    def pending_project_operations(self, coordinator_run_id: str) -> list[ProjectOperation]:
+        records = [ProjectOperation.model_validate_json(row[0]) for row in self.db.execute(
+            "SELECT payload FROM project_operations WHERE coordinator_run_id=? ORDER BY rowid",
+            (coordinator_run_id,),
+        )]
+        return [record for record in records if record.status == "PENDING"]
+
     def update_project_operation(self, record: ProjectOperation) -> None:
         record = ProjectOperation.model_validate(record.model_dump())
         with self.transaction() as db:
