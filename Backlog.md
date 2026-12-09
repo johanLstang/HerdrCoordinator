@@ -2,7 +2,7 @@
 
 HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. Denna backlogg omfattar hela implementationsplanen: **12 epics och 50 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
 
-**Statuskälla:** TeamPlayer avstämt 2026-12-09. F01–F45 är Done. E01–E10 är Done på main. E11 är Active inför samlad slutverifiering och mainintegration. E12 är Planned. [F45-integration](docs/reviews/F-45.md).
+**Statuskälla:** F01–F44 Done. F45 återöppnad för korrigering av testfixturen vid samlad E11-review. E11 Active.
 
 ## Styrande underlag
 
@@ -2068,9 +2068,9 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 ### Task F-45 Verifiera återhämtning genom avsiktliga avbrott
 
-**Epic/fas/prioritet:** E-11 / 11 / P1. **Kanban-status:** Done. **TeamPlayer Task-ID:** `da58688a-6542-49f4-be40-8df908a08ee0`.
+**Epic/fas/prioritet:** E-11 / 11 / P1. **Kanban-status:** Active. **TeamPlayer Task-ID:** `da58688a-6542-49f4-be40-8df908a08ee0`.
 
-**Aktuell verifiering:** R5 levererade samtliga fyra provtasks och provepicen till lokal HerdrTests-main. Avbrottsmatrisen är verifierad. F-45 integrerades i E-11 med `1cfc5f6`. [Granskning och eftertester](docs/reviews/F-45.md). [R5-protokoll](docs/recovery/F-45-r5.md).
+**Aktuell verifiering:** R5 levererade samtliga fyra provtasks och provepicen till lokal HerdrTests-main. Avbrottsmatrisen är verifierad. F-45 integrerades i E-11 med `1cfc5f6`. [Granskning och eftertester](docs/reviews/F-45.md). [R5-protokoll](docs/recovery/F-45-r5.md). Den 9 december återöppnades F45 för fyra fel i broker-fixturens simulerade Worker-start.
 
 R5 har fyra egna tilldelade provtasks. Den första läsningen av projektets tasklista överskred transportens standardgräns på 1 MiB. Använd adapterns befintliga begränsning på 16 MiB även för det inkommande SSE-meddelandet och verifiera mot tavlan före start.
 
@@ -2321,7 +2321,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 
 ## Kanbanöversikt
 
-**Statuskälla:** TeamPlayer avstämt 2026-12-09. F01–F45 är Done. E01–E10 är Done på main. E11 är Active inför samlad slutverifiering och mainintegration. E12 är Planned. [F45-integration](docs/reviews/F-45.md).
+**Statuskälla:** F01–F44 Done. F45 återöppnad för korrigering av testfixturen vid samlad E11-review. E11 Active.
 
 | Ordning | ID | Typ | Namn | Epic | Fas | TeamPlayer-ID | Prioritet | Kanban-status | Körbar | Verifierat | Beroende eller blockerare | Nästa steg |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -2380,7 +2380,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 53 | F-42 | Task/feature | Stäm av SQLite Git Herdr och TeamPlayer vid start | E-11 | 11 | 995ac9d9-31d6-4e87-ba5b-d8524fb2b298 | P0 | Done | Klar | 3/3 | E-10 | Done9/User105; granskad94f023d→E11 cf37091,32 eftertester/Ruff/build/CLI/wheel79+sex policies/86 pins PASS. F43 NeedsApproval5; inget ytterligare F42-arbete. |
 | 54 | F-43 | Task/feature | Återuppta verifierade sessioner och parkerade tasks | E-11 | 11 | bb3488c7-5c64-48ac-b105-72036fda275e | P0 | Done | Ja | 3/3 | E-10, F-42, X-01, X-02 | Done11; review6cf4782/no-ff9dba975/21 eftertester PASS; se slutreview. |
 | 55 | F-44 | Task/feature | Återställ halvfärdiga starter merges och synkskrivningar | E-11 | 11 | 6c45d324-00ea-473e-822b-9d31947efc75 | P0 | Done | Ja | 3/3 | E-10, F-43 | Done8; reviewa4c09df/no-ff18415ef/12 eftertester PASS; se slutreview. |
-| 56 | F-45 | Task/feature | Verifiera återhämtning genom avsiktliga avbrott | E-11 | 11 | da58688a-6542-49f4-be40-8df908a08ee0 | P1 | Done | Ja | 3/3 | E-10, F-44, X-01, X-02, X-03 | F45.A1–A3 verifierade. Task c80acd5 mot E11 8cdbcf4, merge 1cfc5f6. [Granskning och eftertester](docs/reviews/F-45.md). |
+| 56 | F-45 | Task/feature | Verifiera återhämtning genom avsiktliga avbrott | E-11 | 11 | da58688a-6542-49f4-be40-8df908a08ee0 | P1 | Active | Ja | 3/3 | E-10, F-44, X-01, X-02, X-03 | F45.A1–A3 verifierade. Task c80acd5 mot E11 8cdbcf4, merge 1cfc5f6. [Granskning och eftertester](docs/reviews/F-45.md). |
 | 57 | E-12 | Epic | Härda orchestrering och gör drift spårbar | — | 12 | be200a7c-4dad-47a1-a785-e25e84903124 | P0 | Planned | Nej | 0/3 | E-11 Done på main | Genomför ingående tasks; därefter epicacceptans och slutreview. |
 | 58 | F-46 | Task/feature | Härda project epic och task locks över processgränser | E-12 | 12 | 831d353a-a683-452f-864d-823b5908cd85 | P0 | Planned | Nej | 0/3 | E-11 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
 | 59 | F-47 | Task/feature | Inför deadlines begränsade retries och strukturerade fel | E-12 | 12 | cf9a3d67-b839-45a1-88ed-023369d7e3e5 | P0 | Planned | Nej | 0/3 | E-11, F-46 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |

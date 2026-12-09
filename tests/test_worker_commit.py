@@ -10,6 +10,7 @@ from mcp import Client
 from test_codex_execution import execution_policy  # noqa: F401
 from test_task_start import setup as startup_setup  # noqa: F401
 
+from orchestrator.adapters.herdr import HerdrError
 from orchestrator.application.runtime_service import RuntimeService
 from orchestrator.application.worker_commit_service import WorkerCommitError, WorkerCommitService
 from orchestrator.domain.policy import Actor, Role
@@ -19,11 +20,19 @@ from orchestrator.mcp.server import create_server
 
 
 @pytest.fixture
-def broker(startup_setup, execution_policy):  # noqa: F811
+def broker(startup_setup, execution_policy, monkeypatch):  # noqa: F811
     start, integration, spec, native, _ = startup_setup
     native.sandbox = "workspace-write"
     native.execution_policy = execution_policy
     native.mcp_fingerprint = execution_policy.fingerprint
+
+    def no_local_terminal(*_args):
+        # The broker fixture has a simulated pane and no local Herdr server.
+        raise HerdrError("RESTORE_SERVER_UNVERIFIED")
+
+    monkeypatch.setattr(
+        "orchestrator.adapters.worker_start_observation.empty_start_terminal", no_local_terminal
+    )
     result = start.start(integration, integration.epic_run_id, spec)
     assert result["status"] == "CONFIRMED"
     task = start.store.get_task(result["task"]["id"])
