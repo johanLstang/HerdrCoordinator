@@ -6,11 +6,18 @@ from uuid import UUID
 from orchestrator.adapters.codex import CodexAdapter, CodexError
 from orchestrator.adapters.git import GitError
 from orchestrator.adapters.herdr import HerdrError
+from orchestrator.adapters.herdr_restart import verify_retired_terminal
 from orchestrator.adapters.processes import ProcessError, ProcessObserver
 from orchestrator.application.git_integration_service import IntegrationError
 from orchestrator.application.runtime_start_service import RuntimeStartError, RuntimeStartService
 from orchestrator.application.state_service import StateError, StateService
 from orchestrator.application.task_delivery_evidence import known_merge, passed_test
+from orchestrator.application.terminal_restart import (
+    live_binding,
+    process_proof_inactive,
+    terminal_restart,
+    verify_restored_destination,
+)
 from orchestrator.application.worker_slots import SlotError, WorkerSlots
 from orchestrator.application.worktree_service import WorktreeError
 from orchestrator.domain.models import Operation, TaskRun, utc_now
@@ -64,8 +71,27 @@ class RuntimeLifecycleService:
             raise LifecycleError("RUNTIME_BINDING_UNVERIFIED")
         return run, op
 
+    def planned_terminal_restart(self, actor, run_id, *, stop_key, prepare):
+        """Operator composition only; never exposed through the agent tool catalog."""
+        with self.store.transaction():
+            task = self.store.get_task(run_id) is not None
+            run, start = self._validate(actor, run_id, task)
+            if task and (run.internal_status != TaskState.PARKED or run.worker_slot is not None):
+                raise LifecycleError("RESTORE_PARKED_WORKER_REQUIRED")
+            epic = self.store.get_epic(run.epic_run_id) if task else run
+            if epic is None or epic.status != EpicState.ACTIVE:
+                raise LifecycleError("EPIC_NOT_ACTIVE")
+            self._busy(run)
+            stop = self.store.get_operation(run.project_id, "stop_runtime", stop_key)
+            if stop is None or stop.task_run_id != (run.id if task else None) or (
+                stop.epic_run_id != epic.id
+            ):
+                raise LifecycleError("RESTORE_ORIGINAL_STOP_REQUIRED")
+            head = self.start.worktrees.verify_owned_worktree(run)
+            return terminal_restart(self, run, start, stop, head, prepare=prepare)
+
     def _pane(self, run, start):
-        binding = start.result["binding"]
+        binding = live_binding(start)
         pane = self.herdr.pane(binding["pane_id"])
         if (
             any(pane.get(k) != v for k, v in binding.items())
@@ -74,13 +100,15 @@ class RuntimeLifecycleService:
             raise LifecycleError("RUNTIME_PANE_CHANGED")
         return self.herdr.process_info(binding["pane_id"])
 
-    def _live(self, run, start, *, changed_process=False):
+    def _live(self, run, start, *, changed_process=False, for_stop=False):
         self._pane(run, start)
         agent = self.herdr.get_agent(start.result["name"])
         if agent is None:
             return None
-        facts = self.herdr.verify_agent(
-            agent, start.result["binding"], run.worktree_path, start.result["name"]
+        verifier = (getattr(self.herdr, "verify_agent_for_stop", self.herdr.verify_agent)
+                    if for_stop else self.herdr.verify_agent)
+        facts = verifier(
+            agent, live_binding(start), run.worktree_path, start.result["name"]
         )
         if not changed_process and facts["processes"] != start.result["processes"]:
             raise LifecycleError("RUNTIME_PROCESS_CHANGED")
@@ -123,7 +151,7 @@ class RuntimeLifecycleService:
             and info.get("pane_id") == start.result["binding"]["pane_id"]
             and len(foreground) == 1
             and foreground[0]["pid"] == info["shell_pid"]
-            and self.processes.inactive(op.result["process_proof"])
+            and process_proof_inactive(self.processes, run, start, op)
         )
 
     def reconnect_task(self, actor, run_id):
@@ -156,6 +184,59 @@ class RuntimeLifecycleService:
         ]
         return run.worker_slot is None and bool(stopped) and self._inactive(run, start, stopped[-1])
 
+    def confirm_delivered_worker_inactive(self, actor, run_id, delivery_key):
+        """Read-only aggregate check against the stop used by the completed delivery."""
+        return self._call(self._delivered_inactive, actor, run_id, delivery_key)
+
+    def _delivered_inactive(self, actor, run_id, delivery_key):
+        run, start = self._validate(actor, run_id, True, require_worktree=False)
+        delivery = self.store.get_operation(run.project_id, "task_merge", delivery_key)
+        if (
+            run.internal_status != TaskState.DONE or run.worker_slot is not None
+            or not run.completed_at or not run.codex_session_id or not run.merge_commit
+            or delivery is None or delivery.status != "SUCCEEDED"
+            or delivery.task_run_id != run.id or delivery.epic_run_id != run.epic_run_id
+            or delivery.result.get("stage") != "DONE"
+            or delivery.result.get("merge_commit") != run.merge_commit
+        ):
+            return False
+        stop = self.store.get_operation(
+            run.project_id, "stop_runtime", "delivery-stop:" + delivery.id
+        )
+        if (
+            stop is None or stop.id != delivery.result.get("stop_id")
+            or stop.result.get("delivery_key") != delivery_key
+            or not self.slots.confirm_stopped(run, stop.id)
+        ):
+            return False
+        try:
+            return self._inactive(run, start, stop)
+        except LifecycleError as error:
+            if str(error) != "RUNTIME_PANE_CHANGED":
+                raise
+        assignment = self.store.get_operation(run.project_id, "dispatch_assignment", run.id)
+        if (
+            assignment is None or assignment.status != "SUCCEEDED"
+            or assignment.epic_run_id != run.epic_run_id or assignment.task_run_id != run.id
+            or assignment.result.get("stage") != "CONFIRMED"
+            or assignment.result.get("start_operation_id") != start.id
+            or not isinstance(assignment.result.get("ack"), dict)
+            or assignment.result["ack"].get("session_id") != run.codex_session_id
+        ):
+            raise LifecycleError("DELIVERED_SESSION_HISTORY_UNVERIFIED")
+        binding = live_binding(start)
+        before = stop.result.get("delivery_terminal")
+        if before is None:
+            # Older receipts can still have an observed original server and shell.
+            witness = start.result.get("first_launch") or {}
+            if witness.get("operation") == start.id:
+                before = witness.get("terminal")
+        verify_retired_terminal(
+            self.herdr, binding, start.result["label"], run.worktree_path,
+            run.worker_agent_id, run.codex_session_id, before,
+        )
+        return True
+
     def reconnect_epic(self, actor, run_id):
         return self._call(self._reconnect, actor, run_id, False)
 
@@ -164,7 +245,7 @@ class RuntimeLifecycleService:
         facts = self._live(run, start)
         if facts:
             if task:
-                self.start._slot(run)
+                self.start._slot(run, read_only=True)
             return {
                 "status": "LIVE",
                 "session_id": facts["session_id"],
@@ -256,7 +337,7 @@ class RuntimeLifecycleService:
                     )
                     self.store.add_operation(alias)
                     return alias
-                facts = self._live(run, start)
+                facts = self._live(run, start, for_stop=True)
                 if facts is None:
                     raise LifecycleError("RUNTIME_MISSING_UNCONFIRMED")
                 if facts["status"] not in {"working", "idle", "done"}:
@@ -297,14 +378,14 @@ class RuntimeLifecycleService:
                 return op
         run, start = self._validate(actor, run_id, task)
         self._delivery_ready(run, delivery_key)
-        facts = self._live(run, start)
+        facts = self._live(run, start, for_stop=True)
         if facts is not None:
             if facts["status"] == "working":
                 try:
                     self.herdr.interrupt(start.result["name"])
                 except HerdrError:
                     pass
-                facts = self._live(run, start)
+                facts = self._live(run, start, for_stop=True)
             if facts is None or not facts["ready"]:
                 raise LifecycleError("STOP_UNCONFIRMED")
             if run.codex_session_id:
@@ -347,11 +428,21 @@ class RuntimeLifecycleService:
                         facts=VerifiedFacts(inactivity_confirmed=True),
                     )
                 self.slots.release_stopped(run, op)
+            result = {"stage": "STOPPED", "inactive": True}
+            observe = getattr(self.herdr, "observe_stopped_terminal", None)
+            if delivery_key and observe is not None:
+                binding = live_binding(current)
+                try:
+                    observed = observe(binding, current.result["label"], run.worktree_path)
+                    if observed["terminal_id"] == binding["terminal_id"]:
+                        result["delivery_terminal"] = observed
+                except HerdrError:
+                    pass  # The verified stop remains valid on its original terminal.
             return self._finish(
                 op,
                 status="SUCCEEDED",
                 error_code=None,
-                result={"stage": "STOPPED", "inactive": True},
+                result=result,
             )
 
     def resume_task(self, actor, run_id, *, key):
@@ -408,6 +499,9 @@ class RuntimeLifecycleService:
                     if o.status == "SUCCEEDED"
                     and o.result["generation"] == start.result.get("generation", start.id)
                 ]
+                marker = start.result.get("planned_restart")
+                if marker and marker["generation"] == start.result.get("generation", start.id):
+                    stopped = [o for o in stopped if o.id == marker["stop_id"]]
                 if (
                     not stopped
                     or not self._inactive(run, start, stopped[-1])
@@ -415,6 +509,8 @@ class RuntimeLifecycleService:
                     and run.internal_status != TaskState.PARKED
                 ):
                     raise LifecycleError("RESUME_REQUIRES_VERIFIED_STOP")
+                verify_restored_destination(self, run, start, stopped[-1],
+                    lambda: self.start.worktrees.verify_owned_worktree(run))
                 self.codex.read_session(run.codex_session_id, run.worktree_path)
                 if task:
                     try:

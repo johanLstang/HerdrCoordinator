@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "verified_at": "2026-12-03T21:26:23.165881+00:00",
+  "case": "controlled_named_herdr_server_restart",
+  "server": "hc-f45-r2",
+  "transport_stop_exit": 0,
+  "original_server_process_exit": 0,
+  "result": "ATTENTION",
+  "safe_refusal_verified": true,
+  "automatic_work_resume_verified": false,
+  "reason": "Herdr0.9.5 restores workspace/tab/pane/cwd but replaces terminal_id; exact registered binding verification rejects resume",
+  "coordinator_resume_error": "COORDINATOR_PARK_PANE_CHANGED",
+  "bindings": {
+    "04682a60-cc0f-424b-8003-ed05bbb27aed": {
+      "pane_id": "w2:p1",
+      "registered_terminal_id": "term_661c05dec9a392",
+      "restored_terminal_id": "term_661c15cad84872"
+    },
+    "7659f87a-67bc-4eeb-88c2-d8fbeaee9757": {
+      "pane_id": "w3:p1",
+      "registered_terminal_id": "term_661c06e8a9d943",
+      "restored_terminal_id": "term_661c15cad8d343"
+    },
+    "c3254944-ba43-4c8c-a895-3d65ab77300c": {
+      "pane_id": "w6:p1",
+      "registered_terminal_id": "term_661c0813b379f6",
+      "restored_terminal_id": "term_661c15cadbc006"
+    }
+  },
+  "native": {
+    "04682a60-cc0f-424b-8003-ed05bbb27aed": {
+      "session_id": "01a23d88-b6d0-7151-92fa-9f693ea83795",
+      "thread_sha256": "fe6f50dac7051f5869d660a551efbef65e06ada6ea5d22797b2782427e9db5bb"
+    },
+    "7659f87a-67bc-4eeb-88c2-d8fbeaee9757": {
+      "session_id": "01a23d8c-f988-7922-b813-afb93b26e050",
+      "thread_sha256": "027360b6ebeb57e6e14123c14ef98c79616790e4941c9875e8f5cce495d4720d"
+    },
+    "4052b807-d9ea-449a-bedd-726c4b51850d": {
+      "session_id": "01a23d8e-0895-7fb1-bd8a-98e6777937aa",
+      "thread_sha256": "53ed3d85e419e4d71eaab23071f050edd9a7e7a1d86fc0a9c3edff289c474989"
+    },
+    "a49617a2-d580-4eaf-b39d-ff5a9ee899e2": {
+      "session_id": "01a23d8e-b886-7110-ab95-3ab45a88e49e",
+      "thread_sha256": "381c2188d3ea12224c8a26fcebfa9a19afd97837c19ffdd4bdfa9080c3ed4035"
+    },
+    "c3254944-ba43-4c8c-a895-3d65ab77300c": {
+      "session_id": "01a23d91-c166-7181-8e9b-d3d4925d81aa",
+      "thread_sha256": "2354d35daccbeab55cd3de80279828e1a71d9c5fbac1c194a7cbed513ab6f296"
+    },
+    "f8679e40-a42b-4c6f-be6c-59e9284efc6f": {
+      "session_id": "01a23d94-46e0-7e80-b92c-a766c9b41ab8",
+      "thread_sha256": "a8a44418f3cf75d88580de39a687d513c4b7b70a03e67b54bc32cdb82edba21d"
+    }
+  },
+  "stable_tables": [
+    "coordinator_runs",
+    "epic_runs",
+    "task_runs",
+    "external_references",
+    "reviews",
+    "transition_events"
+  ],
+  "changed_tables_allowed_kinds": [
+    "session_recovery",
+    "teamplayer_sync"
+  ],
+  "git_refs_graph_worktrees_unchanged": true,
+  "archived_current_worktrees_unchanged": 6,
+  "older_r1_worktrees_excluded_by_current_recorder_scope": 5,
+  "sqlite_integrity_ok": true,
+  "same_boot": true,
+  "configuration_unchanged": true,
+  "new_workers": 0,
+  "new_resumes": 0,
+  "new_merges": 0,
+  "new_input_deliveries": 0,
+  "restoration_authority_fabricated": false,
+  "f45_acceptance": "0/3",
+  "full_interruption_matrix_verified": false,
+  "next_action": "Preserve original resources. Verify final host reboot with declared baseline Attention. Before automatic continuation, provide a verified supported Herdr restoration contract; never rewrite original bindings by hand."
+}

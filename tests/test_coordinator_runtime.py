@@ -173,6 +173,30 @@ def test_stop_requires_real_inactivity_preserves_session_and_never_exits_twice(s
         service.start(actor)
 
 
+def test_stop_image_verification_does_not_authorize_coordinator_connection(setup):
+    service, actor, herdr, _ = setup
+    initial = service.start(actor)
+    original = herdr.verify_agent
+
+    def deny(*args):
+        raise HerdrError("EXECUTION_POLICY_FILES_UNVERIFIED")
+
+    herdr.verify_agent_for_stop = original
+    herdr.verify_agent = deny
+    with pytest.raises(HerdrError, match="FILES_UNVERIFIED"):
+        service.connection_principal(actor)
+    herdr.process_changed = True
+    with pytest.raises(CoordinatorError, match="PROCESS_CHANGED"):
+        service.stop(actor, "drift-stop")
+    assert herdr.exits == herdr.interrupts == 0
+    herdr.process_changed = False
+    stopped = service.stop(actor, "drift-stop")
+    assert stopped.status == "STOPPED"
+    assert stopped.codex_session_id == initial.codex_session_id
+    assert service.stop(actor, "drift-stop") == stopped
+    assert herdr.exits == 1
+
+
 def test_duplicate_native_ack_is_not_registration(setup):
     service, actor, herdr, _ = setup
     service.start(actor)

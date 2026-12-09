@@ -480,3 +480,45 @@ saknad spec för en ny aktuell task. Tidigare tasks verifieras med sin egen
 registrerade leverans-/reviewkontext, aktuella board och verkliga Git-/stoppbevis.
 En icke-tom katalog ingår i scheduleridentiteten; tom standard ändrar inget äldre
 konfigurationshash.
+
+
+### E11/F42: läsande startavstämning
+
+`ReconciliationService` läser projektets SQLite-runs, Worker-reservationer,
+externa referenser och operationsjournaler och jämför dem med faktisk Git,
+ursprungliga Herdr/Codex-registreringar och färsk TeamPlayer-board. Resultatet
+är VERIFIED, RESUMABLE, DRIFT eller UNCERTAIN, med observerade resurser,
+commit-SHA, orsak och nästa tillåtna åtgärd.
+
+Scheduler och Coordinator kör en färsk avstämning före nya reservationer.
+Både SQLite/Git/board och boardögonblicksbilden som användes vid valet måste
+stämma. Ett tidigare rapportobjekt ger ingen startbehörighet. Saknade
+observatörer, okända operationsutfall och otillgängliga tjänster stoppar
+berörd ny scheduling; befintliga operationer kan fortfarande observeras.
+Verifierat parkerade tasks och avstämda passiva inputväntelägen kan lämna
+kapacitet för oberoende tasks.
+
+Avstämningen startar, stoppar och återupptar inga agenter och ändrar inte
+Git, SQLite eller TeamPlayer. Operatorns betrodda komposition kopplar
+`LifecycleObserver`, `IntegrationObserver` och `CoordinatorObserver` till
+ursprungliga registreringar. Integration får endast sin epics resursidentiteter
+i MCP-rapporten. Ingen schemaändring eller adoption av manuella worktrees ingår.
+F43/F44 levererar effektfull återanslutning och återställning.
+Se [kontrakt, komposition och verifiering](docs/recovery/F-42-startup.md).
+
+### E11/F43: återanslutning och övervakning
+
+`SessionRecoveryService` komponerar ursprungliga skyddade Coordinator-/Integration-
+registreringar med F42:s färska avstämning. En `poll()` återkopplar samma verifierade
+sessioner och återställer native övervakning. Parkerat arbete utan svar förblir
+parkerat; sparat F32-input fortsätter med originalnyckel och atomär slotkontroll.
+Teknisk Attention bevarar affärsfas, session och reservation och kan speglas till
+TeamPlayer med verifierad journal. Ett senare manuellt boardbeslut skrivs inte över.
+Se [komposition, förvillkor och verifieringsläge](docs/recovery/F-43-sessions.md).
+Verkliga nativefall och slutliga21 prov är verifierade med redovisad källkvalificering. Taskreview/integration och eftertester återstår före F43 Done.
+
+F43 levererad till E11: granskad task6cf4782, no-ff9dba975,21 eftertester PASS280.36s; TeamPlayerDone11. Nativeacceptans och källkvalificering samt kvarvarande F44-journaler redovisas i [slutreview](docs/reviews/F-43.md). E11 förblir Active inför F44/F45 och mainintegration.
+
+F44 är verifierad och levererad till E11 (Done8/no-ff18415ef/12 eftertester PASS): [kontrakt och operatörskomposition](docs/recovery/F-44-operations.md) för avgränsad återställning av sparade originaloperationer. [Slutreview och källkvalificering](docs/reviews/F-44.md). F45:s verkliga avbrottsmatris och vald målmaskin återstår.
+
+Pi-omstarten är verifierad 2026-12-04. Alla tio datakontroller passerade. Fem tasks och två epics matchade TeamPlayers sparade status och version. Taskägarna stämde. Planerat terminalbyte har återupptagit samma Coordinator i ett separat Herdr-prov. Prov 4 med Codex 0.174.0 verifierade också återanrop med samma nyckel och slutstopp efter en verklig Herdr-omstart. I [flödesprov R3](docs/recovery/F-45-r3.md) passerade förprovet och Integration registrerades. Worker A:s första start avbröts före sessionsregistrering. Två separata Pi-prov verifierade därefter ett återförsök med samma run och slot när ursprungsprocessens avslut kan kontrolleras. E11 är Active. [Provresultat](docs/recovery/F-45-host-result.json). Se [beslut om terminalbyte](docs/recovery/F-45-host-reboot.md).

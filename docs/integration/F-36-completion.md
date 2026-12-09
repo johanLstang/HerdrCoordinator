@@ -78,3 +78,22 @@ SQLite, processer och MCP-SDK med kontrollerade runtime-/TeamPlayer-adaptrar.
 F37 verifierar det samlade nativeflödet och E09:s egen epicacceptans.
 Tidigare F35:s r5-prov är separat verkligt underlag, med dess dokumenterade
 operatoråterställningar; det ersätter inte F37-provet.
+
+### Slutkontroll när en levererad Workers terminal har bytts
+
+För varje leverans slår Integration upp stoppet med leveransoperationens ID och
+kontrollerar referensen tillbaka till samma leverans. Tasken ska vara Done, ha
+frigiven slot och rätt mergecommit. Startgenerationen och dess processer måste
+matcha ett verifierat stopp. Terminalen kontrolleras på nytt vid varje slutreview.
+
+Vid terminalbyte verifieras att samma worktree, namngivna server, workspace,
+flik och panel nu tillhör ett tomt skal. På samma Linux-boot ska både den gamla
+serverprocessen och skalprocessen ha upphört. Den registrerade Codex-sessionen
+måste gå att utesluta i samtliga körande Herdr-servrar och lokala processer.
+En aktiv Codex i worktreet eller en oidentifierad session stoppar granskningen.
+
+En ny leverans sparar serverns, skalets och terminalens identiteter i stoppjournalen
+när de kan observeras. Äldre leveranser kan använda den ursprungliga startens
+sparade observation för samma terminal. Om underlaget saknas efter ett terminalbyte
+returneras `DELIVERED_TERMINAL_HISTORY_UNVERIFIED`. Slutkontrollen är läsande.
+Ett godkänt resultat gäller bara den granskade leveransen.

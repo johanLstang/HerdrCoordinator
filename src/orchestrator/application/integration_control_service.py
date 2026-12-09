@@ -5,6 +5,7 @@ from pydantic import ValidationError
 from orchestrator.adapters.teamplayer_mcp import TeamPlayerError
 from orchestrator.application.epic_completion_service import EpicCompletionError
 from orchestrator.application.epic_start_service import EpicStartError
+from orchestrator.application.reconciliation_service import integration_report
 from orchestrator.application.runtime_service import RuntimeService
 from orchestrator.application.task_scheduler_service import SchedulerError
 from orchestrator.application.task_start_service import TaskStartError
@@ -83,6 +84,10 @@ class IntegrationControlService:
             or scheduler.review_provider is not None
         ):
             raise IntegrationControlError("INTEGRATION_CONTROL_CONFIGURATION_INVALID")
+        # Legacy internal schedulers may be composed before their F34 connection.
+        # Bind only this already validated owning service, never an MCP argument.
+        if scheduler.recovery_registration is None:
+            scheduler.recovery_registration = epic_start
         # Internal dispatch has no control wrapper; clients receive the guarded runtime below.
         self.delegate = RuntimeService(self.store, self.actor, log, **self._services())
 
@@ -146,6 +151,19 @@ class IntegrationControlService:
                 ok=False, code="INTEGRATION_RUNTIME_UNVERIFIED", message="reconcile epic runtime"
             )
         result = None
+        if task is not None and operation not in {
+            "runtime_status", "policy_check", "task_park_blocked",
+        }:
+            from orchestrator.application.session_recovery_record import task_record
+
+            try:
+                recovery = task_record(self.store, task)
+                held = recovery is not None and recovery.result["stage"] == "ATTENTION"
+            except Exception:
+                held = True
+            if held:
+                return ToolResponse(ok=False, code="SESSION_RECOVERY_REQUIRED",
+                                    message="operator must verify the original session first")
         try:
             if operation == "integration_overview":
                 result = ToolResponse(ok=True, code="OK", message="Integration overview")
@@ -290,6 +308,13 @@ class IntegrationControlService:
     async def overview(self, actor):
         try:
             advice = await self.scheduler.selection.get_next(actor, actor.epic_run_id)
+            reconciliation = await self.scheduler.reconcile(actor, actor.epic_run_id)
+            if not reconciliation["scheduling_allowed"]:
+                advice["candidates"], advice["next_task_id"] = [], None
+                for row in advice["tasks"]:
+                    if row["runnable"]:
+                        row["runnable"] = False
+                        row["blockers"].append(dict(code="STARTUP_RECONCILIATION_REQUIRED"))
         except Exception:
             return {
                 "status": "UNAVAILABLE",
@@ -328,12 +353,23 @@ class IntegrationControlService:
                     next_operations = ["task_review_request"]
                     runtime = runtime | {"reason": "CURRENT_APPROVAL_UNVERIFIED"}
             journal = self.store.get_operation(task.project_id, self.scheduler.KIND, task.id)
+            from orchestrator.application.session_recovery_record import task_record
+
+            try:
+                recovery = task_record(self.store, task)
+                recovery = ({"stage": recovery.result["stage"],
+                             "reason": recovery.result["reason"]} if recovery else None)
+            except Exception:
+                recovery = {"stage": "ATTENTION", "reason": "RECOVERY_OBSERVATION_CHANGED"}
+            if recovery and recovery["stage"] == "ATTENTION":
+                next_operations = []
             rows.append(
                 dict(
                     task_run_id=task.id,
                     task_id=task.task_id,
                     state=task.internal_status.value,
-                    kanban=task.kanban_status.value,
+                    kanban=("Attention" if recovery and recovery["stage"] == "ATTENTION"
+                            else task.kanban_status.value),
                     slot=task.worker_slot,
                     session_id=task.codex_session_id,
                     branch=task.branch,
@@ -341,6 +377,7 @@ class IntegrationControlService:
                     current_commit=self.scheduler.start.worktrees.git.head(task.branch),
                     merge_commit=task.merge_commit,
                     runtime=runtime,
+                    recovery=recovery,
                     reason=journal.result.get("reason") if journal else None,
                     context_id=journal.result.get("context_id") if journal else None,
                     request_key=journal.result.get("request_key") if journal else None,
@@ -365,6 +402,7 @@ class IntegrationControlService:
             reserved_workers=reserved,
             available_worker_slots=max(0, self.settings.max_workers - reserved),
             selection=advice,
+            reconciliation=integration_report(reconciliation, epic.id),
             tasks=rows,
             next_allowed_operations=(
                 ["integration_overview", "task_get_next", "task_schedule"]

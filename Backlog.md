@@ -2,7 +2,7 @@
 
 HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. Denna backlogg omfattar hela implementationsplanen: **12 epics och 50 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
 
-**Statuskälla:** TeamPlayer HerdrCoordinator, avstämd 2026-10-11. E01–E09 Done på main och F01–F37 Done/User105. E09 PR#9/main3566f263, source892/mainpost3 och samtliga övriga grindar PASS; egenacceptans3/3. E10–E12 och F38–F50 Planned. F38 är nästa prioriterade kandidat; dess D02/F17-runtimegate måste avstämmas före autonom drift. Ursprunglig implementationsleverans12 epics/50tasks, separat märkta produktprov finns också i boarden.
+**Statuskälla:** E01–E10 Done på main. F01–F45 Done. E11 Active med 3/3 kriterier, samtliga 80 samlade återhämtningstester godkända. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11).
 
 ## Styrande underlag
 
@@ -1949,7 +1949,7 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 ## Epic E-11 Återhämta körningar efter avbrott och omstart
 
-**Fas:** 11. **Prioritet:** P1. **Kanban-status:** Planned. **TeamPlayer Epic-ID:** `c1a21c17-3fcf-4f15-800d-c69f61d07df8`.
+**Fas:** 11. **Prioritet:** P1. **Kanban-status:** Active. **TeamPlayer Epic-ID:** `c1a21c17-3fcf-4f15-800d-c69f61d07df8`.
 
 **Körbar:** Ja — E-10 Done14/PR10/main55563d2 är verifierad; externa villkor anges per task. **Beroende:** E-10 Done på main.
 
@@ -1974,17 +1974,17 @@ Operatören kan starta om orchestratorn och återuppta verifierbart arbete utan 
 
 ### Epicacceptans
 
-- [ ] **E-11.A1:** Omstart återfinner fungerande runs och återupptar rätt session/övervakning.
-- [ ] **E-11.A2:** Halvfärdig start, merge och synk slutförs eller eskaleras utan dubbel operation.
-- [ ] **E-11.A3:** Saknade/avvikande resurser ger konkret Attention och avbrottsprov bevarar arbete.
+- [x] **E-11.A1:** Omstart återfinner fungerande runs och återupptar rätt session/övervakning.
+- [x] **E-11.A2:** Halvfärdig start, merge och synk slutförs eller eskaleras utan dubbel operation.
+- [x] **E-11.A3:** Saknade/avvikande resurser ger konkret Attention och avbrottsprov bevarar arbete.
 
 Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifieras genom taskernas underlag och ett samlat prov av epicens resultat.
 
 ### Task F-42 Stäm av SQLite Git Herdr och TeamPlayer vid start
 
-**Epic/fas/prioritet:** E-11 / 11 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `995ac9d9-31d6-4e87-ba5b-d8524fb2b298`.
+**Epic/fas/prioritet:** E-11 / 11 / P0. **Kanban-status:** Done. **TeamPlayer Task-ID:** `995ac9d9-31d6-4e87-ba5b-d8524fb2b298`.
 
-**Körbar:** Ja — E10 är verifierad och Done på main; kontrollera aktuell tilldelning/branch före start.
+**Körbar:** Klar — granskad Task → E11 no-ff cf37091 och32 eftertester PASS; TeamPlayerDone9/User105 återläst.
 
 **Källa:** A §§11–14, 28, 45; W §§35–40. **Berör:** Recoveryservice, runtimeinventering, statusrapport.
 
@@ -1996,19 +1996,21 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 **Acceptans**
 
-- [ ] **F-42.A1:** En komplett matchande run identifieras med samma worktree, branch, session och state.
-- [ ] **F-42.A2:** Saknat worktree, annan HEAD eller Kanban Done utan mergeunderlag ger konkret avvikelse.
-- [ ] **F-42.A3:** Herdr/TeamPlayer-nätfel stoppar ny osäker scheduling men ändrar inte Git eller bevisar förlust av session.
+- [x] **F-42.A1:** En komplett matchande run identifieras med samma worktree, branch, session och state.
+- [x] **F-42.A2:** Saknat worktree, annan HEAD eller Kanban Done utan mergeunderlag ger konkret avvikelse.
+- [x] **F-42.A3:** Herdr/TeamPlayer-nätfel stoppar ny osäker scheduling men ändrar inte Git eller bevisar förlust av session.
 
-**Verifiering:** Fixturekombinationer av SQLite, Git, runtime och Kanban inklusive otillgängliga adaptrar.
+**Arbetsläge:** Levererad från task/e11-f42 source94f023d (funktionell e81048d) till E11 cf37091. Inga produktresurser adopterade; bootstrap Integration använde GitAdapter med separat faktisk review och common-dir flock. E11 Active10/egenacceptans0/3.
+
+**Verifiering:** Funktionell source `e81048d027dc941a94b3dc6f077f6531dfdb7c81`. 30 slutprov PASS93.72s,72 riktade register-/Coordinator-/leveransprov PASS220.96s och69 kärnprov PASS71.68s;142 unika fall efter avdrag för överlapp. Temporär faktisk Git/SQLite och MCP SDK, kontrollerade runtime-/boardpeers; inga nya nativeanspråk. Read-only/query_only, återöppnad DB, resurs-/HEAD-/Done-drift, otillgängliga adaptrar, SQL/Git/boardrace, valets boardbindning, egen brokerkedja/äldre tip, scoped rapport, parkerat arbete, passiv input och riktig tvåepics-/korrigerings-/lost-reply-pipeline ingår. Blockerande fynd99 PASS/1 FAIL på db1a5f8 rättades med processlokalt originalobservatörsregister; ingen startfabrik i läsning, och exakt leveransfall återtestat PASS. Ruff/build/READMECLI/wheel79 moduler+sex policies samt216 dokumentlänkar PASS. [Kontrakt och underlag](docs/recovery/F-42-startup.md), [maskinunderlag](docs/recovery/F-42-verification.json). Bootstrap Integration APPROVED aktuell source94f023d mot E11/mainc43c9e6, full diff152067bytes/SHA25641e509ca9683af0f20ade58bc839eacb9b861721ada6e2b99fa5e571628c6c1c. Faktisk no-ff `cf3709132e33773aa9b0fa4664bfdd588c7ca260`/op `bda3f64d-dc1e-4d1e-a9ea-5fa5799e5076`, rätt parents/identiskt träd. På faktisk merge:32 eftertester PASS199.92s/exit0, Ruff/build/READMECLI/wheel79 moduler+sex policies/86 pins PASS. TeamPlayerDone9/User105 synkad och återläst. [Slutreview/leverans](docs/reviews/F-42.md), [maskinunderlag](docs/reviews/F-42.json), [eftertest](docs/reviews/F-42-post.xml). Vid F42-leveransen E11 Active10/egenacceptans0/3; nu Active11 och F43 NeedsApproval5.
 
 **Leverans:** tillämpa den gemensamma taskdefinitionen av Done. Worker lämnar READY_FOR_REVIEW med commit och underlag; Integration-rollen registrerar review, merge-SHA och integrationsresultat innan Done.
 
 ### Task F-43 Återuppta verifierade sessioner och parkerade tasks
 
-**Epic/fas/prioritet:** E-11 / 11 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `bb3488c7-5c64-48ac-b105-72036fda275e`.
+**Epic/fas/prioritet:** E-11 / 11 / P0. **Kanban-status:** Done. **TeamPlayer Task-ID:** `bb3488c7-5c64-48ac-b105-72036fda275e`.
 
-**Körbar:** Nej — invänta F-42 och epicens beroende samt nedanstående externa villkor.
+**Körbar:** Klar — APPROVED source6cf4782; faktisk Task→E11no-ff9dba975 och21 eftertester PASS280.36s/exit0; TeamPlayer Done11/User105 återläst.
 
 **Källa:** A §§7, 23, 28, 45; W §§17–18, 38. **Berör:** Recovery, Herdr/resume, reservationsåterställning.
 
@@ -2018,21 +2020,25 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 **Resultat och kontrakt:** Kan runtime återuppta beständig Codex-session används samma sessionidentitet. Annars krävs Attention med explicit åtgärd. Ingen ny Worker tilldelas förrän ägarskap/inaktivitet är fastställt. Parkerat arbete återupptas bara med nödvändig input och ledig slot.
 
+**Förtydligat kontrakt:** [F43 återanslutning och övervakning](docs/recovery/F-43-sessions.md). Betrodd operatörskomposition återkopplar originalregistreringar utan startfabrik. Varje övervakningspoll gör färsk avstämning; sparat övervakningsläge är ingen behörighet. Tekniskt återhämtningshinder ger beständig Attention med konkret operatörsåtgärd, bevarad affärsfas och slot samt separat verifierad TeamPlayer-synk. Parkerade tasks utan svar stannar parkerade. Ett sparat F32-beslut återupptas med originalnyckel och befintlig slotkontroll; okänt promptsvar observeras utan omsändning. Generell återställning av halvfärdiga starter/merge/synk hör till F44.
+
 **Acceptans**
 
-- [ ] **F-43.A1:** Omstart under arbete återansluter samma sessioner utan fler agents/runs.
-- [ ] **F-43.A2:** PARKED och väntande svar finns kvar efter omstart och följer workergränsen vid resume.
-- [ ] **F-43.A3:** Ej återupptagbar session ger Attention och inget automatiskt ersättningsworktree.
+- [x] **F-43.A1:** Omstart under arbete återansluter samma sessioner utan fler agents/runs.
+- [x] **F-43.A2:** PARKED och väntande svar finns kvar efter omstart och följer workergränsen vid resume.
+- [x] **F-43.A3:** Ej återupptagbar session ger Attention och inget automatiskt ersättningsworktree.
 
-**Verifiering:** Recoveryintegration med verklig anslutningsförlust och kontrollerat borttagen sessionsreferens.
+**Verifiering:** Slutliga21 PASS101.30s efter verkligt nativefynd/rättning: färskt ägarvaliderat subjekt vid okänd resume efter slotreservation. Riktigt Herdr0.9.3/Codex0.162.1/TeamPlayer: controllerförlust med samma sessioner/processer, PARKED/sparat svar/full kapacitet/samma-session-resume med ett input, samt saknad referens→Attention utan ersättning. A1:s positiva AST-väg är oförändrad efter rättningen; A2/A3 kördes på rättad snapshot. Ett extra A1-försök är uttryckligen ogiltigt och räknas inte. Alla agenter STOPPED/inga slots; två tekniska journaler på stängda provresurser bevaras för F44. Historiska119+7 grupper kvalificeras; inga överlapp summeras. [Nativebevis](docs/recovery/F-43-native.json), [slutliga21](docs/recovery/F-43-r2-unit.xml), [review](docs/reviews/F-43-progress.md).
 
 **Leverans:** tillämpa den gemensamma taskdefinitionen av Done. Worker lämnar READY_FOR_REVIEW med commit och underlag; Integration-rollen registrerar review, merge-SHA och integrationsresultat innan Done.
 
+**Slutleverans 2026-10-29:** Review av exakt task `6cf4782062b3cb55ee1820ed801e7f0f29049181` mot epic `a07dfc64a7e44b5ad36ab8e0d4cbaddb7bb6b15a`/main `c43c9e679077cd5e7f5a70454c38ea0d0af0a83b`. Faktisk no-ff `9dba9758bab4e9e927480abfbddca6c0970621da`, operation `adb61676-e354-472c-9164-5f263b4df619`, rätt parents och identiskt granskat träd. På merge:21 eftertester PASS280.36s, Ruff/build/CLI/wheel81+sex policies/91 pins PASS. [Slutreview](docs/reviews/F-43.md), [maskinunderlag](docs/reviews/F-43.json), [eftertest](docs/reviews/F-43-post.xml). Task Done11 och E11-description Active12 återlästa; egenacceptans1/3. F44/F45 och E11-mainleverans återstår.
+
 ### Task F-44 Återställ halvfärdiga starter merges och synkskrivningar
 
-**Epic/fas/prioritet:** E-11 / 11 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `6c45d324-00ea-473e-822b-9d31947efc75`.
+**Epic/fas/prioritet:** E-11 / 11 / P0. **Kanban-status:** Done. **TeamPlayer Task-ID:** `6c45d324-00ea-473e-822b-9d31947efc75`.
 
-**Körbar:** Nej — invänta F-43 och epicens beroende samt nedanstående externa villkor.
+**Körbar:** Klar — sourcea4c09df APPROVED, faktisk Task→E11no-ff18415ef,12 eftertester PASS150.22s/exit0; TeamPlayer Done8/User105 återläst.
 
 **Källa:** A §§28–30, 45; W §§23–26, 33, 40. **Berör:** Operationsjournal, Git, TeamPlayer, slotstate.
 
@@ -2042,21 +2048,33 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 **Resultat och kontrakt:** Git-merge som redan är utförd upprepas inte. Testunderlag utan säkrad commitkoppling körs om. Okänt externt utfört steg avstäms eller eskaleras. Manuella Git/Kanbanändringar skrivs inte över utan verifiering; cleanup påverkar inte osäkrat arbete.
 
+**Förtydligat kontrakt:** [F44 originaloperationer](docs/recovery/F-44-operations.md). Betrodd operatör väljer en beständig originalidentitet; ursprungliga tjänster behåller behörighet, lås och aktuell Git-/board-/runtimevalidering. Ohanterade/okända utfall eskaleras utan adoption eller ersättningsresurs.
+
 **Acceptans**
 
-- [ ] **F-44.A1:** Avbrott efter skapad session men före lokal slutregistrering återfinner ägd session eller eskalerar utan dubbel start.
-- [ ] **F-44.A2:** Avbrott efter task/main-merge återfinner merge-SHA och återupptar verifiering/statussynk utan ny merge.
-- [ ] **F-44.A3:** Okänt kommentarutfall och avvikande worktree ger avstämning/Attention i stället för dubbla sidoeffekter.
+- [x] **F-44.A1:** Avbrott efter skapad session men före lokal slutregistrering återfinner ägd session eller eskalerar utan dubbel start.
+- [x] **F-44.A2:** Avbrott efter task/main-merge återfinner merge-SHA och återupptar verifiering/statussynk utan ny merge.
+- [x] **F-44.A3:** Okänt kommentarutfall och avvikande worktree ger avstämning/Attention i stället för dubbla sidoeffekter.
 
 **Verifiering:** Felinjicering vid dokumenterade operationsgränser i temporärt Git/SQLite och adaptrar med okända svar.
 
 **Leverans:** tillämpa den gemensamma taskdefinitionen av Done. Worker lämnar READY_FOR_REVIEW med commit och underlag; Integration-rollen registrerar review, merge-SHA och integrationsresultat innan Done.
 
+**Aktuellt 2026-10-29:** Kod3c23271; slutliga recovery-/leveransprov pågår före review/merge/Done. Båda F43-monitorjournaler på stoppade provresurser är faktiskt avstämda utan native-/boardskrivningar, återstart eller ändrade affärsruns/slots. [Faktiskt kvitto](docs/recovery/F-44-native-settlement.json). Ingen maskinomstartsacceptans intygas.
+
+**Slutverifierad kandidat:** Funktionell kod `c2be7d9436f34b6918cceeafbfd6c661c092928d`;30 slutliga recoveryprov PASS352.36s och24 leverans-/tvåepicsprov PASS1343.36s,54 unika fall utan dubblerad historik. Ruff/build/READMECLI/wheel82 moduler+sex policies/90 pins/credentialsökning/länkar PASS. Riktigt stoppat nativeprov avstämt med redovisad tidigare källversion, inga nya native-/boardskrivningar. Bootstrap Integration granskar exakt slutlig task-/epic-SHA före no-ff och eftertest/Done. [Underlag](docs/recovery/F-44-verification.json).
+
+**Slutleverans 2026-10-29:** Exakt task `a4c09df16f3d718e83745f7bd648fb83cc99d4b9` mot epic `3c5eb90630ddf6b7ca0af7a50b6e42014c5bade4`/main `c43c9e679077cd5e7f5a70454c38ea0d0af0a83b`. Funktionell kod `c2be7d9436f34b6918cceeafbfd6c661c092928d`. Sparad faktisk review/full diff111299bytes; GitAdapter/common-dir flock gav no-ff `18415ef3a84fabcb4df27172c84197bfa51bebb4`, operation `690bd57a-69dc-4a3a-a856-0eb0f4fc589a`, rätt parents och identiskt granskat träd. På merge:12 eftertester PASS150.22s/exit0 samt Ruff/build/CLI/wheel82moduler+sex policies/90pins/diffkontroll PASS. Före merge30+24 aktuella fall/54 unika PASS; äldre överlapp och avbruten fixturkörning räknas inte. [Slutreview](docs/reviews/F-44.md), [maskinunderlag](docs/reviews/F-44.json), [eftertest](docs/reviews/F-44-post.xml). Task Done8/User105 återläst; E11 kvar Active/egenacceptans2/3 inför F45 och samlad mainleverans.
+
 ### Task F-45 Verifiera återhämtning genom avsiktliga avbrott
 
-**Epic/fas/prioritet:** E-11 / 11 / P1. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `da58688a-6542-49f4-be40-8df908a08ee0`.
+**Epic/fas/prioritet:** E-11 / 11 / P1. **Kanban-status:** Done. **TeamPlayer Task-ID:** `da58688a-6542-49f4-be40-8df908a08ee0`.
 
-**Körbar:** Nej — invänta F-44 och epicens beroende samt nedanstående externa villkor.
+**Aktuell verifiering:** R5 levererade samtliga fyra provtasks och provepicen till lokal HerdrTests-main. Avbrottsmatrisen är verifierad. F-45 integrerades i E-11 med `1cfc5f6`. [Granskning och eftertester](docs/reviews/F-45.md). [R5-protokoll](docs/recovery/F-45-r5.md). Korrigeringsmerge `5d7f917` passerade 80 samlade tester.
+
+R5 har fyra egna tilldelade provtasks. Den första läsningen av projektets tasklista överskred transportens standardgräns på 1 MiB. Använd adapterns befintliga begränsning på 16 MiB även för det inkommande SSE-meddelandet och verifiera mot tavlan före start.
+
+**Godkänd utökning 2026-12-08.** Vid samlad slutkontroll ska en redan levererad Workers aktuella inaktivitet kunna verifieras efter terminalbyte. Bind leverans, stopp, generation, registrerad session och aktuella process- och terminalobservationer till samma task. Bevara frysta provkällor och journaler. Otillräckliga bevis ska ge en konkret blockerare. Kontrollens resultat ger ingen rätt att starta om en Worker, frigöra en slot eller byta dess terminalbindning.
 
 **Källa:** A §§28, 45; W §§17–18, 35–40. **Berör:** Avbrottsmatris, verkliga integrationer, runbook.
 
@@ -2068,13 +2086,59 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 **Acceptans**
 
-- [ ] **F-45.A1:** Verklig tjänst/Herdr/session-omstart återupptar verifierbart arbete utan dubbla Workers eller merges.
-- [ ] **F-45.A2:** Borttagen resurs ger begriplig Attention och sparat arbete/logghistorik bevaras.
-- [ ] **F-45.A3:** Samtliga avbrottstyper har resultat och återställningssteg; målmaskinomstart verifieras i vald miljö.
+- [x] **F-45.A1:** Verklig tjänst/Herdr/session-omstart återupptar verifierbart arbete utan dubbla Workers eller merges.
+- [x] **F-45.A2:** Borttagen resurs ger begriplig Attention och sparat arbete/logghistorik bevaras.
+- [x] **F-45.A3:** Samtliga avbrottstyper har resultat och återställningssteg; målmaskinomstart verifieras i vald miljö.
 
 **Verifiering:** Verklig avbrottsmatris plus kontroll av runs, sessions-ID, commits och synkavsikter efter omstart.
 
 **Leverans:** tillämpa den gemensamma taskdefinitionen av Done. Worker lämnar READY_FOR_REVIEW med commit och underlag; Integration-rollen registrerar review, merge-SHA och integrationsresultat innan Done.
+
+**Historisk förutsättning 2026-10-29 (besvarad 2026-12-03):** [Avbrottsmatris och provplan](docs/recovery/F-45-test-plan.md) förberedd. Fråga om målmiljön är ställd och ännu obesvarad. X-03/F45.A3 kräver faktisk maskinomstart; container-/processomstart ersätter inte detta. Nästa ansvariga roll är operatör/användare, därefter bootstrap Worker. Inga senare beroenden kringgås och E11 förblir Active.
+
+**Aktuellt val 2026-12-03:** Användaren väljer denna Pi. [Provplan och testprojekt](docs/recovery/F-45-test-plan.md) anger isolerat återanvändbart Git-repo, egna beständiga provdata och märkt provepic i befintliga TeamPlayer-projektet. Operatören behöver spara annat arbete och återansluta efter den sista, förberedda omstarten. Kraven/acceptansen är oförändrade0/3; dokumentuppdateringen innebär ingen passerad provgrind eller startad implementation.
+
+
+**Förberedelse startad 2026-12-03:** InProgress6/User105, task/e11-f45 från E11bas8cdbcf4. Användaren begär att testrepo/projekt förbereds. Första etappen skapar isolerad Git-fixture/SQLite/loggar och märkt provepic med User105-tasks; inga nativeagenter, avbrott eller omstart startas. Acceptans0/3 tills verkliga F45-prov genomförts.
+
+**Verifierad projektförberedelse 2026-12-03:** Användarens [HerdrTests](https://github.com/johanLstang/HerdrTests) var tomt; seedfe8a3a1 är publicerad och återläst. Fyra provtasks (A/B/C/D) i PROV F45-r1 med User105 och C→A/B-dependenser verifierade. Baseline1 PASS; oracle6 mot separat temporär referens och två negativa mutationer verifierade. Noll registrerade runs/slots, inga taskimplementationer eller native-/avbrottsprov. [Förberedelsekvitto](docs/recovery/F-45-preparation.json). F45 förblir Active och inte Done.
+
+**Native runner och faktisk trustgrind 2026-12-03:** [Runner/runbook](docs/recovery/F-45-runner.md), [native delresultat](docs/recovery/F-45-native-progress.json), kodcommit `4a1e148`. Dedikerad hc-f45-r1/server0.9.5 och Codex0.172.0; fryst implementation, OS-profiler/testisolering PASS, recorder5 och composition/recorder8 PASS. Första read-only kontrollpunkten har0 findings. Separat preflight startad genom produktservices: originaltaskrun252a82df/slot1, startoperatione8c64054, agent hc-e8c64054a80740ffaf64e371/w1:p1. Faktisk Codex-dialog **Trust this folder** gäller den egna preflight/repo. Agent get/visible read verifierade; inget uppdrag levererat, ingen nativegrind/merge/avbrott. Installerad herdr --skill kräver användarbeslut innan dialog besvaras; konkret fråga ställd om endast F45-preflight och HerdrTests. F45 **NeedsApproval9/User105 → Attention**, E11 Active16, provboard Pending. Nästa roll användaren för trustbeslut, sedan operatören som återanvänder ursprungligt startintent; skapa ingen ny run/agent/slot. F45-acceptans0/3 och Pi-omstart återstår. Baselinebackup är inte aktiv återstartskontrollpunkt.
+
+**Trustbeslut 2026-12-03:** Användaren: “They are both approved”, avser F45-preflight/repo och HerdrTests. Beslut sparat privat, faktisk foldertrust vald i originalagenten. F45 återläst InProgress10/User105, lokal Active. Återanvänd samma run/start/slot. Beslutet gäller repositorytrust; ingen allmän approval för nya externa hooks eller verktygsdialoger fabriceras.
+
+**Separat hookgrind 2026-12-03:** Båda repositorytrustbesluten är genomförda/fortsatt giltiga. Codex0.172.0 kräver separat review av ändrad SessionStart-hook `bash '/home/stang/.codex/herdr-agent-state.sh' session` i ~/.codex/hooks.json. Scriptets faktiska lokala sessionsrapportering läst, hash sparad och konkret användarfråga ställd; ingen generell trust eller fabricerad SessionStart-event. Native Worker har implementerat answer/test, oberoende bwrap-unittest1 PASS och avslutat BLOCKED utan commit eftersom Herdr saknar verifierad sessionsbindning. Read-only CodexAdapter matchar exakt original-ACK och tid före deadline; den observationen ersätter inte runtimeauktoritet. Kontrollen `preflight-registration-blocked` säkrar original-DB/Git/även ocommittade filer. Samma run252a82df/slot1/start e8c64054 behålls, ingen assignment-omsändning. F45 **NeedsApproval12/User105 → Attention**, E11 Active17, provepic/tasks fortsatt Pending; acceptans0/3. Nästa roll användaren för exakt hooktrust, sedan operatören som verifierar faktisk originalbindning och upprepar endast observationssteg. [Native delresultat](docs/recovery/F-45-native-progress.json).
+
+**Godkänd hook och korrigerat native-startprov 2026-12-03:** Användaren godkände exakt Herdr SessionStart-hook. Codex visar Trusted. Native /resume av samma tråd var no-op; efter dokumenterad /compact och separat fortsättningskontroll rapporterade den verkliga hooken samma original-SID. Original TaskStartService verifierade process/cwd/session och bevarad tidsenlig ACK, task WORKING, utan omsänd assignment eller ny Worker. Broker workspace godkänd och isolerat unittest1 PASS. Första worker_commit nekades före broker av faktisk Codex-policy: `MCP tool call requires approval, but approval policy is never`. Detta är fel i provets launchkonfiguration (inga godkända skrivverktyg), inte en misslyckad Git-commit. Ursprungligt ocommittat arbete/journal/config bevaras; ingen framgång eller ändrad runtimefingerprint fabriceras. En separat korrigerad provrevision förbereds med exakt rollkatalog och explicit verktygsbeslut före start, samma två godkända repositories och oförändrad provboard. Första preflighten stoppas genom sin originalservice med faktisk fysisk stoppverifiering; den räknas inte som godkänd nativegrind eller avbrottsmatris. F45 InProgress13 under korrigeringen, acceptans0/3.
+
+**Verktygsauktorisering inom befintligt provuppdrag:** R2 fryst/förberedd men aldrig native-startad; bevaras oförändrad. Korrigerad R3 registrerar det redan givna användaruppdraget att köra F45-provet (”Ok, go agead”) som källa för endast nödvändiga24 rollverktyg i dessa två provrepos och befintlig PROV-board. Inget separat användarbeslut om en uppräknad verktygskatalog påstås. Underlaget anger verklig instruktion och tolkningens snäva scope, source USER_AUTHORIZED_F45_TEST_RUN, exakt scope-hash och tid. Repository-/hooktrust har separata verkliga beslut. Produktens nativegrind, roll-/runtime-/Gitkontroller och max två Workers kvarstår; inga globala toolgrants.
+
+**Aktuell native-baslinje 2026-12-03:** R3 från8f44153 har faktisk brokercommit22d866b/test1/clean worktree/fysiskt STOPPED, aktuell Coordinator-ACK och ommätta OS-gränser: nativegrind PASS. Coordinator cb737074/session01a23c47 och Integration epicrun1a963a9f/session01a23c4a registrerade genom originalservices; stabil claimnyckel f45-r1-r3-first-claim. Integration kör de verkliga PROV-tasks som User105; A brokercommit41af5b1/test5/READY inför review och B startad i andra sloten, C beroende A/B, D explicit inputgrind. Final epicreview/mainleverans hålls till faktisk recoveryverifiering. Kontrollpunkter före claim och under aktiva Workers har read-only audit0 findings. SSH localhost-hostkey verifierad lokalt men befintlig BatchMode-auth ger Permission denied; ingen credentialkonfiguration ändrad och SSH-avbrottet ej utfört. F45 InProgress15/Active, E11 Active18/egenacceptans2/3, acceptans0/3. [Delresultat](docs/recovery/F-45-native-progress.json).
+
+**Upptäckt och korrigering av recoveryrollkontext:** Den faktiska R3-auditen baseline-workers-active är DRIFT/scheduling_allowed=false: Root/Integration LIVE, men A/B har RUNTIME_BINDING_UNVERIFIED. Tidigare notering om audit0 avsåg bara top-level findings och var ofullständig; ursprunglig rapport bevaras. SessionRecoveryService observerar Workers via Integration-livscykelns read-only/MCP-profil trots separat registrerad Worker-profil. Korrigering inom F45: använd den betrodda ursprungliga TaskResumeService-livscykeln för Worker-observation, validera samma store/settings/server/codex och låt ordinarie runtimekontroller fortsatt binda exakt Worker-start/MCP/session/process. Integration behåller sin egen livscykel. Även globala och per-run/per-operation-findings räknas vid rapportering. Gatewayns frysta R3-källor/argv/registreringar ändras inte; den uppdaterade operator-recoverykompositionen får separat verklig källpin/review/verifiering. F45-acceptans fortsatt0/3 tills nativefix och avbrott verifierats.
+
+**Ytterligare native adapterfynd:** Integrationens långa riktiga Codex-tråd passerade1MiB och nekas av CodexAdapter som CODEX_METADATA_TOO_LARGE. Native transportmaskerar detta som TEAMPLAYER_CONNECTION_FAILED trots att separat boardläsning lyckas. R3 fryst källa/journaler behålls och hotpatchas inte. F45 korrigerar bounded metadatagräns till8MiB (samma storleksordning som befintlig journalgräns), bibehåller exakta session/cwd-kontroller och verifierar avvisning över taket. TeamPlayer-anslutningswrapper ska behålla faktiska consumerfel och fortsatt sanera verkliga transportfel/hemligheter. Dessa verkliga fynd och aktuellt Review/PARKED-läge sparas; ny native-verifiering krävs för uppdaterad källa, inga gamla resultat tillskrivs nya adaptrar.
+
+**Senast verifierade läge:** [Nativefynd och kvarvarande steg](docs/recovery/F-45-native-findings.md):33+21=54 riktade tester samt Ruff/build/diff PASS för faktiska recovery-/adapterrättningar. Uppdaterad operator-audit ser C LIVE med korrekt Workerprofil och D STOPPED; original Integration saknas efter ett operatörsmisstag (ctrl+c på idle session). Faktisk recoveryjournal innehåller ATTENTION/RUNTIME_MISSING_UNCONFIRMED, inga nya sessioner/start/prompt/merges eller obevisad slotrelease. R3 är oförändrad och bevarad; A/B Done, C review och D PARKED. Tidigare audit0-notering om aktiva Workers var ofullständig och räknade bara globala fynd; originalrapport är DRIFT och bevarad. F45 NeedsInput19/User105 → Attention; E11 Active19/egenacceptans2/3. Nästa input är användarens SSH-anslutningsväg/alias; utvecklaren fortsätter sedan verifierad recovery/nativeomprov och avbrottsmatris. Pi-omstart återstår efter ny aktiv kontrollpunkt. Acceptans0/3; ingen senare beroende feature plockas.
+
+**SSH-väg bekräftad av användaren:** “Yes, I am doung this now. It worls” efter frågan om SSH från annan dator. F45 återupptagen InProgress20/User105; lokal Active. Förbered ett avgränsat verkligt SSH-disconnect/reconnect-prov med kernelverifierad SSH-processkedja, beständiga före-/efterdata och separat jämförelse av app-/Git-/run-/slot-/sessiondata. Befintlig R3-Attention är uttryckligt startläge och får inte räknas som reparerad pipeline. Ingen systemomstart eller Herdr-/Codexstopp utförs i SSH-provet. Transportmarkörer är observationsdata, ingen recoveryauktoritet eller godkänd F45-acceptans.
+
+**SSH-armning förberedd:**17 pytestfall PASS (10 negativa SSH-/identitets-/evidensfall och7 checkpointfall), Ruff PASS. Privata SHA-bundna recorder-/planfiler och `F45/r1/ssh-test` är färdiga. Lokalt icke-SSH-anrop avvisat utan armningsdata. Läsande `ssh-01-pre-arm`: SQLite integrity ok, Git/bundle/Herdr exit0 och sex arbetsfilsarkiv utan osäkerhet. Nästa användarsteg är verklig armning i eget SSH-fönster och svaret `armed`; anslutningen hålls öppen till operatörens kontrollpunkt och instruktion. Ingen faktisk disconnect/reconnect, reboot eller godkänd F45-acceptans ännu. TeamPlayer InProgress22/E11 Active20 återläses; detaljer i [provplanen](docs/recovery/F-45-test-plan.md).
+
+**SSH01 recorderfel och rättning:** Verklig ARMED/post och färsk förecheckpoint verifierades innan användarens frånkoppling. Efteråt saknas båda originalprocesserna men signal.json är0 bytes; ingen framgång registreras och originalevidens bevaras oförändrad. Läsande eftercheckpoint verifierar samma databastabeller/Git-refs/worktrees/arbetsfilsarkivhashar och nativeidentiteter/completionräknare. Upprepad signal under originalskrivning reproducerar tom markör i isolerad barnprocess. Rättad signalblockering och atomisk exklusiv publicering,20 tester PASS/Ruff PASS. Privat source02/plan02/nytt evidensmål, gammal wrapper sparad; samma ssh-test-kommando utan --after används för ny armning. Källa och detaljer i [provplanen](docs/recovery/F-45-test-plan.md). InProgress23/E11 Active21;0/3 acceptans, ingen reboot eller taskintegration.
+
+**SSH02 verifierat:** Verklig ARMED, färsk förecheckpoint, observerad SIGHUP, originalprocesserna borta och ny SSH-process/RECONNECTED på samma boot. Eftercheckpoint visar integrity ok, samtliga SQLite-tabeller oförändrade, samma refs/graf/worktrees och sex arbetsfilsarkivhashar samt nativeidentiteter/completionräknare. TeamPlayers status/version/ägare oförändrade under fallet. Avgränsat SSH-fall PASS med deklarerad befintlig Integration-Attention; ingen reparerad pipeline påstås. [Resultatkvitto](docs/recovery/F-45-ssh-result.json) och [provplan](docs/recovery/F-45-test-plan.md). F45-acceptans0/3, InProgress24/User105; E11 Active22/egenacceptans2/3. Retentionfrågan för D ställd till användaren; inget beslut sparat utan faktiskt svar. Uppdaterat nativeomprov/övriga avbrott/slutlig Pi-omstart återstår.
+
+**Retention7 beslutad:** Användaren svarade “ok, kör på det” efter förklaringen om7 som ofarligt provvärde. Privat beslut/input-ID9858cc23-4dc4-4d93-a0c9-48f5e3a39463 binder ursprunglig D-run/session/blocker. Ordinarie kontrollanrop resume_task nekades FORBIDDEN; separat läsande kontroll ger INTEGRATION_RUNTIME_MISSING.0 DB-skrivningar/0 produktregistrerade inputoperationer; D är faktiskt STOPPED/PARKED, samma session/slotNone. Prov-D administrativt Blocked8, inget nytt användarvärde saknas. Ingen direktväg förbi runtimegrinden används. [Beslut/utfall](docs/recovery/F-45-retention-input.json). Nästa tekniska åtgärd: separat nativeomprov med uppdaterad källa och egna identiteter, tidigare failure bevarat; säkra gamla Workers genom originalservice före nya starter. F45 InProgress25 och E11 Active23/egenacceptans2/3;0/3, ingen ny nativekedja eller omstart ännu.
+
+**Nytt nativefynd före säkring av gammal C:** Installerad Codex0.173.0/SHA873b852 skiljer från R3-pin0.172.0/SHA28c24ad. Original C-/Coordinator-processernas faktiska /proc/exe har fortfarande ursprunglig28c24ad, bevarat kernelunderlag. Stoppförsöket nekades före intent med EXECUTION_POLICY_FILES_UNVERIFIED; inga gamla slots/fria resurser fabriceras. Nödvändig rättning inom F45: separat intern stoppverifiering mot originalets faktiska processimage/hash och samtliga registrerade identiteter, medan vanlig observation/start/resume fortfarande kräver installerade policyfiler. [Kontrakt före rättning](docs/recovery/F-45-runtime-pin-drift.md). Inga ändrade pins, globala binärer eller R3-gatewayfiler; faktisk ny verifiering krävs.
+
+**Separat R2 förberett och nativegrind verifierad:** Source3ddb298 rättar stoppobservation vid utbytt installerad Codex via originalets verkliga /proc-executable/SHA, utan ändrade normala start-/resumegrindar.97 unika riktade tester PASS,2 explicit opt-in nativeprov SKIP; Ruff/build PASS. Faktiskt original C STOPPED/PARKED/samma commit/session/slotNone; Coordinator STOPPED med samma stopoperation genom observerade pendingstadier. Installerad0.173.0 är endast R2:s nya pin; gamla0.172.0-pins/gateway bevaras och original-ELF arkiverad privat. R2 PROV-epic76f4c1fb-0af8-4d06-ac78-3e389e10d4f8 och fyra nya Pending/User105-tasks är registrerade i [underlaget](docs/recovery/F-45-r2.json). Ny faktisk preflight1d4b6add/session01a23d86: brokercommitbf0d540/unittest1 PASS/clean/fysiskSTOPPED, native MCP/Git/OS/ACK/stoppgrind PASS. Ny Coordinator04682a60/session01a23d88 ACTIVE och föreclaim-checkpoint VERIFIED/0 findings. Samma två godkända repon/mainfe8a3a1, egen state/server hc-f45-r2, inget original adopterat. [R2-plan/resultat](docs/recovery/F-45-r2.md). Native Coordinator får stabil claimnyckel f45-r2-first-claim; slutreview/test-main hålls till riktiga avbrottsresultat. F45 InProgress27/E11 Active24/egenacceptans2/3, acceptans0/3 och Pi-omstart återstår.
+
+**F45 Controller-SIGTERM PASS och Coordinator-livscykel inför nästa avbrott:** Faktisk kontrollprocess2720030 avslutades SIGTERM/exit143; ny2784239 återfann samma runs/sessioner/slotar/arbetsläge, inga extra starter/resumes/input/commits/merges och oförändrade refs/arbetsfilsarkiv. D kvar WAITING_INPUT, Root/Integration CONNECTED. [Faktiskt kvitto](docs/recovery/F-45-controller-result.json). Inför planerad Herdr-/Pi-omstart behövs icke terminal Coordinator-park/resume: befintligt stop är terminalt och ska bestå. [Kontrakt före kod](docs/recovery/F-45-coordinator-park.md) kräver original ACTIVE-run, faktiska process/stopp/sessionbevis, maskin-/konfigurationsbindning, durable exakt resume-nyckel och atomisk uppdatering till verklig ny generation. Ingen gammal Done/STOPPED-run återöppnas, inget nytt agentverktyg och ingen R2-gateway hotpatchas. Acceptans0/3 tills hela matrisen är verifierad.
+
+**Aktuellt verifierat R2-läge efter verklig Herdr-omstart:** A/B/C Done efter native review/faktisk merge/test/stopp; D PARKED/STOPPED utan slot och userbeslut7 bevarat utan leverans. [Integration-Codex exit/samma-session-resume](docs/recovery/F-45-codex-result.json) PASS med faktiskt native MCP OK. [Coordinatorns icke terminala park/resume](docs/recovery/F-45-coordinator-result.json) PASS: samma ACTIVE-run/session, ny verklig registrerad process, native coordinator_overview OK; separat operator sourceec9d246 och fryst native3ddb298.51 aktuella lifecycle/persistensfall+6 operatorscopefall PASS. Endast provserver hc-f45-r2 stoppades exit0/startades om. [Herdr-utfall](docs/recovery/F-45-herdr-result.json): terminal-ID byts trots samma workspace/tab/pane/cwd, så originalresume nekas COORDINATOR_PARK_PANE_CHANGED utan launch. Normal recovery registrerar Root/Integration/D Attention. Sex aktuella arkiv, samtliga run/session/slot/review/transition/externalref-data och refs/graf/worktrees oförändrade; bara recovery/synkjournaler ändrades. Fem äldre R1-worktrees ligger uttryckligen utanför R2-recorderns arkivscope och har eget tidigare underlag. Inga nya Workers/resumes/input/merges eller omskrivna bindningar. Detta är säker vägran, inte verifierad Herdr-återhämtning/A1. F45 NeedsInput30/User105→Attention för användarens sista manuella Pi-omstart efter säkrad föredata; [konkret plan/efterinsamling](docs/recovery/F-45-host-reboot.md). E11 förblir Active25/2of3. Efter boot krävs faktisk datakontroll och stödd verifierad terminalåterställning före input7/originalpipeline/slutreview. Acceptans0/3; ingen senare task väljs.
+
 
 ## Epic E-12 Härda orchestrering och gör drift spårbar
 
@@ -2257,7 +2321,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 
 ## Kanbanöversikt
 
-**Statuskälla:** TeamPlayer HerdrCoordinator, avstämt 2026-10-08 efter E-01-main-merge och F-05–F-09-integration. Taskstatus Pending motsvarar Planned. Epicstatus är återläst i TeamPlayer: E-01–E-05 Done, E06 Active och E07–E12 Pending/Planned. Epics använder endast Planned/Active/Done. Verifierat räknar endast implementationsacceptans; skapade TeamPlayer-uppgifter bockar inte av dessa kriterier. Den gemensamma definitionen av Done krävs dessutom. Ordningen nedan är planerad leveransordning, med epicen före dess tasks.
+**Statuskälla:** E01–E10 Done på main. F01–F45 Done. E11 Active med 3/3 kriterier, samtliga 80 samlade återhämtningstester godkända. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11).
 
 | Ordning | ID | Typ | Namn | Epic | Fas | TeamPlayer-ID | Prioritet | Kanban-status | Körbar | Verifierat | Beroende eller blockerare | Nästa steg |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -2312,11 +2376,11 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 49 | F-39 | Task/feature | Slutgranska epic och återför korrigeringskrav | E-10 | 10 | 0657116a-4cf9-483f-aa9f-57612d7cee39 | P1 | Done | Nej | 3/3 | E-09, F-38, X-02 | Granskad04fe7939; mergea388e6b4; post100 PASS; faktiskt native före/efter/stopp. |
 | 50 | F-40 | Task/feature | Integrera epic och fortsätt efter slutverifiering | E-10 | 10 | 4073e26d-b095-47e3-99a6-7704f757f485 | P0 | Done | Ja | 3/3 | E-09, F-39 | Granskad44cb0ef/no-ff f4d6621;35 eftertester PASS1263.82s. Native6aab460/repeat/stopp/test/Done verifierade; generell gate kvar inför F41. |
 | 51 | F-41 | Task/feature | Verifiera första kompletta autonoma epicflödet | E-10 | 10 | dc32d701-aca3-4f3d-a0fa-8a8e0e5457bb | P1 | Done | Nej | 3/3 | E-09, F-40, X-01, X-02 | Granskad7bd9c19/no-ff21b60d7; post6 PASS127.50s, runtime/migration25 PASS5.58s. R18 två nativeleveranser/fem Done; alla agenter STOPPED. |
-| 52 | E-11 | Epic | Återhämta körningar efter avbrott och omstart | — | 11 | c1a21c17-3fcf-4f15-800d-c69f61d07df8 | P1 | Planned | Ja | 0/3 | E-10 Done på main | E10 Done14/PR10/main55563d2 verifierad; F42 är första kandidaten. |
-| 53 | F-42 | Task/feature | Stäm av SQLite Git Herdr och TeamPlayer vid start | E-11 | 11 | 995ac9d9-31d6-4e87-ba5b-d8524fb2b298 | P0 | Planned | Ja | 0/3 | E-10 | E10 Done14 på main; läs F42-underlag och verifiera aktuell ägare före plockning. |
-| 54 | F-43 | Task/feature | Återuppta verifierade sessioner och parkerade tasks | E-11 | 11 | bb3488c7-5c64-48ac-b105-72036fda275e | P0 | Planned | Nej | 0/3 | E-10, F-42, X-01, X-02 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
-| 55 | F-44 | Task/feature | Återställ halvfärdiga starter merges och synkskrivningar | E-11 | 11 | 6c45d324-00ea-473e-822b-9d31947efc75 | P0 | Planned | Nej | 0/3 | E-10, F-43 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
-| 56 | F-45 | Task/feature | Verifiera återhämtning genom avsiktliga avbrott | E-11 | 11 | da58688a-6542-49f4-be40-8df908a08ee0 | P1 | Planned | Nej | 0/3 | E-10, F-44, X-01, X-02, X-03 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
+| 52 | E-11 | Epic | Återhämta körningar efter avbrott och omstart | — | 11 | c1a21c17-3fcf-4f15-800d-c69f61d07df8 | P1 | Active | Ja | 3/3 | E-10 Done på main | F42–F45 integrerade. R5 verifierade resursbortfall och bevarat arbete. 80 samlade återhämtningstester godkända. Mainintegration och eftertest återstår. [R5](docs/recovery/F-45-r5.md). |
+| 53 | F-42 | Task/feature | Stäm av SQLite Git Herdr och TeamPlayer vid start | E-11 | 11 | 995ac9d9-31d6-4e87-ba5b-d8524fb2b298 | P0 | Done | Klar | 3/3 | E-10 | Done9/User105; granskad94f023d→E11 cf37091,32 eftertester/Ruff/build/CLI/wheel79+sex policies/86 pins PASS. F43 NeedsApproval5; inget ytterligare F42-arbete. |
+| 54 | F-43 | Task/feature | Återuppta verifierade sessioner och parkerade tasks | E-11 | 11 | bb3488c7-5c64-48ac-b105-72036fda275e | P0 | Done | Ja | 3/3 | E-10, F-42, X-01, X-02 | Done11; review6cf4782/no-ff9dba975/21 eftertester PASS; se slutreview. |
+| 55 | F-44 | Task/feature | Återställ halvfärdiga starter merges och synkskrivningar | E-11 | 11 | 6c45d324-00ea-473e-822b-9d31947efc75 | P0 | Done | Ja | 3/3 | E-10, F-43 | Done8; reviewa4c09df/no-ff18415ef/12 eftertester PASS; se slutreview. |
+| 56 | F-45 | Task/feature | Verifiera återhämtning genom avsiktliga avbrott | E-11 | 11 | da58688a-6542-49f4-be40-8df908a08ee0 | P1 | Done | — | 3/3 | E-10, F-44, X-01, X-02, X-03 | F45.A1–A3 verifierade. Task c80acd5 mot E11 8cdbcf4, merge 1cfc5f6 och verifierad korrigeringsmerge 5d7f917. [Granskning och eftertester](docs/reviews/F-45.md). |
 | 57 | E-12 | Epic | Härda orchestrering och gör drift spårbar | — | 12 | be200a7c-4dad-47a1-a785-e25e84903124 | P0 | Planned | Nej | 0/3 | E-11 Done på main | Genomför ingående tasks; därefter epicacceptans och slutreview. |
 | 58 | F-46 | Task/feature | Härda project epic och task locks över processgränser | E-12 | 12 | 831d353a-a683-452f-864d-823b5908cd85 | P0 | Planned | Nej | 0/3 | E-11 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
 | 59 | F-47 | Task/feature | Inför deadlines begränsade retries och strukturerade fel | E-12 | 12 | cf9a3d67-b839-45a1-88ed-023369d7e3e5 | P0 | Planned | Nej | 0/3 | E-11, F-46 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |

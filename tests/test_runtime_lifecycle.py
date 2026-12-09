@@ -15,6 +15,29 @@ from orchestrator.persistence.store import StateStore
 SID = "00000000-0000-4000-8000-000000000001"
 
 
+def test_stop_only_verifier_cannot_enable_normal_reconnect_or_change_original_process(setup):
+    service, _, actor, herdr, _, _ = setup
+    original = herdr.verify_agent
+
+    def deny(*args):
+        raise HerdrError("EXECUTION_POLICY_FILES_UNVERIFIED")
+
+    herdr.verify_agent_for_stop = original
+    herdr.verify_agent = deny
+    with pytest.raises(LifecycleError, match="FILES_UNVERIFIED"):
+        service.reconnect_task(actor, "t1")
+    herdr.proc = [{"pid": 999, "start_time": "foreign"}]
+    with pytest.raises(LifecycleError, match="PROCESS_CHANGED"):
+        service.stop_task(actor, "t1", key="drift-stop")
+    assert herdr.exits == 0
+    herdr.proc = [{"pid": 20, "start_time": "123"}]
+    op = service.stop_task(actor, "t1", key="drift-stop")
+    assert op.status == "SUCCEEDED"
+    assert service.store.get_task("t1").worker_slot is None
+    assert service.stop_task(actor, "t1", key="drift-stop") == op
+    assert herdr.exits == 1
+
+
 class FakeProcesses:
     def __init__(self):
         self.alive = True
@@ -368,3 +391,67 @@ def test_concurrent_resume_operations_share_one_reserved_slot_and_one_start(setu
         result = future.result(timeout=10)
     assert s.resume_task(i, "t1", key="resume1") == result
     assert h.resumes == 1 and s.store.get_task("t1").worker_slot == 1
+
+
+@pytest.mark.parametrize("task", [True, False], ids=["parked-worker", "integration"])
+def test_planned_rotation_persists_binding_and_preserves_original_subject(setup, monkeypatch, task):
+    service, coordinator, integration, herdr, _, _ = setup
+    actor, run_id = (integration, "t1") if task else (coordinator, "e")
+    if not task:
+        service.start.start_epic(coordinator, run_id)
+    stop_fn = service.stop_task if task else service.stop_epic
+    resume_fn = service.resume_task if task else service.resume_epic
+    stop_fn(actor, run_id, key="physical-stop")
+    run = service._load(run_id, task)
+    original = run.herdr_terminal_id
+    observation = dict(machine_sha256="machine", boot_id="boot", terminal_id=original,
+                       server=[1, "100"], shell=[2, "200"])
+    monkeypatch.setattr("orchestrator.application.terminal_restart.empty_terminal",
+                        lambda *args: observation.copy())
+    def change(prepare):
+        return service.planned_terminal_restart(actor, run_id, stop_key="physical-stop",
+                                                prepare=prepare)
+
+    with pytest.raises(HerdrError, match="PREPARATION_REQUIRED"):
+        change(False)
+    change(True)
+    observation["terminal_id"] = "new-term"
+    with pytest.raises(HerdrError, match="RESTART_UNVERIFIED"):
+        change(False)
+    observation.update(server=[3, "300"], shell=[4, "400"], machine_sha256="other")
+    with pytest.raises(HerdrError, match="TERMINAL_UNVERIFIED"):
+        change(False)
+    observation["machine_sha256"] = "machine"
+    herdr.workspaces[run.herdr_pane_id]["terminal_id"] = "new-term"
+    receipt = change(False)
+    assert change(False) == receipt
+    assert service._load(run_id, task) == run
+    observation["shell"] = [5, "500"]
+    with pytest.raises(LifecycleError, match="REGISTERED_TERMINAL_CHANGED"):
+        resume_fn(actor, run_id, key="resume")
+    assert herdr.resumes == 0
+    observation["shell"] = [4, "400"]
+    op = resume_fn(actor, run_id, key="resume")
+    assert resume_fn(actor, run_id, key="resume").id == op.id and herdr.resumes == 1
+    assert service._load(run_id, task).codex_session_id == SID
+
+
+def test_planned_worker_restart_survives_reused_kernel_groups_on_new_boot(setup, monkeypatch):
+    s, _, actor, h, _, processes = setup
+    s.stop_task(actor, "t1", key="before-host")
+    run = s.store.get_task("t1")
+    fact = dict(machine_sha256="same", boot_id="old", terminal_id=run.herdr_terminal_id,
+                shell=[11, "10"], server=[12, "20"])
+    module = "orchestrator.application.terminal_restart."
+    monkeypatch.setattr(module + "empty_terminal", lambda *args: fact.copy())
+    monkeypatch.setattr(module + "machine_identity",
+                        lambda: {k: fact[k] for k in ("machine_sha256", "boot_id")})
+    s.planned_terminal_restart(actor, "t1", stop_key="before-host", prepare=True)
+    fact.update(boot_id="new", terminal_id="restored")
+    h.workspaces[run.herdr_pane_id]["terminal_id"] = "restored"
+    processes.lingering = True
+    s.planned_terminal_restart(actor, "t1", stop_key="before-host", prepare=False)
+    assert s.reconnect_task(actor, "t1")["status"] == "STOPPED"
+    assert s.store.get_task("t1").worker_slot is None
+    assert s.resume_task(actor, "t1", key="resume-on-new-boot").status == "SUCCEEDED"
+    assert s.store.get_task("t1").worker_slot == 1

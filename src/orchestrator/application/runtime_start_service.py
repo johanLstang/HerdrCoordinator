@@ -5,7 +5,9 @@ from uuid import uuid4
 
 from orchestrator.adapters.git import GitError
 from orchestrator.adapters.herdr import HerdrAdapter, HerdrError
+from orchestrator.adapters.worker_start_observation import observed_worker_start, verify_worker_exit
 from orchestrator.application.state_service import StateError, StateService
+from orchestrator.application.terminal_restart import live_binding
 from orchestrator.application.worker_slots import SlotError, WorkerSlots
 from orchestrator.application.worktree_service import WorktreeError, WorktreeService
 from orchestrator.config import Settings
@@ -150,16 +152,20 @@ class RuntimeStartService:
                 )
             return run, op
 
-    def _slot(self, run):
+    def _slot(self, run, *, read_only=False):
         try:
-            self.slots.verify(run)
+            self.slots.verify(run, read_only=read_only)
         except SlotError as error:
             raise RuntimeStartError(str(error)) from None
 
     def _save(self, run, op, expected_stage, changes, runtime_updates=None):
         with self.store.transaction():
             current = self.store.get_operation(run.project_id, self.KIND, run.id)
-            if current.id != op.id or current.result.get("stage") != expected_stage:
+            if (
+                current.id != op.id
+                or current.result.get("stage") != expected_stage
+                or current.result.get("retry_reserved_at") != op.result.get("retry_reserved_at")
+            ):
                 raise RuntimeStartError("START_STATE_CHANGED")
             result = current.result | changes
             final = result["stage"] == "READY"
@@ -191,7 +197,7 @@ class RuntimeStartService:
 
     def _observe(self, actor, run, op):
         run, op = self._prepare(actor, run.id, isinstance(run, TaskRun))
-        binding, name = op.result["binding"], op.result["name"]
+        binding, name = live_binding(op), op.result["name"]
         pane = self.herdr.pane(binding["pane_id"])
         if (
             any(pane.get(k) != v for k, v in binding.items())
@@ -224,6 +230,68 @@ class RuntimeStartService:
         )
         return run
 
+    def _record_first_launch(self, run, op, witness):
+        with self.store.transaction():
+            current = self.store.get_operation(run.project_id, self.KIND, run.id)
+            if (
+                current.id == op.id
+                and current.status == "PENDING"
+                and current.result["stage"] == "AGENT_START_REQUESTED"
+                and "first_launch" not in current.result
+                and "retry_reserved_at" not in current.result
+            ):
+                self.store.update_operation(
+                    current.model_copy(
+                        update={
+                            "result": current.result | {"first_launch": witness},
+                            "updated_at": utc_now(),
+                        }
+                    )
+                )
+
+    def _retry_first_worker(self, actor, run, pending):
+        # Serialize eligibility and consume the single retry before calling Herdr.
+        with self.store.transaction():
+            run, op = self._prepare(actor, run.id, True)
+            if (
+                op.id != pending.id
+                or op.status != "PENDING"
+                or op.result["stage"] != "AGENT_START_REQUESTED"
+                or op.result.get("retry_reserved_at") is not None
+            ):
+                return
+            witness = op.result["first_launch"]
+            assignment = self.store.get_operation(run.project_id, "task_start", run.task_id)
+            if (
+                run.internal_status != TaskState.STARTING
+                or run.codex_session_id is not None
+                or witness["actor"] != actor.model_dump(mode="json")
+                or witness["slot"] != run.worker_slot
+                or self.worktrees.git.inspect(Path(run.worktree_path), run.branch, clean=True)
+                != witness["head"]
+                or (
+                    assignment
+                    and (
+                        assignment.task_run_id != run.id
+                        or assignment.status != "PENDING"
+                        or assignment.result["stage"] != "GIT_READY"
+                    )
+                )
+                or any(
+                    d.task_run_id == run.id
+                    for d in self.store.get_operations(run.epic_run_id, kind="dispatch_assignment")
+                )
+            ):
+                raise RuntimeStartError("FIRST_WORKER_RETRY_SCOPE_CHANGED")
+            verify_worker_exit(self.herdr, op, run.worktree_path)
+            self._save(
+                run, op, "AGENT_START_REQUESTED", {"retry_reserved_at": utc_now().isoformat()}
+            )
+        try:
+            self.herdr.start_agent(op.result["name"], run.herdr_pane_id, run.worktree_path)
+        except HerdrError:
+            pass  # Only observation is permitted after this second launch intent.
+
     def _start(self, actor, run_id, task):
         run, op = self._prepare(actor, run_id, task)
         try:
@@ -255,15 +323,43 @@ class RuntimeStartService:
                 ):
                     raise RuntimeStartError("RUNTIME_PANE_NOT_IDLE_OR_OWNED")
                 run, op = self._prepare(actor, run.id, isinstance(run, TaskRun))
-                # Commit before external start; another caller may only observe this intent.
+                watch = task and getattr(self.herdr, "execution_policy", None) is not None
+                if watch:
+                    head = self.worktrees.git.inspect(
+                        Path(run.worktree_path), run.branch, clean=True
+                    )
+                # Commit before external start; concurrent callers may only observe this intent.
                 run, op = self._save(
                     run, op, "WORKSPACE_CREATED", {"stage": "AGENT_START_REQUESTED"}
                 )
                 try:
-                    self.herdr.start_agent(op.result["name"], binding["pane_id"], run.worktree_path)
+                    if watch:
+                        witness = observed_worker_start(self.herdr, op, run.worktree_path)
+                        if witness:
+                            self._record_first_launch(
+                                run,
+                                op,
+                                witness
+                                | {
+                                    "actor": actor.model_dump(mode="json"),
+                                    "slot": run.worker_slot,
+                                    "head": head,
+                                },
+                            )
+                    else:
+                        self.herdr.start_agent(
+                            op.result["name"], binding["pane_id"], run.worktree_path
+                        )
                 except HerdrError:
-                    # Start may have succeeded, timed out, or reached a trust dialog. Reread.
-                    pass
+                    pass  # Unknown transport outcomes are reconciled by observation.
+            elif (
+                task
+                and op.result["stage"] == "AGENT_START_REQUESTED"
+                and op.result.get("first_launch")
+                and not op.result.get("retry_reserved_at")
+                and self.herdr.get_agent(op.result["name"]) is None
+            ):
+                self._retry_first_worker(actor, run, op)
             return self._observe(actor, run, op)
         except (HerdrError, RuntimeStartError, WorktreeError, GitError) as e:
             code = (
@@ -275,7 +371,7 @@ class RuntimeStartService:
             )
             with self.store.transaction():
                 current = self.store.get_operation(run.project_id, self.KIND, run.id)
-                if current is not None and current.id == op.id:
+                if current is not None and current.id == op.id and current.status == "PENDING":
                     self.store.update_operation(
                         current.model_copy(
                             update={

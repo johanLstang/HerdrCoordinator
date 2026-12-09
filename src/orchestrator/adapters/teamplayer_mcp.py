@@ -21,6 +21,7 @@ class TeamPlayerError(RuntimeError):
         self.current_version = current_version if type(current_version) is int else None
 
 
+MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 READ_TOOLS = frozenset({"get_me", "list_projects", "list_epics", "list_tasks", "get_task"})
 
 
@@ -87,12 +88,15 @@ async def teamplayer_connection(
             raise ValueError
     except Exception:
         raise TeamPlayerError("TEAMPLAYER_CONNECTION_CONFIG_INVALID") from None
+    consumer_error = None
     try:
         # No token in URL or repr/model/state/log; refresh provider runs on each new connection.
         private_headers = headers()
         async with httpx2.AsyncClient(headers=private_headers, timeout=timeout_seconds) as http:
             async with Client(
-                streamable_http_client(endpoint, http_client=http),
+                streamable_http_client(
+                    endpoint, http_client=http, max_sse_event_size=MAX_RESPONSE_BYTES
+                ),
                 mode="legacy",
                 read_timeout_seconds=timeout_seconds,
             ) as client:
@@ -101,11 +105,23 @@ async def teamplayer_connection(
                 await adapter.verify_catalog()
                 if writable:
                     adapter.verify_write_catalog()
-                yield adapter
+                # Close the transport normally before propagating a consumer's
+                # failure; it must not become a false connection outage.
+                try:
+                    yield adapter
+                except Exception as error:
+                    consumer_error = error
     except TeamPlayerError:
         raise
     except Exception:
         raise TeamPlayerError("TEAMPLAYER_CONNECTION_FAILED") from None
+    if consumer_error is not None:
+        private_values = tuple(private_headers.values()) + tuple(
+            value[7:] for value in private_headers.values() if value.startswith("Bearer ")
+        )
+        if any(value and value in str(consumer_error) for value in private_values):
+            raise TeamPlayerError("TEAMPLAYER_CONSUMER_FAILED") from None
+        raise consumer_error
 
 
 class TeamPlayerMCPAdapter:
@@ -179,7 +195,7 @@ class TeamPlayerMCPAdapter:
             texts = [block.text for block in result.content if block.type == "text"]
             if len(texts) != 1:
                 raise TeamPlayerError("TEAMPLAYER_RESPONSE_INVALID")
-            if len(texts[0].encode()) > 16 * 1024 * 1024:
+            if len(texts[0].encode()) > MAX_RESPONSE_BYTES:
                 raise TeamPlayerError("TEAMPLAYER_RESPONSE_TOO_LARGE")
 
             def unique(pairs):

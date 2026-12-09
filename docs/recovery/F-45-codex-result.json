@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "verified_at": "2026-12-03T20:49:18.291122+00:00",
+  "case": "registered_integration_codex_exit_and_same_session_resume",
+  "result": "PASS",
+  "original_epic_run_id": "7659f87a-67bc-4eeb-88c2-d8fbeaee9757",
+  "session_id": "01a23d8c-f988-7922-b813-afb93b26e050",
+  "stop_operation_id": "59d9882d-f7fe-42aa-a520-6d520d8f5759",
+  "resume_operation_id": "3356dd80-0b34-4d28-a4da-f78fc1202323",
+  "physical_stop_verified": true,
+  "normal_guarded_control_access_verified": true,
+  "actual_native_mcp_call_verified": true,
+  "native_readonly_calls": 1,
+  "duplicate_resume": false,
+  "scope": "Graceful native exit through original lifecycle, actual process absence, same-session resume through original SessionRecoveryService",
+  "runtime_source_commit": "3ddb298",
+  "native_thread_sha256": "027360b6ebeb57e6e14123c14ef98c79616790e4941c9875e8f5cce495d4720d",
+  "f45_acceptance": "0/3",
+  "full_interruption_matrix_verified": false
+}

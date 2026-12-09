@@ -1010,6 +1010,47 @@ i stället för att automatiskt gissa.
 
 ---
 
+## Implementerat F42-kontrakt
+
+`ReconciliationService` gör en läsande avstämning före nya scheduler-/Coordinatorreservationer.
+SQLite-inventeringen omfattar oavslutade Coordinator/Epic/Task-runs, slots,
+externa referenser och väntande journaler även på avslutade runs. Läsning gör
+ingen status-/Git-/runtimeändring. Rapporten skiljer VERIFIED, RESUMABLE, DRIFT
+från UNCERTAIN och anger ursprungliga identiteter, observerade commits och
+nästa tillåtna åtgärd. En Kanban-Done är inget leveransbevis.
+
+Ursprungliga runtime- och korrigeringsregistreringar används för faktiska
+session-/process-/slotkontroller. En sparad Coordinator-startcommit är en
+historisk ankare; senare main måste bevara ankaren och registrerade mainmerges.
+Task-HEAD måste motsvara sparat underlag eller den senaste verifierade kedjan
+av egna brokercommits. Ocommittat Worker-arbete bevaras. Ett Git-filter får
+inte köras som sidoeffekt av en läsande statuskontroll.
+
+Avstämningen återläser SQLite, Git och board. En ny claim binds dessutom till
+samma boardögonblicksbild som användes vid valet. Ett tidigare rapportobjekt,
+agentens rollargument eller en statusetikett ger ingen behörighet. Oavstämda
+sidoeffekter och otillgängliga källor stoppar berörd ny scheduling. Avstämd
+parkering och passiv inputväntan bevarar originalsession/slot och kan tillåta
+oberoende arbete; inga meddelanden skickas om. Integration ser sin egen epics
+resursidentiteter; Coordinator har projektets rapport.
+
+F43 återansluter och F44 återställer sidoeffekter med originalnycklar. Se
+[F42:s komposition och verifiering](docs/recovery/F-42-startup.md).
+
+---
+
+## F43: återanslutning och teknisk Attention
+
+Den betrodda operatörskompositionen återkopplar originalregistreringarna och återställer övervakning enligt [F43-kontraktet](docs/recovery/F-43-sessions.md). Tekniskt återhämtningshinder lagras separat från TaskRun-affärsfasen: Attention kräver åtgärd men bevisar varken inaktivitet eller slotrelease. TeamPlayer kan spegla NeedsInput från denna verifierade journal; återställd färsk verifiering skapar en ny synkrevision. Varje poll återvaliderar resurser och originalägare. Journalen är inget återanvändbart start- eller resume-godkännande.
+
+---
+
+## F44: originaloperationer vid partiella resultat
+
+[Recoverykontraktet](docs/recovery/F-44-operations.md) väljer en beständig originaloperationsidentitet åt gången genom betrodd operatörskomposition. Ursprungliga services återvaliderar konfiguration, principal, slots och aktuell Git-/board-/sessionsdata innan bara saknade steg fortsätter. Återfunnen faktisk merge upprepas inte. Okända testresultat får en ny commitbunden verifieringsjournal; redan godkänt test återvalideras och återanvänds. Okända externa historikutfall avstäms mot originalsynkens markör/version. Avvikelse och ohanterad operation blir beständig Attention utan resursadoption, slotrelease eller falskt Done. Stoppade tekniska monitorposter kan avstämmas utan resume efter faktiskt originalstoppbevis. Se kontraktet för stödda originaljournaler och betydelsen av RECORDED_COMPLETE.
+
+---
+
 # 29. Locks
 
 Systemet bör ha logiska locks.
