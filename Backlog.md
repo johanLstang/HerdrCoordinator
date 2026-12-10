@@ -2,7 +2,7 @@
 
 HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. Denna backlogg omfattar hela implementationsplanen: **12 epics och 50 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
 
-**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E11 och F01–F47 är Done. E11 är verifierad på main i `d955180` med 3/3 kriterier. E12 är Active med 1/3 verifierade epickriterier. F48–F50 är Planned. F48 är nästa körbara task. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11). [Slutverifiering](docs/reviews/E-11-final.md).
+**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E11 och F01–F47 är Done. E11 är verifierad på main i `d955180` med 3/3 kriterier. E12 är Active med 1/3 verifierade epickriterier. F48 är Active. F49–F50 är Planned. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11). [Slutverifiering](docs/reviews/E-11-final.md).
 
 ## Styrande underlag
 
@@ -2226,7 +2226,7 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 ### Task F-48 Verifiera idempotens och Git skydd vid konkurrerande ändringar
 
-**Epic/fas/prioritet:** E-12 / 12 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `fc88a25c-6fdc-468d-a817-145b88ccec19`.
+**Epic/fas/prioritet:** E-12 / 12 / P0. **Kanban-status:** Active. **TeamPlayer Task-ID:** `fc88a25c-6fdc-468d-a817-145b88ccec19`.
 
 **Körbar:** Ja. F-47 är verifierad i E-12 och E-11 är Done på main.
 
@@ -2323,7 +2323,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 
 ## Kanbanöversikt
 
-**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E11 och F01–F47 är Done. E11 är verifierad på main i `d955180` med 3/3 kriterier. E12 är Active med 1/3 verifierade epickriterier. F48–F50 är Planned. F48 är nästa körbara task. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11). [Slutverifiering](docs/reviews/E-11-final.md).
+**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E11 och F01–F47 är Done. E11 är verifierad på main i `d955180` med 3/3 kriterier. E12 är Active med 1/3 verifierade epickriterier. F48 är Active. F49–F50 är Planned. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11). [Slutverifiering](docs/reviews/E-11-final.md).
 
 | Ordning | ID | Typ | Namn | Epic | Fas | TeamPlayer-ID | Prioritet | Kanban-status | Körbar | Verifierat | Beroende eller blockerare | Nästa steg |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -2386,6 +2386,6 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 57 | E-12 | Epic | Härda orchestrering och gör drift spårbar | — | 12 | be200a7c-4dad-47a1-a785-e25e84903124 | P0 | Active | Ja | 1/3 | E-11 Done på main | E-12.A2 verifierad genom F47. F48 är nästa task. |
 | 58 | F-46 | Task/feature | Härda project epic och task locks över processgränser | E-12 | 12 | 831d353a-a683-452f-864d-823b5908cd85 | P0 | Done | — | 3/3 | E-11 | Integrerad i E-12 via 0d7f12e. Tolv eftertester passerade. |
 | 59 | F-47 | Task/feature | Inför deadlines begränsade retries och strukturerade fel | E-12 | 12 | cf9a3d67-b839-45a1-88ed-023369d7e3e5 | P0 | Done | — | 3/3 | E-11, F-46 | Integrerad via 1215c63. Sjutton eftertester godkända. |
-| 60 | F-48 | Task/feature | Verifiera idempotens och Git skydd vid konkurrerande ändringar | E-12 | 12 | fc88a25c-6fdc-468d-a817-145b88ccec19 | P0 | Planned | Ja | 0/3 | E-11, F-47 | F47 är verifierad. Nästa task i E-12. |
+| 60 | F-48 | Task/feature | Verifiera idempotens och Git skydd vid konkurrerande ändringar | E-12 | 12 | fc88a25c-6fdc-468d-a817-145b88ccec19 | P0 | Active | Ja | 0/3 | E-11, F-47 | F47 är verifierad. Nästa task i E-12. |
 | 61 | F-49 | Task/feature | Gör runtime och auditlogg tillräckliga för felsökning | E-12 | 12 | a57a04a3-af85-4742-b93e-b4591906915a | P1 | Planned | Nej | 0/3 | E-11, F-48 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
 | 62 | F-50 | Task/feature | Verifiera robust drift och dokumentera återställning | E-12 | 12 | 98fb1a30-c456-4e69-b45d-b0778dd84e66 | P1 | Planned | Nej | 0/3 | E-11, F-49, X-01, X-02, X-03 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |

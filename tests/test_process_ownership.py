@@ -16,6 +16,7 @@ from test_coordinator_runtime import setup as coordinator_setup  # noqa: F401
 from test_epic_start import setup as epic_setup  # noqa: F401
 from test_task_start import setup as task_setup  # noqa: F401
 
+from orchestrator.adapters.git import MergeIntent
 from orchestrator.application.coordinator_runtime_service import (
     CoordinatorError,
     CoordinatorRuntimeService,
@@ -174,9 +175,9 @@ def test_inflight_git_retains_repository_lock_after_controller_death(task_setup,
     service, _, _, _, _ = task_setup
     git = service.worktrees.git
     base = git.head("main")
-    git.run("checkout", "-b", "incoming")
+    git.run("checkout", "-b", "feature/epic-incoming")
     git.run("commit", "--allow-empty", "-m", "Incoming fixture")
-    source = git.head("incoming")
+    source = git.head("feature/epic-incoming")
     git.run("checkout", "main")
     operation = str(uuid4())
     entered, finish = tmp_path / "entered", tmp_path / "continue"
@@ -197,7 +198,9 @@ def test_inflight_git_retains_repository_lock_after_controller_death(task_setup,
                           F46_FINISH=str(finish), PATH=str(tmp_path) + ":" + os.environ["PATH"])
         with service.integration._lock():
             pipe.send(True)
-            git.merge_commit(git.repository, source, operation)
+            git.merge_commit(git.repository, MergeIntent(
+                "merge_epic_to_main", "feature/epic-incoming", "main", source, base, operation,
+            ))
 
     with process(owner) as (controller, _):
         deadline = time.monotonic() + 5

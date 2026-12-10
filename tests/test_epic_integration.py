@@ -382,3 +382,24 @@ def test_forged_epic_approval_without_registered_review_cannot_merge(setup):
     with pytest.raises(IntegrationError, match="approval"):
         s.merge_epic_to_main(c, e.id, key="forged")
     assert s.git.head("main") == target
+
+
+def test_expired_repository_ownership_cannot_authorize_main_delivery(setup):
+    from contextvars import copy_context
+
+    from orchestrator.process_lock import OwnershipError
+
+    service, integration, coordinator, epic, tasks = setup
+    main_service = epic_service(service)
+    worker = Actor(
+        actor_id="w", role=Role.WORKER, project_id="p", epic_run_id=epic.id,
+        task_run_id=tasks[0].id,
+    )
+    before = service.git.head("main")
+    with service._lock():
+        previous = copy_context()
+    for actor in (worker, integration, coordinator):
+        with pytest.raises(OwnershipError):
+            previous.run(main_service.merge_epic_to_main, actor, epic.id, key="expired-owner")
+    assert service.git.head("main") == before
+    assert service.store.get_operations(epic.id, kind="merge_epic_to_main") == []

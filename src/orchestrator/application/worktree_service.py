@@ -34,9 +34,10 @@ class WorktreeService:
     def _path(self, project_id: str, name: str, requested: Path | None) -> Path:
         root = self.settings.worktree_root
         expected = root / slug(project_id) / name
-        path = (requested if requested is not None else expected).resolve()
+        path = requested if requested is not None else expected
         if (
             root.resolve() != root
+            or path.resolve() != path
             or root not in path.parents
             or path != expected
             or any(part in {".git", ".codex", ".agents", ".aws"} for part in path.parts)

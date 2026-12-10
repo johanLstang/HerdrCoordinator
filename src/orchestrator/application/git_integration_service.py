@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 from orchestrator.adapters.bounded_process import run_command, test_deadline_failure
-from orchestrator.adapters.git import GitError, GitWriteTimeout
+from orchestrator.adapters.git import GitError, GitWriteTimeout, MergeIntent
 from orchestrator.application.git_review_service import GitReviewService
 from orchestrator.application.state_service import StateService
 from orchestrator.application.worktree_service import WorktreeService
@@ -444,23 +444,21 @@ class GitIntegrationService:
     def _complete_merge(self, task, epic, op, merged, *, sync):
         with self.store.transaction():
             task = self.store.get_task(task.id)
+            epic = self.store.get_epic(epic.id)
+            task_head = self.worktrees.verify_owned_worktree(task)
+            epic_head = self.worktrees.verify_owned_worktree(epic)
+            source, current = (epic_head, task_head) if sync else (task_head, epic_head)
             if sync:
-                current = self.worktrees.verify_owned_worktree(task)
                 self._patch(task, current_commit=current)
             else:
                 self._patch(task, merge_commit=merged)
-                current = self.worktrees.verify_owned_worktree(self.store.get_epic(epic.id))
-                self._patch(self.store.get_epic(epic.id), current_commit=current)
-            source_changed = (
-                not sync
-                and self.worktrees.verify_owned_worktree(task) != op.result["source_commit"]
-            )
+                self._patch(epic, current_commit=current)
             return self._finish(
                 op,
                 "SUCCEEDED",
                 merge_commit=merged,
                 current_destination_commit=current,
-                requires_reconciliation=source_changed,
+                requires_reconciliation=(source != op.result["source_commit"] or current != merged),
             )
 
     def _recover(self, task, epic, op, *, sync):
@@ -569,7 +567,11 @@ class GitIntegrationService:
                 if sync and self.git.contains_commit(task.branch, source):
                     return self._complete_merge(task, epic, op, target, sync=True)
                 try:
-                    self.git.merge_commit(path, source, op.id)
+                    self.git.merge_commit(path, MergeIntent(
+                        kind=kind, source_branch=epic.branch if sync else task.branch,
+                        target_branch=destination.branch, source_commit=source,
+                        target_commit=target, operation_id=op.id,
+                    ))
                 except GitWriteTimeout:
                     self._finish(op, "PENDING", error="GIT_WRITE_OUTCOME_UNKNOWN", failure=dict(
                         category="unknown_outcome", operation=op.kind,
