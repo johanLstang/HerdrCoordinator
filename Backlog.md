@@ -2,7 +2,7 @@
 
 HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. Denna backlogg omfattar hela implementationsplanen: **12 epics och 50 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
 
-**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E11 och F01–F45 är Done. E11 är verifierad på main i `d955180` med 3/3 kriterier. E12 och F46 är Active. F47–F50 är Planned. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11). [Slutverifiering](docs/reviews/E-11-final.md).
+**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E11 och F01–F46 är Done. E11 är verifierad på main i `d955180` med 3/3 kriterier. E12 är Active. F47–F50 är Planned. Nästa körbara task är F47. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11). [Slutverifiering](docs/reviews/E-11-final.md).
 
 ## Styrande underlag
 
@@ -2178,9 +2178,9 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 ### Task F-46 Härda project epic och task locks över processgränser
 
-**Epic/fas/prioritet:** E-12 / 12 / P0. **Kanban-status:** Active. **TeamPlayer Task-ID:** `831d353a-a683-452f-864d-823b5908cd85`.
+**Epic/fas/prioritet:** E-12 / 12 / P0. **Kanban-status:** Done. **TeamPlayer Task-ID:** `831d353a-a683-452f-864d-823b5908cd85`.
 
-**Körbar:** Ja. E-11 är Done på main. F-46 pågår på task/e12-f46.
+**Levererad:** F-46 integrerades i E-12 genom `0d7f12e`.
 
 **Källa:** A §§29–30, 46; W §§4, 8, 23, 40. **Berör:** Locks, SQLite, leases, claim/mergepolicy.
 
@@ -2192,11 +2192,11 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 **Acceptans**
 
-- [ ] **F-46.A1:** Två processer som claimer samma project/epic/task får en enda giltig ägare.
-- [ ] **F-46.A2:** Processkrasch kan återställas utan att aktiv ägd runtime startas dubbelt.
-- [ ] **F-46.A3:** Gammal ägartoken och omvänd lockordning avvisas eller hanteras utan deadlock.
+- [x] **F-46.A1:** Två processer som claimer samma project/epic/task får en enda giltig ägare.
+- [x] **F-46.A2:** Processkrasch kan återställas utan att aktiv ägd runtime startas dubbelt.
+- [x] **F-46.A3:** Gammal ägartoken och omvänd lockordning avvisas eller hanteras utan deadlock.
 
-**Verifiering:** Flera subprocesser mot samma temporära SQLite/repository med krasch, långsam operation och stale owner.
+**Verifiering:** Sex processprov täcker konkurrerande ägare, controllerkrasch under Worker-start och Git-merge, utgången token, fork och omvänd låsordning. Alla tolv eftertester passerade på mergecommiten. [Granskning, kommandon och resultat](docs/reviews/F-46.md).
 
 **Leverans:** tillämpa den gemensamma taskdefinitionen av Done. Worker lämnar READY_FOR_REVIEW med commit och underlag; Integration-rollen registrerar review, merge-SHA och integrationsresultat innan Done.
 
@@ -2204,7 +2204,7 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 **Epic/fas/prioritet:** E-12 / 12 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `cf9a3d67-b839-45a1-88ed-023369d7e3e5`.
 
-**Körbar:** Nej — invänta F-46 och epicens beroende samt nedanstående externa villkor.
+**Körbar:** Ja. F-46 är verifierad i E-12 och E-11 är Done på main.
 
 **Källa:** A §§7, 30, 46; W §§16, 22, 40. **Berör:** Adaptrar, processhantering, felkontrakt.
 
@@ -2323,7 +2323,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 
 ## Kanbanöversikt
 
-**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E11 och F01–F45 är Done. E11 är verifierad på main i `d955180` med 3/3 kriterier. E12 och F46 är Active. F47–F50 är Planned. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11). [Slutverifiering](docs/reviews/E-11-final.md).
+**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E11 och F01–F46 är Done. E11 är verifierad på main i `d955180` med 3/3 kriterier. E12 är Active. F47–F50 är Planned. Nästa körbara task är F47. [PR #11](https://github.com/johanLstang/HerdrCoordinator/pull/11). [Slutverifiering](docs/reviews/E-11-final.md).
 
 | Ordning | ID | Typ | Namn | Epic | Fas | TeamPlayer-ID | Prioritet | Kanban-status | Körbar | Verifierat | Beroende eller blockerare | Nästa steg |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -2383,9 +2383,9 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 54 | F-43 | Task/feature | Återuppta verifierade sessioner och parkerade tasks | E-11 | 11 | bb3488c7-5c64-48ac-b105-72036fda275e | P0 | Done | Ja | 3/3 | E-10, F-42, X-01, X-02 | Done11; review6cf4782/no-ff9dba975/21 eftertester PASS; se slutreview. |
 | 55 | F-44 | Task/feature | Återställ halvfärdiga starter merges och synkskrivningar | E-11 | 11 | 6c45d324-00ea-473e-822b-9d31947efc75 | P0 | Done | Ja | 3/3 | E-10, F-43 | Done8; reviewa4c09df/no-ff18415ef/12 eftertester PASS; se slutreview. |
 | 56 | F-45 | Task/feature | Verifiera återhämtning genom avsiktliga avbrott | E-11 | 11 | da58688a-6542-49f4-be40-8df908a08ee0 | P1 | Done | — | 3/3 | E-10, F-44, X-01, X-02, X-03 | F45.A1–A3 verifierade. Task c80acd5 mot E11 8cdbcf4, merge 1cfc5f6 och verifierad korrigeringsmerge 5d7f917. [Granskning och eftertester](docs/reviews/F-45.md). |
-| 57 | E-12 | Epic | Härda orchestrering och gör drift spårbar | — | 12 | be200a7c-4dad-47a1-a785-e25e84903124 | P0 | Active | Ja | 0/3 | E-11 Done på main | F46 pågår. |
-| 58 | F-46 | Task/feature | Härda project epic och task locks över processgränser | E-12 | 12 | 831d353a-a683-452f-864d-823b5908cd85 | P0 | Active | Ja | 0/3 | E-11 | F46 pågår. |
-| 59 | F-47 | Task/feature | Inför deadlines begränsade retries och strukturerade fel | E-12 | 12 | cf9a3d67-b839-45a1-88ed-023369d7e3e5 | P0 | Planned | Nej | 0/3 | E-11, F-46 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
+| 57 | E-12 | Epic | Härda orchestrering och gör drift spårbar | — | 12 | be200a7c-4dad-47a1-a785-e25e84903124 | P0 | Active | Ja | 0/3 | E-11 Done på main | F46 verifierad i epicen. F47 är nästa task. |
+| 58 | F-46 | Task/feature | Härda project epic och task locks över processgränser | E-12 | 12 | 831d353a-a683-452f-864d-823b5908cd85 | P0 | Done | — | 3/3 | E-11 | Integrerad i E-12 via 0d7f12e. Tolv eftertester passerade. |
+| 59 | F-47 | Task/feature | Inför deadlines begränsade retries och strukturerade fel | E-12 | 12 | cf9a3d67-b839-45a1-88ed-023369d7e3e5 | P0 | Planned | Ja | 0/3 | E-11, F-46 | F46 verifierad. Nästa task i E-12. |
 | 60 | F-48 | Task/feature | Verifiera idempotens och Git skydd vid konkurrerande ändringar | E-12 | 12 | fc88a25c-6fdc-468d-a817-145b88ccec19 | P0 | Planned | Nej | 0/3 | E-11, F-47 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
 | 61 | F-49 | Task/feature | Gör runtime och auditlogg tillräckliga för felsökning | E-12 | 12 | a57a04a3-af85-4742-b93e-b4591906915a | P1 | Planned | Nej | 0/3 | E-11, F-48 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
 | 62 | F-50 | Task/feature | Verifiera robust drift och dokumentera återställning | E-12 | 12 | 98fb1a30-c456-4e69-b45d-b0778dd84e66 | P1 | Planned | Nej | 0/3 | E-11, F-49, X-01, X-02, X-03 | Verifiera beroenden och villkor; följ taskens Codex-instruktion. |
