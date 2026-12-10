@@ -191,9 +191,10 @@ def test_checkpointed_workspace_survives_failure_and_reopen(setup, monkeypatch):
     assert t.herdr_pane_id == "w1:p1" and h.starts == len(h.workspaces) == 1
 
 
-def test_lost_start_response_is_reconciled_from_actual_agent_without_extra_start(setup):
+@pytest.mark.parametrize("failure", ["TIMEOUT", "UNKNOWN_RUNTIME_OUTCOME"])
+def test_lost_start_response_is_reconciled_from_actual_agent_without_extra_start(setup, failure):
     s, _, i, h = setup
-    h.start_failure = "UNKNOWN_RUNTIME_OUTCOME"
+    h.start_failure = failure
     t = s.start_task(i, "t1")
     assert s.start_task(i, "t1") == t
     assert h.starts == 1
@@ -279,7 +280,7 @@ def test_adapter_argv_timeout_and_unknown_response_are_bounded(monkeypatch):
         seen.append((argv, kwargs))
         raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
 
-    monkeypatch.setattr(subprocess, "run", runner)
+    monkeypatch.setattr("orchestrator.adapters.herdr.run_command", runner)
     a = HerdrAdapter("isolated-server", sandbox="workspace-write")
     with pytest.raises(HerdrError, match="UNKNOWN_RUNTIME"):
         a.start_agent("name", "w1:p1", "/safe/path")
@@ -300,7 +301,8 @@ def test_adapter_argv_timeout_and_unknown_response_are_bounded(monkeypatch):
 def test_adapter_checks_exit_and_rejects_malformed_json_without_raw_logs(monkeypatch):
     monkeypatch.setenv("HERDR_ENV", "1")
     monkeypatch.setattr(
-        subprocess, "run", lambda *a, **k: subprocess.CompletedProcess([], 0, "TOKEN_SECRET", "")
+        "orchestrator.adapters.herdr.run_command",
+        lambda *a, **k: subprocess.CompletedProcess([], 0, "TOKEN_SECRET", ""),
     )
     with pytest.raises(HerdrError) as e:
         HerdrAdapter("isolated").get_agent("name")
@@ -426,8 +428,7 @@ def test_runtime_metadata_cannot_mutate_domain_state_or_git(setup):
 def test_cli_json_error_on_stderr_is_recognized_without_unknown_start(monkeypatch):
     monkeypatch.setenv("HERDR_ENV", "1")
     monkeypatch.setattr(
-        subprocess,
-        "run",
+        "orchestrator.adapters.herdr.run_command",
         lambda *a, **k: subprocess.CompletedProcess(
             [],
             1,
@@ -491,7 +492,7 @@ def test_known_workspace_ids_survive_cli_response_with_wrong_cwd(setup, monkeypa
         return subprocess.CompletedProcess(argv, 0, json.dumps({"result": result}), "")
 
     monkeypatch.setenv("HERDR_ENV", "1")
-    monkeypatch.setattr(subprocess, "run", response)
+    monkeypatch.setattr("orchestrator.adapters.herdr.run_command", response)
     service = RuntimeStartService(s.settings, s.store, HerdrAdapter("isolated"))
     with pytest.raises(RuntimeStartError, match="PANE_NOT_IDLE_OR_OWNED"):
         service.start_task(i, "t1")

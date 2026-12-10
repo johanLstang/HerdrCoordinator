@@ -320,3 +320,18 @@ def test_new_tasks_cannot_change_epic_scope_during_final_review(setup):
     assert service.store.db.total_changes == changes
     assert service.store.get_task("task") is None
     assert len(service.git.worktrees()) == 2
+
+
+def test_alias_of_expected_path_cannot_claim_creation(setup, tmp_path):
+    service, coordinator, _ = setup
+    root = service.settings.worktree_root
+    root.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(root, target_is_directory=True)
+    before = service.store.db.total_changes
+    with pytest.raises(WorktreeError, match="path"):
+        service.create_epic_worktree(
+            coordinator, epic_id="E-01", run_id="epic", path=alias / "p/epic-e01",
+        )
+    assert service.store.db.total_changes == before
+    assert service.git.head("feature/epic-e01") is None

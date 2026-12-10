@@ -1,15 +1,13 @@
 """Minimal guarded Git integration. This service does not set tasks or epics Done."""
 
-import fcntl
 import hashlib
 import json
-import os
+import math
 import subprocess
-import time
-from contextlib import contextmanager
 from pathlib import Path
 
-from orchestrator.adapters.git import GitError
+from orchestrator.adapters.bounded_process import run_command, test_deadline_failure
+from orchestrator.adapters.git import GitError, GitWriteTimeout, MergeIntent
 from orchestrator.application.git_review_service import GitReviewService
 from orchestrator.application.state_service import StateService
 from orchestrator.application.worktree_service import WorktreeService
@@ -18,6 +16,7 @@ from orchestrator.domain.models import Operation, Review, utc_now
 from orchestrator.domain.policy import Actor, Role, VerifiedFacts
 from orchestrator.domain.states import EpicState, TaskState
 from orchestrator.persistence.store import StateStore
+from orchestrator.process_lock import Level, process_lock
 
 
 class IntegrationError(RuntimeError):
@@ -34,6 +33,8 @@ class GitIntegrationService:
         test_timeout: float = 300,
         test_environment: dict[str, str] | None = None,
     ):
+        if not math.isfinite(test_timeout) or not 0 < test_timeout <= 3600:
+            raise IntegrationError("test timeout must be within (0, 3600] seconds")
         self.store = store
         self.worktrees = WorktreeService(settings, store)
         self.reviews = GitReviewService(settings, store)
@@ -50,29 +51,12 @@ class GitIntegrationService:
             json.dumps(test_context, sort_keys=True).encode()
         ).hexdigest()
 
-    @contextmanager
     def _lock(self):
-        try:
-            descriptor = os.open(
-                self.git.common_dir / "herdr-integration.lock",
-                os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW,
-                0o600,
-            )
-        except OSError:
-            raise IntegrationError("repository integration lock unavailable") from None
-        try:
-            deadline = time.monotonic() + 5
-            while True:
-                try:
-                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except BlockingIOError:
-                    if time.monotonic() >= deadline:
-                        raise IntegrationError("repository integration is busy") from None
-                    time.sleep(0.05)
-            yield
-        finally:
-            os.close(descriptor)
+        path = self.git.common_dir / "herdr-integration.lock"
+        return process_lock(
+            path, Level.REPOSITORY, busy=IntegrationError("repository integration is busy"),
+            unavailable=IntegrationError("repository integration lock unavailable"), wait=5,
+        )
 
     def _task(self, actor: Actor, task_run_id: str):
         task = self.store.get_task(task_run_id)
@@ -116,6 +100,8 @@ class GitIntegrationService:
         return updated
 
     def _finish(self, operation, status, *, error=None, **result):
+        if status == "SUCCEEDED" and operation.result.get("failure"):
+            result["failure"] = None
         updated = Operation.model_validate(
             operation.model_dump()
             | {
@@ -287,8 +273,9 @@ class GitIntegrationService:
                 )
                 self.store.add_operation(op)
             error, exit_code = None, None
+            details = {}
             try:
-                exit_code = subprocess.run(
+                exit_code = run_command(
                     self.test_command,
                     cwd=task.worktree_path,
                     env=(
@@ -299,7 +286,7 @@ class GitIntegrationService:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=self.test_timeout,
-                    check=False,
+                    finish_group=True,
                 ).returncode
                 if exit_code != 0:
                     error = "TEST_FAILED"
@@ -313,7 +300,10 @@ class GitIntegrationService:
                     or (fresh.base_commit if worker_source_only else fresh.target_commit) != target
                 ):
                     error = "STALE_TEST_EVIDENCE"
-            except (OSError, subprocess.TimeoutExpired):
+            except subprocess.TimeoutExpired:
+                error = "TEST_PROCESS_FAILED"
+                details = test_deadline_failure(op, self.test_timeout)
+            except OSError:
                 error = "TEST_PROCESS_FAILED"
             except (GitError, RuntimeError):
                 error = "STALE_TEST_EVIDENCE"
@@ -321,7 +311,7 @@ class GitIntegrationService:
                 op,
                 "FAILED" if error else "SUCCEEDED",
                 error=error,
-                exit_code=exit_code,
+                exit_code=exit_code, **details,
             )
 
     def register_task_review(
@@ -454,23 +444,21 @@ class GitIntegrationService:
     def _complete_merge(self, task, epic, op, merged, *, sync):
         with self.store.transaction():
             task = self.store.get_task(task.id)
+            epic = self.store.get_epic(epic.id)
+            task_head = self.worktrees.verify_owned_worktree(task)
+            epic_head = self.worktrees.verify_owned_worktree(epic)
+            source, current = (epic_head, task_head) if sync else (task_head, epic_head)
             if sync:
-                current = self.worktrees.verify_owned_worktree(task)
                 self._patch(task, current_commit=current)
             else:
                 self._patch(task, merge_commit=merged)
-                current = self.worktrees.verify_owned_worktree(self.store.get_epic(epic.id))
-                self._patch(self.store.get_epic(epic.id), current_commit=current)
-            source_changed = (
-                not sync
-                and self.worktrees.verify_owned_worktree(task) != op.result["source_commit"]
-            )
+                self._patch(epic, current_commit=current)
             return self._finish(
                 op,
                 "SUCCEEDED",
                 merge_commit=merged,
                 current_destination_commit=current,
-                requires_reconciliation=source_changed,
+                requires_reconciliation=(source != op.result["source_commit"] or current != merged),
             )
 
     def _recover(self, task, epic, op, *, sync):
@@ -579,7 +567,17 @@ class GitIntegrationService:
                 if sync and self.git.contains_commit(task.branch, source):
                     return self._complete_merge(task, epic, op, target, sync=True)
                 try:
-                    self.git.merge_commit(path, source, op.id)
+                    self.git.merge_commit(path, MergeIntent(
+                        kind=kind, source_branch=epic.branch if sync else task.branch,
+                        target_branch=destination.branch, source_commit=source,
+                        target_commit=target, operation_id=op.id,
+                    ))
+                except GitWriteTimeout:
+                    self._finish(op, "PENDING", error="GIT_WRITE_OUTCOME_UNKNOWN", failure=dict(
+                        category="unknown_outcome", operation=op.kind,
+                        run_id=op.task_run_id or op.epic_run_id, attempts=1,
+                        next_action="Reconcile the operation marker, parents and worktree.",
+                    ))
                 except GitError:
                     if self.git.in_progress(path):
                         blocked = self.store.get_task(task.id)
@@ -595,9 +593,13 @@ class GitIntegrationService:
                         )
                         return self._finish(op, "CONFLICT", error="MERGE_CONFLICT")
                     raise
-                merged = self.git.find_operation_merge(destination.branch, op.id, target, source)
-                if merged is None:
-                    raise IntegrationError(
-                        "Git result requires reconciliation; do not repeat merge"
+                else:
+                    merged = self.git.find_operation_merge(
+                        destination.branch, op.id, target, source
                     )
-                return self._complete_merge(task, epic, op, merged, sync=sync)
+                    if merged is None:
+                        raise IntegrationError(
+                            "Git result requires reconciliation; do not repeat merge"
+                        )
+                    return self._complete_merge(task, epic, op, merged, sync=sync)
+            raise IntegrationError("GIT_WRITE_OUTCOME_UNKNOWN")

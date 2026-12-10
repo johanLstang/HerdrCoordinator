@@ -2,8 +2,10 @@
 
 import argparse
 import asyncio
+import json
 import os
 import signal
+import sqlite3
 from pathlib import Path
 
 from orchestrator.config import ConfigurationError, load_settings
@@ -44,7 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--worker-sandbox", choices=["read-only", "workspace-write"], default="workspace-write"
     )
+    parser.add_argument("--audit-export", nargs=2, metavar=("PROJECT_ID", "EPIC_RUN_ID"),
+                        help="write the sanitized decision timeline as JSON on stdout")
     args = parser.parse_args(argv)
+    if args.audit_export and (args.mcp or args.check):
+        parser.error("--audit-export runs separately from --mcp and --check")
     if args.herdr_session and not args.mcp:
         parser.error("--herdr-session requires --mcp")
     log = EventLog()
@@ -61,6 +67,16 @@ def main(argv: list[str] | None = None) -> int:
         )
     )
     log.emit("configuration.validate", "INFO", "configuration is valid", **settings.public_config())
+    if args.audit_export:
+        from orchestrator.application.audit import export_audit
+
+        try:
+            audit = export_audit(settings.sqlite_path, *args.audit_export)
+        except (sqlite3.Error, StoreError, ValueError):
+            log.emit("audit.export", "ERROR", "audit scope or database unavailable")
+            return 3
+        print(json.dumps(log.redact(audit), ensure_ascii=False))
+        return 0
     if args.check:
         return 0
     from orchestrator.mcp.principal import PrincipalError, load_principal

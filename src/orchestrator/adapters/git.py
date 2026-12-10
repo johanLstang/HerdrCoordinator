@@ -2,14 +2,45 @@ import hashlib
 import os
 import re
 import subprocess
+import sys
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 
+from orchestrator.adapters.bounded_process import run_command
 from orchestrator.domain.git_facts import ChangedFile, GitDiff, GitSnapshot, WorktreeChange
+from orchestrator.process_lock import check_ownership, git_lock_fds
 
 
 class GitError(RuntimeError):
     """Safe Git error: no command output, paths or credentials."""
+
+
+class GitWriteTimeout(GitError):
+    """The protected write may already have changed refs or the worktree."""
+
+
+@dataclass(frozen=True)
+class MergeIntent:
+    kind: str
+    source_branch: str
+    target_branch: str
+    source_commit: str
+    target_commit: str
+    operation_id: str
+
+    def validate_direction(self) -> None:
+        source, target = self.source_branch, self.target_branch
+        if self.kind in {"sync_task_with_epic", "sync_epic_with_main"}:
+            source, target = target, source
+        if self.kind in {"merge_task_to_epic", "sync_task_with_epic"}:
+            epic = target.removeprefix("feature/epic-")
+            if target.startswith("feature/epic-") and epic and source.startswith(f"task/{epic}-"):
+                return
+        elif self.kind in {"merge_epic_to_main", "sync_epic_with_main"}:
+            if source.startswith("feature/epic-") and target == "main":
+                return
+        raise GitError("operation does not permit this merge direction")
 
 
 class GitAdapter:
@@ -38,25 +69,51 @@ class GitAdapter:
             "-c", "core.fsmonitor=false", *arguments,
         )
 
-    def run(self, *arguments: str, cwd: Path | None = None, missing: bool = False) -> str | None:
+    def run(
+        self, *arguments: str, cwd: Path | None = None, missing: bool = False,
+        writing: bool = False, merge_intent: MergeIntent | None = None,
+    ) -> str | None:
+        check_ownership()
+        environment = self._environment()
+        if merge_intent is not None:
+            environment.update(
+                HERDR_SOURCE_REF=f"refs/heads/{merge_intent.source_branch}",
+                HERDR_TARGET_REF=f"refs/heads/{merge_intent.target_branch}",
+                HERDR_SOURCE_COMMIT=merge_intent.source_commit,
+                HERDR_TARGET_COMMIT=merge_intent.target_commit,
+                HERDR_COMMON_DIR=str(self.common_dir),
+                HERDR_MERGE_PATH=str(cwd),
+                HERDR_GUARD_PYTHON=sys.executable,
+            )
+        # A merge may outlive its controller while holding the repository lock.
+        # Avoid SIGPIPE when Git flushes progress before the ref transaction.
+        output = (
+            {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+            if merge_intent is not None else {"capture_output": True}
+        )
         try:
-            result = subprocess.run(
+            result = run_command(
                 self._command(*arguments),
                 cwd=cwd or self.repository,
-                env=self._environment(),
-                capture_output=True,
+                pass_fds=git_lock_fds() if writing else (),
+                env=environment,
+                **output,
                 encoding="utf-8",
                 errors="surrogateescape",
                 timeout=30,
                 check=False,
             )
-        except (OSError, subprocess.TimeoutExpired):
+        except subprocess.TimeoutExpired:
+            if writing:
+                raise GitWriteTimeout("GIT_WRITE_OUTCOME_UNKNOWN") from None
+            raise GitError("GIT_READ_TIMEOUT") from None
+        except OSError:
             raise GitError("Git operation failed; reconcile resources before retry") from None
         if result.returncode:
             if missing and result.returncode == 1:
                 return None
             raise GitError("Git operation failed; reconcile resources before retry")
-        return result.stdout
+        return result.stdout or ""
 
     def head(self, branch: str) -> str | None:
         ref = f"refs/heads/{branch}"
@@ -70,7 +127,7 @@ class GitAdapter:
         return result.strip() if result is not None else None
 
     def set_owner(self, branch: str, owner: str) -> None:
-        self.run("config", "--local", f"branch.{branch}.herdrOwner", owner)
+        self.run("config", "--local", f"branch.{branch}.herdrOwner", owner, writing=True)
 
     def worktrees(self) -> dict[Path, dict[str, str]]:
         trees, entry = {}, {}
@@ -85,6 +142,8 @@ class GitAdapter:
         return trees
 
     def inspect(self, path: Path, branch: str, *, clean: bool) -> str:
+        if path != path.resolve():
+            raise GitError("worktree path must be canonical")
         entry = self.worktrees().get(path)
         if entry is None or entry.get("branch") != f"refs/heads/{branch}" or "prunable" in entry:
             raise GitError("expected branch and worktree are not registered")
@@ -113,9 +172,9 @@ class GitAdapter:
 
     def add_worktree(self, path: Path, branch: str, base: str, *, branch_exists: bool) -> None:
         if branch_exists:
-            self.run("worktree", "add", str(path), branch)
+            self.run("worktree", "add", str(path), branch, writing=True)
         else:
-            self.run("worktree", "add", "-b", branch, str(path), base)
+            self.run("worktree", "add", "-b", branch, str(path), base, writing=True)
 
     def ignored_paths(self, path: Path) -> tuple[str, ...]:
         return tuple(p for p in self.run(
@@ -124,7 +183,7 @@ class GitAdapter:
 
     def remove_worktree(self, path: Path) -> None:
         # No force, recursive filesystem deletion, reset, or global prune.
-        self.run("worktree", "remove", str(path))
+        self.run("worktree", "remove", str(path), writing=True)
 
     def require_commit(self, commit: str) -> str:
         # Do not accept revision expressions, abbreviations or caller-controlled options.
@@ -196,7 +255,7 @@ class GitAdapter:
         # Hash/count the whole output, then return an explicitly bounded preview.
         with tempfile.TemporaryFile() as output:
             try:
-                result = subprocess.run(
+                result = run_command(
                     command, cwd=path, env=self._environment(), stdout=output,
                     stderr=subprocess.DEVNULL, timeout=30, check=False,
                 )
@@ -272,27 +331,37 @@ class GitAdapter:
             raise GitError("multiple merge results require reconciliation")
         return valid[0] if valid else None
 
-    def merge_commit(self, path: Path, source: str, operation_id: str) -> None:
-        self.require_commit(source)
+    def merge_commit(self, path: Path, intent: MergeIntent) -> None:
+        intent.validate_direction()
+        self.require_commit(intent.source_commit)
+        if self.head(intent.source_branch) != intent.source_commit or (
+            self.inspect(path, intent.target_branch, clean=True) != intent.target_commit
+        ):
+            raise GitError("reviewed merge inputs changed")
+        hooks = Path(__file__).resolve().with_name("merge_hooks")
+        if not os.access(hooks / "reference-transaction", os.X_OK):
+            raise GitError("protected merge hook unavailable")
         # A configured external merge/filter program must not execute repository-controlled code.
         drivers = self.run(
             "config", "--name-only", "--get-regexp",
-            r"^(merge\..*\.driver|filter\..*\.(process|clean|smudge))$", missing=True,
+            r"^(merge\..*\.driver|filter\..*\.(process|clean|smudge))$", cwd=path, missing=True,
         )
         if drivers:
             raise GitError("external merge or filter drivers require an explicit operator decision")
         self.run(
+            "-c", f"core.hooksPath={hooks}",
             "-c", "commit.gpgSign=false", "-c", "merge.autoStash=false",
             "-c", "merge.renormalize=false", "-c", "rerere.enabled=false",
-            "merge", "--no-ff", "--no-edit", "-m", f"herdr-operation:{operation_id}",
-            source, cwd=path,
+            "merge", "--no-ff", "--no-overwrite-ignore", "--no-edit",
+            "-m", f"herdr-operation:{intent.operation_id}", intent.source_commit,
+            cwd=path, writing=True, merge_intent=intent,
         )
 
     def _worker_git(self, path, arguments, *, data=None, environment=None):
         """Fixed broker operations, isolated from inherited Git environment/hooks."""
         try:
-            result = subprocess.run(
-                self._command(*arguments), cwd=path,
+            result = run_command(
+                self._command(*arguments), cwd=path, pass_fds=git_lock_fds(),
                 env=self._environment() | dict(environment or {}), input=data,
                 capture_output=True, timeout=30, check=False,
             )

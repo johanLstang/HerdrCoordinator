@@ -413,3 +413,112 @@ def test_changed_ownership_rejects_even_fresh_approval(setup):
     service.git.set_owner(task.branch, "foreign")
     with pytest.raises(RuntimeError, match="ownership"):
         service.merge_task_to_epic(i, task.id, key="foreign")
+
+
+def test_timeout_after_git_applied_reuses_verified_merge(setup, monkeypatch):
+    from orchestrator.adapters import git as adapter
+
+    service, actor, _, epic, (task, _) = setup
+    approve(service, actor, task)
+    original = adapter.run_command
+    applied = []
+
+    def lost_reply(command, **options):
+        result = original(command, **options)
+        if "merge" in command and "--no-ff" in command:
+            applied.append(command)
+            raise subprocess.TimeoutExpired(command, options["timeout"])
+        return result
+
+    monkeypatch.setattr(adapter, "run_command", lost_reply)
+    with pytest.raises(IntegrationError, match="GIT_WRITE_OUTCOME_UNKNOWN"):
+        service.merge_task_to_epic(actor, task.id, key="timeout")
+    op = service.store.get_operation("p", "merge_task_to_epic", "timeout")
+    assert op.status == "PENDING" and op.result["failure"]["run_id"] == task.id
+    recovered = service.merge_task_to_epic(actor, task.id, key="timeout")
+    assert recovered.status == "SUCCEEDED" and not recovered.result.get("failure")
+    assert recovered.result["merge_commit"] == git(Path(epic.worktree_path), "rev-parse", "HEAD")
+    assert len(applied) == 1
+
+
+@pytest.mark.parametrize("change", ["target", "source", "dirty", "ignored"])
+def test_external_change_at_git_dispatch_preserves_work_and_intent(setup, monkeypatch, change):
+    from orchestrator.adapters import git as adapter
+
+    service, actor, _, epic, (task, _) = setup
+    review = approve(service, actor, task)
+    destination = Path(epic.worktree_path)
+    source = Path(task.worktree_path)
+    original = adapter.run_command
+    observed = []
+
+    def external_edit(command, **options):
+        if "merge" in command and "--no-ff" in command:
+            path = source if change == "source" else destination
+            if change == "ignored":
+                exclude = service.git.common_dir / "info/exclude"
+                with exclude.open("a") as out:
+                    out.write("\ntask1.txt\n")
+                (path / "task1.txt").write_text("operator file")
+            elif change == "dirty":
+                (path / "local-note").write_text("operator edit")
+            else:
+                git(path, "commit", "--allow-empty", "-m", "Independent operator change")
+            observed.append(git(path, "rev-parse", "HEAD"))
+        return original(command, **options)
+
+    monkeypatch.setattr(adapter, "run_command", external_edit)
+    with pytest.raises(adapter.GitError):
+        service.merge_task_to_epic(actor, task.id, key="dispatch-drift")
+    op = service.store.get_operation("p", "merge_task_to_epic", "dispatch-drift")
+    assert len(observed) == 1 and op.status == "PENDING"
+    assert (op.result["source_commit"], op.result["target_commit"]) == (
+        review.review_commit, review.epic_commit,
+    )
+    assert service.store.get_task(task.id).merge_commit is None
+    assert git(destination, "rev-parse", "HEAD") == (
+        observed[0] if change == "target" else review.epic_commit
+    )
+    if change == "ignored":
+        assert (destination / "task1.txt").read_text() == "operator file"
+    else:
+        assert not (destination / "task1.txt").exists()
+    if change == "dirty":
+        assert (destination / "local-note").read_text() == "operator edit"
+    if change == "source":
+        assert git(source, "rev-parse", "HEAD") == observed[0]
+
+
+def test_task_delivery_intent_cannot_target_main(setup):
+    from orchestrator.adapters.git import GitError, MergeIntent
+
+    service, _, _, _, (task, _) = setup
+    git_adapter = service.git
+    main = git_adapter.head("main")
+    intent = MergeIntent(
+        "merge_task_to_epic", task.branch, "main", git_adapter.head(task.branch), main, "direction",
+    )
+    with pytest.raises(GitError, match="direction"):
+        git_adapter.merge_commit(git_adapter.repository, intent)
+    assert git_adapter.head("main") == main
+
+
+def test_external_commit_after_ref_update_preserves_merge_for_reconciliation(setup, monkeypatch):
+    service, actor, _, epic, (task, _) = setup
+    review = approve(service, actor, task)
+    original = service.git.merge_commit
+
+    def advance_destination(path, intent):
+        original(path, intent)
+        git(path, "commit", "--allow-empty", "-m", "Independent commit after merge")
+
+    monkeypatch.setattr(service.git, "merge_commit", advance_destination)
+    op = service.merge_task_to_epic(actor, task.id, key="after-ref")
+    merged = op.result["merge_commit"]
+    current = service.git.head(epic.branch)
+    assert service.git.parents(merged) == (review.epic_commit, review.review_commit)
+    assert service.git.parents(current) == (merged,)
+    assert op.result["current_destination_commit"] == current
+    assert op.result["requires_reconciliation"]
+    assert service.merge_task_to_epic(actor, task.id, key="after-ref") == op
+    assert service.git.head(epic.branch) == current

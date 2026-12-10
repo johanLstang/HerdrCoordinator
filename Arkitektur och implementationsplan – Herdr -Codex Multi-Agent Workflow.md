@@ -1053,7 +1053,7 @@ Den betrodda operatörskompositionen återkopplar originalregistreringarna och �
 
 # 29. Locks
 
-Systemet bör ha logiska locks.
+Orchestratorn skyddar projekt, epic och task med beständiga körningsidentiteter och ordnade processlås. [Processlås och återtagning på samma värd](docs/scheduling/F-46-processlas.md) anger låsordning, ägartoken och hur en annan controller återupptar en avbruten operation.
 
 Exempel:
 
@@ -1562,6 +1562,11 @@ Systemet ska kunna identifiera tidigare state och återuppta arbetet.
 ---
 
 # 46. Phase 12 – Hardening
+
+[Tidsgränser och återförsök](docs/recovery/F-47-tidsgranser.md) anger budgetarna för F-47, hur okända skrivresultat avstäms och hur operatören återupptar arbetet.
+
+[Git vid samtidiga ändringar](docs/recovery/F-48-git-och-samtidighet.md) beskriver F-48:s kontroll av målreferensen och hur operatörens arbete säkras vid drift.
+
 
 Lägg till:
 

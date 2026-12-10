@@ -4,9 +4,6 @@ Operator composition only: no agent arguments, start factories, adoption or gues
 Normal scheduling/review remains in the original control services after recovery.
 """
 
-import fcntl
-import os
-from contextlib import contextmanager
 from pathlib import Path
 
 from orchestrator.application.coordinator_runtime_service import CoordinatorRuntimeService
@@ -24,6 +21,7 @@ from orchestrator.application.task_resume_service import TaskResumeService
 from orchestrator.domain.coordinator import CoordinatorRun, ProjectOperation
 from orchestrator.domain.models import EpicRun, Operation, TaskRun, utc_now
 from orchestrator.domain.states import EpicState, TaskState
+from orchestrator.process_lock import Level, process_lock
 
 
 class SessionRecoveryError(RuntimeError):
@@ -82,24 +80,12 @@ class SessionRecoveryService:
                        else coordinator.processes if coordinator else None),
         )
 
-    @contextmanager
     def _lock(self):
-        try:
-            fd = os.open(str(self.settings.sqlite_path) + ".session-recovery.lock",
-                         os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BaseException:
-                os.close(fd)
-                raise
-        except BlockingIOError:
-            raise SessionRecoveryError("RECOVERY_BUSY") from None
-        except OSError:
-            raise SessionRecoveryError("RECOVERY_LOCK_UNAVAILABLE") from None
-        try:
-            yield
-        finally:
-            os.close(fd)
+        path = str(self.settings.sqlite_path) + ".session-recovery.lock"
+        return process_lock(
+            path, Level.RECOVERY, busy=SessionRecoveryError("RECOVERY_BUSY"),
+            unavailable=SessionRecoveryError("RECOVERY_LOCK_UNAVAILABLE"),
+        )
 
     def _load(self, identity):
         return (self.store.get_coordinator(identity) or self.store.get_epic(identity)

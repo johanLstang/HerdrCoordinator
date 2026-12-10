@@ -1,9 +1,10 @@
 """Verified TeamPlayer MCP boundary; credentials and upstream errors never become facts."""
 
+import asyncio
 import json
+import math
 import os
 import re
-import subprocess
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
@@ -11,14 +12,34 @@ from urllib.parse import urlsplit
 import httpx2
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
+from mcp.shared.exceptions import MCPError
+from mcp.types import CONNECTION_CLOSED, REQUEST_TIMEOUT
+
+from orchestrator.adapters.bounded_process import run_command
+from orchestrator.process_lock import check_ownership
 
 
 class TeamPlayerError(RuntimeError):
     """Fixed safe code only: no upstream messages, response bodies, URLs or headers."""
 
-    def __init__(self, code, *, current_version=None):
+    def __init__(self, code, *, current_version=None, operation=None, attempts=1):
         super().__init__(code)
         self.current_version = current_version if type(current_version) is int else None
+        self.operation, self.attempts = operation, attempts
+
+    def diagnostic(self, operation, run_id):
+        if str(self) == "TEAMPLAYER_READ_BUDGET_EXHAUSTED":
+            category = "transient"
+            action = "Restore TeamPlayer connectivity, then repeat the read for this run."
+        elif str(self) in {"TEAMPLAYER_WRITE_OUTCOME_UNKNOWN", "TEAMPLAYER_SYNC_OUTCOME_UNKNOWN",
+                           "TEAMPLAYER_SYNC_DEADLINE"}:
+            category = "unknown_outcome"
+            action = "Read the board version and recorded intent before retrying this operation."
+        else:
+            category = "permanent"
+            action = "Check permissions, request and current board state before retrying."
+        return dict(code=str(self), category=category, operation=operation, run_id=run_id,
+                    tool=self.operation, attempts=self.attempts, next_action=action)
 
 
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
@@ -50,7 +71,7 @@ class OperatorHeaders:
             if self._bearer_env:
                 return {"Authorization": "Bearer " + os.environ[self._bearer_env]}
             if self._command:
-                result = subprocess.run(self._command, capture_output=True, check=True, timeout=20)
+                result = run_command(self._command, capture_output=True, check=True, timeout=20)
                 headers = json.loads(result.stdout)
                 if not isinstance(headers, dict) or not all(
                     isinstance(k, str) and isinstance(v, str) for k, v in headers.items()
@@ -101,7 +122,8 @@ async def teamplayer_connection(
                 read_timeout_seconds=timeout_seconds,
             ) as client:
                 adapter_type = TeamPlayerMCPWriter if writable else TeamPlayerMCPAdapter
-                adapter = adapter_type(client, private_values=tuple(private_headers.values()))
+                adapter = adapter_type(client, private_values=tuple(private_headers.values()),
+                                       timeout_seconds=timeout_seconds)
                 await adapter.verify_catalog()
                 if writable:
                     adapter.verify_write_catalog()
@@ -125,7 +147,11 @@ async def teamplayer_connection(
 
 
 class TeamPlayerMCPAdapter:
-    def __init__(self, client, *, private_values=()):
+    def __init__(self, client, *, private_values=(), timeout_seconds=20):
+        if (type(timeout_seconds) not in (int, float) or not math.isfinite(timeout_seconds)
+                or not 0 < timeout_seconds <= 120):
+            raise TeamPlayerError("TEAMPLAYER_CONNECTION_CONFIG_INVALID")
+        self.timeout_seconds = timeout_seconds
         self._client = client
         self._private_values = tuple(v for v in private_values if v) + tuple(
             v[7:] for v in private_values if v.startswith("Bearer ") and len(v) > 7
@@ -136,12 +162,44 @@ class TeamPlayerMCPAdapter:
             value = value.replace(secret, "[REDACTED]")
         return value
 
+    async def _request(self, name, call, *, writing=False):
+        # Only transport failures on reads can consume the two retry delays.
+        delays = () if writing else (0.25, 0.75)
+        for attempt in range(len(delays) + 1):
+            try:
+                async with asyncio.timeout(self.timeout_seconds):
+                    return await call()
+            except (TimeoutError, ConnectionError, httpx2.TimeoutException,
+                    httpx2.NetworkError, httpx2.RemoteProtocolError,
+                    httpx2.HTTPStatusError, MCPError) as error:
+                if isinstance(error, MCPError) and error.code not in (
+                    REQUEST_TIMEOUT, CONNECTION_CLOSED,
+                ):
+                    raise
+                if isinstance(error, httpx2.HTTPStatusError) and (
+                    error.response.status_code in {401, 403}
+                ):
+                    raise TeamPlayerError("TEAMPLAYER_PERMISSION_DENIED", operation=name) from None
+                if isinstance(error, httpx2.HTTPStatusError) and (
+                    error.response.status_code not in {408, 429, 502, 503, 504}
+                ):
+                    raise
+                if writing:
+                    raise TeamPlayerError("TEAMPLAYER_WRITE_OUTCOME_UNKNOWN",
+                                          operation=name) from None
+                if attempt == len(delays):
+                    raise TeamPlayerError("TEAMPLAYER_READ_BUDGET_EXHAUSTED",
+                                          operation=name, attempts=attempt + 1) from None
+            await asyncio.sleep(delays[attempt])
+
     async def verify_catalog(self):
         names, seen, cursor = set(), set(), None
         catalog = {}
         try:
             for _ in range(100):
-                page = await self._client.list_tools(cursor=cursor, cache_mode="bypass")
+                page = await self._request("list_tools", lambda cursor=cursor: (
+                    self._client.list_tools(cursor=cursor, cache_mode="bypass")
+                ))
                 for tool in page.tools:
                     if tool.name in names:
                         raise TeamPlayerError("TEAMPLAYER_CATALOG_DUPLICATE")
@@ -190,8 +248,12 @@ class TeamPlayerMCPAdapter:
         return await self._invoke(name, arguments)
 
     async def _invoke(self, name, arguments, *, writing=False):
+        if writing:
+            check_ownership()
         try:
-            result = await self._client.call_tool(name, arguments)
+            result = await self._request(
+                name, lambda: self._client.call_tool(name, arguments), writing=writing
+            )
             texts = [block.text for block in result.content if block.type == "text"]
             if len(texts) != 1:
                 raise TeamPlayerError("TEAMPLAYER_RESPONSE_INVALID")
@@ -221,15 +283,15 @@ class TeamPlayerMCPAdapter:
                     safe.get(
                         code, "TEAMPLAYER_WRITE_REJECTED" if writing else "TEAMPLAYER_READ_REJECTED"
                     ),
-                    current_version=payload.get("currentVersion"),
+                    current_version=payload.get("currentVersion"), operation=name,
                 )
             return payload["data"]
         except TeamPlayerError:
             raise
         except Exception:
-            raise TeamPlayerError(
-                "TEAMPLAYER_WRITE_OUTCOME_UNKNOWN" if writing else "TEAMPLAYER_RESPONSE_UNAVAILABLE"
-            ) from None
+            code = ("TEAMPLAYER_WRITE_OUTCOME_UNKNOWN" if writing
+                    else "TEAMPLAYER_RESPONSE_UNAVAILABLE")
+            raise TeamPlayerError(code, operation=name) from None
 
 
 class TeamPlayerMCPWriter(TeamPlayerMCPAdapter):

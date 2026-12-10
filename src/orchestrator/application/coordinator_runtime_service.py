@@ -1,9 +1,6 @@
 """A real project session: no placeholder epic, Worker slot, adoption or prompt replay."""
 
-import fcntl
-import os
 import re
-from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime, timedelta
 from importlib.resources import files
@@ -21,6 +18,7 @@ from orchestrator.domain.coordinator_contracts import CoordinatorSpec
 from orchestrator.domain.models import utc_now
 from orchestrator.domain.policy import Role
 from orchestrator.domain.worker_contracts import ContractError, canonical_json, object_from_json
+from orchestrator.process_lock import Level, process_lock
 
 
 class CoordinatorError(RuntimeError):
@@ -73,26 +71,13 @@ class CoordinatorRuntimeService:
             configuration["capabilities"] = self.capabilities
         return digest(canonical_json(configuration))
 
-    @contextmanager
     def lock(self):
-        try:
-            fd = os.open(
-                str(self.settings.sqlite_path) + ".coordinator-" + digest(self.spec.project_id)
-                + ".lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600,
-            )
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BaseException:
-                os.close(fd)
-                raise
-        except BlockingIOError:
-            raise CoordinatorError("COORDINATOR_BUSY") from None
-        except OSError:
-            raise CoordinatorError("COORDINATOR_LOCK_UNAVAILABLE") from None
-        try:
-            yield
-        finally:
-            os.close(fd)
+        key = digest(self.spec.project_id)
+        path = str(self.settings.sqlite_path) + ".coordinator-" + key + ".lock"
+        return process_lock(
+            path, Level.PROJECT, busy=CoordinatorError("COORDINATOR_BUSY"),
+            unavailable=CoordinatorError("COORDINATOR_LOCK_UNAVAILABLE"),
+        )
 
     def main(self):
         head = self.git.inspect(self.settings.repository, "main", clean=True)

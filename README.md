@@ -2,6 +2,8 @@
 
 HerdrCoordinator ska automatisera utveckling av epics och tasks med Codex-agenter via Herdr, isolerade Git-worktrees och TeamPlayer Kanban. En deterministisk orchestrator ska validera och utföra kritiska operationer samt lagra runtime-information i SQLite. Grundplattformen F-01–F-04 levererar lokal start, konfiguration, sanerad loggning, beständig state, tillståndsregler och en lokal MCP-server. Agentautomation levereras i efterföljande epics.
 
+[Drift på Pi: kontrollerat stopp, backup, uppgradering och återställning](docs/recovery/F-50-drift.md).
+
 ## Lokal installation och start
 
 Python 3.12+ och [uv](https://docs.astral.sh/uv/) behövs. Utvecklingsmiljön är verifierad på Python 3.13; `.python-version` anger detta val. Kör från det worktree där implementationen finns:
@@ -12,7 +14,7 @@ uv run --locked herdr-coordinator --config herdr.example.toml --check
 uv run --locked herdr-coordinator --config herdr.example.toml
 ```
 
-Det första startkommandot validerar konfigurationen och avslutas utan att skapa resurser. Det andra initierar SQLite och håller grundtjänsten igång tills Ctrl+C eller SIGTERM. Inga worktrees eller agentsessioner skapas. JSON-loggar skrivs till stderr, med UTC-tid, nivå, operation och korrelations-ID. Stdout används endast för MCP-transport när `--mcp` anges.
+Det första startkommandot validerar konfigurationen och avslutas utan att skapa resurser. Det andra initierar SQLite och håller grundtjänsten igång tills Ctrl+C eller SIGTERM. Inga worktrees eller agentsessioner skapas. JSON-loggar skrivs till stderr, med UTC-tid, nivå, operation och korrelations-ID. Stdout bär MCP-trafik med `--mcp` eller sanerad JSON med `--audit-export`.
 
 Kopiera `herdr.example.toml` till den ignorerade `herdr.local.toml` för lokala val. Relativa paths räknas från konfigurationsfilens katalog. Repository ska vara en befintlig Git-arbetskatalog. Workergränsen är ett heltal 1–2. Worktree-roten får vara utanför repository eller under dess `.worktrees`; den får inte vara repository eller en överordnad katalog. Runtimepaths får inte använda skyddade metadata- eller systemkataloger. SQLite-pathen måste vara skild från worktrees. Symlänkar normaliseras före kontroll; saknade runtimekataloger får ha skrivbara överordnade kataloger.
 
@@ -145,6 +147,9 @@ uv run --locked pytest
 uv run --locked ruff check .
 uv build
 ```
+
+[Exportera en sanerad beslutstidslinje och tolka väntande operationer](docs/recovery/F-49-audit.md).
+
 
 `uv.lock` låser beroendeversionerna. Ett byggt wheel installeras med `python -m pip install dist/herdr_coordinator-0.1.0-py3-none-any.whl` i en separat Python 3.12+-miljö. Startkommandot är därefter `herdr-coordinator --config /path/to/herdr.local.toml`. Herdr-runtime kopplas genom operatörens explicita MCP-konfiguration enligt Worker-start nedan.
 

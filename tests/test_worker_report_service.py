@@ -384,17 +384,19 @@ def test_changed_ack_item_or_delivery_cannot_supply_report_provenance(setup):
 
 def test_unknown_test_outcome_requires_explicit_supervisor_retry(setup, monkeypatch):
     s, actor, _, _, _, integration = setup
-    original = subprocess.run
+    from orchestrator.application import git_integration_service
+
+    original = git_integration_service.run_command
 
     def interrupted(command, *args, **kwargs):
         if command[0] == sys.executable:
             raise RuntimeError("simulated process interruption")
         return original(command, *args, **kwargs)
 
-    monkeypatch.setattr(subprocess, "run", interrupted)
+    monkeypatch.setattr(git_integration_service, "run_command", interrupted)
     with pytest.raises(RuntimeError):
         s.collect(actor, actor.task_run_id)
-    monkeypatch.setattr(subprocess, "run", original)
+    monkeypatch.setattr(git_integration_service, "run_command", original)
     with pytest.raises(ReportError):
         s.collect(actor, actor.task_run_id)
     assert len(s.store.get_operations(actor.epic_run_id, kind="verify_task")) == 1
