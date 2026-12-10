@@ -146,6 +146,9 @@ uv run --locked ruff check .
 uv build
 ```
 
+[Exportera en sanerad beslutstidslinje och tolka väntande operationer](docs/recovery/F-49-audit.md).
+
+
 `uv.lock` låser beroendeversionerna. Ett byggt wheel installeras med `python -m pip install dist/herdr_coordinator-0.1.0-py3-none-any.whl` i en separat Python 3.12+-miljö. Startkommandot är därefter `herdr-coordinator --config /path/to/herdr.local.toml`. Herdr-runtime kopplas genom operatörens explicita MCP-konfiguration enligt Worker-start nedan.
 
 ### Teknikbeslut D-01

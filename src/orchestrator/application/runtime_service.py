@@ -1,6 +1,7 @@
 from pydantic import ValidationError
 
 from orchestrator.adapters.teamplayer_mcp import TeamPlayerError
+from orchestrator.application.audit import pending_operations
 from orchestrator.application.epic_start_service import EpicStartError
 from orchestrator.application.state_service import StateError, StateService
 from orchestrator.application.task_approval_service import TaskApprovalError
@@ -485,7 +486,16 @@ class RuntimeService:
             for key, value in record.model_dump(mode="json").items()
             if key in _PUBLIC_FIELDS
         }
-        return ToolResponse(ok=True, code="OK", message="runtime status", data=data)
+        data["pending_operations"] = pending_operations(
+            self.store.db, record.project_id, request.epic_run_id, request.task_run_id,
+        )
+        if data["pending_operations"]:
+            self.log.emit(
+                "runtime.operations_pending", "INFO", "operations await reconciliation",
+                role=self.actor.role, run_id=record.id, count=len(data["pending_operations"]),
+            )
+        return ToolResponse(ok=True, code="OK", message="runtime status",
+                            data=self.log.redact(data))
 
     async def _schedule(self, arguments):
         if self.actor is None:
