@@ -54,6 +54,8 @@ def validate_db(path):
 
 
 def separate(root, snapshot):
+    if Path.home().resolve().is_relative_to(root):
+        raise ValueError("use a dedicated project directory, not the home or system tree")
     if root.is_relative_to(snapshot) or snapshot.is_relative_to(root):
         raise ValueError("backup and deployment directories must be disjoint")
 

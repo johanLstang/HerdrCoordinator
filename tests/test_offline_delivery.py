@@ -1,6 +1,7 @@
 """One three-task delivery on real Git/SQLite, with controlled session and board peers."""
 
 import asyncio
+import multiprocessing
 import subprocess
 import sys
 from pathlib import Path
@@ -139,6 +140,25 @@ def test_three_tasks_attention_correction_restore_and_main(control_setup, tmp_pa
     root.rename(vault / "preserved-original")
     run("restore", snapshot, root)
     assert private_note.read_text() == "Preserve uncommitted work\n"
+    # Restart into a different OS process with a fresh SQLite connection and Git adapter.
+    controller = multiprocessing.get_context("spawn").Process(
+        target=verify_restored_delivery,
+        args=(settings, expected, names, epic.branch),
+    )
+    controller.start()
+    try:
+        controller.join(120)
+        assert controller.exitcode == 0
+    finally:
+        if controller.is_alive():
+            controller.kill()
+            controller.join()
+    # Mutating a copy after a successful restore must invalidate its inventory.
+    (snapshot / "files/operator.toml").write_text("changed")
+    assert run("verify", snapshot, check=False).returncode != 0
+
+
+def verify_restored_delivery(settings, expected, names, epic_branch):
     with StateStore(settings.sqlite_path) as reopened:
         assert reopened.db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
         restored = reopened.get_tasks("e")
@@ -148,7 +168,7 @@ def test_three_tasks_attention_correction_restore_and_main(control_setup, tmp_pa
         trees = WorktreeService(settings, reopened)
         for t in restored:
             assert trees.verify_owned_worktree(t) == t.current_commit
-            assert trees.git.contains_commit(epic.branch, t.merge_commit)
+            assert trees.git.contains_commit(epic_branch, t.merge_commit)
         command = (
             sys.executable,
             "-c",
@@ -176,9 +196,6 @@ def test_three_tasks_attention_correction_restore_and_main(control_setup, tmp_pa
         )
         assert manager.merge_epic_to_main(coordinator, "e", key="deliver").id == merge.id
         assert trees.git.head("main") == sha
-    # Mutating a copy after a successful restore must invalidate its inventory.
-    (snapshot / "files/operator.toml").write_text("changed")
-    assert run("verify", snapshot, check=False).returncode != 0
 
 
 def test_snapshot_includes_uncheckpointed_wal_and_does_not_replace_existing_backup(tmp_path):
