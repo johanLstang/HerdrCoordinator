@@ -1565,6 +1565,9 @@ Systemet ska kunna identifiera tidigare state och återuppta arbetet.
 
 [Tidsgränser och återförsök](docs/recovery/F-47-tidsgranser.md) anger budgetarna för F-47, hur okända skrivresultat avstäms och hur operatören återupptar arbetet.
 
+[Git vid samtidiga ändringar](docs/recovery/F-48-git-och-samtidighet.md) beskriver F-48:s kontroll av målreferensen och hur operatörens arbete säkras vid drift.
+
+
 Lägg till:
 
 ```text

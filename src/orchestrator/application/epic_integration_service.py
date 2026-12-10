@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from orchestrator.adapters.bounded_process import run_command, test_deadline_failure
-from orchestrator.adapters.git import GitError, GitWriteTimeout
+from orchestrator.adapters.git import GitError, GitWriteTimeout, MergeIntent
 from orchestrator.application.git_integration_service import GitIntegrationService, IntegrationError
 from orchestrator.application.state_service import StateService
 from orchestrator.domain.models import Operation
@@ -295,13 +295,16 @@ class EpicIntegrationService(GitIntegrationService):
     def _epic_complete(self, epic, op, merged, *, sync):
         with self.store.transaction():
             epic = self.store.get_epic(epic.id)
-            current = self.worktrees.verify_owned_worktree(epic)
+            epic_head = self.worktrees.verify_owned_worktree(epic)
+            main_head = self.git.inspect(self.worktrees.settings.repository, "main", clean=False)
+            source, current = (main_head, epic_head) if sync else (epic_head, main_head)
             self._patch(epic, **({"current_commit": current} if sync else {"merge_commit": merged}))
             return self._finish(
                 op,
                 "SUCCEEDED",
                 merge_commit=merged,
-                requires_reconciliation=not sync and current != op.result["source_commit"],
+                current_destination_commit=current,
+                requires_reconciliation=(source != op.result["source_commit"] or current != merged),
             )
 
     def sync_epic_with_main(self, actor, run_id, *, key):
@@ -410,7 +413,11 @@ class EpicIntegrationService(GitIntegrationService):
                 if sync and self.git.contains_commit(epic.branch, source):
                     return self._epic_complete(fresh, op, target, sync=True)
                 try:
-                    self.git.merge_commit(path, source, op.id)
+                    self.git.merge_commit(path, MergeIntent(
+                        kind=kind, source_branch="main" if sync else epic.branch,
+                        target_branch=branch, source_commit=source,
+                        target_commit=target, operation_id=op.id,
+                    ))
                 except GitWriteTimeout:
                     self._finish(op, "PENDING", error="GIT_WRITE_OUTCOME_UNKNOWN", failure=dict(
                         category="unknown_outcome", operation=op.kind,

@@ -1,0 +1,3 @@
+#!/bin/sh
+[ "$1" = prepared ] || exit 0
+exec "$HERDR_GUARD_PYTHON" -I "$(dirname "$0")/../merge_guard.py"
