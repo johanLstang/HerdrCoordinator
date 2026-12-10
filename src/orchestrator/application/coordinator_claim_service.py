@@ -2,6 +2,7 @@
 
 from uuid import uuid4
 
+from orchestrator.application.audit import pending_operations
 from orchestrator.application.coordinator_runtime_service import CoordinatorError
 from orchestrator.application.epic_start_service import EpicStartService
 from orchestrator.application.git_integration_service import GitIntegrationService
@@ -297,6 +298,7 @@ class CoordinatorClaimService:
                 project_id=project_id, coordinator_run_id=self.runtime.run_id,
                 main_commit=main, candidates=[e.spec.epic_id for e in candidates],
                 blockers=blockers, runtime_gate=gate, reservation=False,
+                pending_operations=pending_operations(self.store.db, project_id),
                 reconciliation=reconciliation,
                 active_epics=[op.result["epic_id"] for op in active],
             )

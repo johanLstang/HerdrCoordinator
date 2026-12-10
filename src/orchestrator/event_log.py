@@ -13,15 +13,15 @@ class EventLog:
         self.secrets = tuple(sorted((s for s in secrets if s), key=len, reverse=True))
         self.stream = stream if stream is not None else sys.stderr
 
-    def _redact(self, value: object) -> object:
+    def redact(self, value: object) -> object:
         if isinstance(value, str):
             for secret in self.secrets:
                 value = value.replace(secret, "[REDACTED]")
             return value
         if isinstance(value, dict):
-            return {str(self._redact(k)): self._redact(v) for k, v in value.items()}
+            return {str(self.redact(k)): self.redact(v) for k, v in value.items()}
         if isinstance(value, (list, tuple)):
-            return [self._redact(v) for v in value]
+            return [self.redact(v) for v in value]
         return value
 
     def emit(self, operation: str, level: str, message: str, **fields: object) -> None:
@@ -33,4 +33,4 @@ class EventLog:
             "message": message,
             "data": fields,
         }
-        print(json.dumps(self._redact(event), ensure_ascii=False), file=self.stream, flush=True)
+        print(json.dumps(self.redact(event), ensure_ascii=False), file=self.stream, flush=True)

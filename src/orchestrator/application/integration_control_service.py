@@ -3,6 +3,7 @@
 from pydantic import ValidationError
 
 from orchestrator.adapters.teamplayer_mcp import TeamPlayerError
+from orchestrator.application.audit import pending_operations
 from orchestrator.application.epic_completion_service import EpicCompletionError
 from orchestrator.application.epic_start_service import EpicStartError
 from orchestrator.application.reconciliation_service import integration_report
@@ -393,6 +394,7 @@ class IntegrationControlService:
             isinstance(t, TaskRun) and t.worker_slot is not None for t in self.store.get_runs()
         )
         return dict(
+            pending_operations=pending_operations(self.store.db, actor.project_id, epic.id),
             status="FRESH",
             epic_run_id=epic.id,
             epic_state=epic.status.value,
