@@ -402,7 +402,7 @@ def test_unsafe_endpoint_rejected_before_credentials_or_connection(endpoint):
 
 def test_helper_uses_argv_no_shell_and_hides_stderr(monkeypatch):
     run = Mock(return_value=SimpleNamespace(stdout=json.dumps({"Authorization": SECRET}).encode()))
-    monkeypatch.setattr("orchestrator.adapters.teamplayer_mcp.subprocess.run", run)
+    monkeypatch.setattr("orchestrator.adapters.teamplayer_mcp.run_command", run)
     provider = OperatorHeaders(command=("/operator/helper", "headers"))
     assert provider() == {"Authorization": SECRET}
     assert run.call_args.args[0] == ("/operator/helper", "headers")

@@ -4,6 +4,7 @@ import subprocess
 
 from pydantic import ValidationError
 
+from orchestrator.adapters.bounded_process import run_command, test_deadline_failure
 from orchestrator.adapters.git import GitError
 from orchestrator.application.git_integration_service import GitIntegrationService, IntegrationError
 from orchestrator.application.git_review_service import GitReviewError
@@ -292,28 +293,33 @@ class TaskMergeService:
             )
             self.store.add_operation(test)
         exit_code, error = None, None
+        details = {}
         epic = self.store.get_epic(task.epic_run_id)
         try:
-            exit_code = subprocess.run(
+            exit_code = run_command(
                 self.git_manager.test_command,
                 cwd=epic.worktree_path,
                 env=self.git_manager.test_environment,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=self.git_manager.test_timeout,
-                check=False,
+                finish_group=True,
             ).returncode
             if exit_code != 0:
                 error = "INTEGRATION_TEST_FAILED"
             fresh, _ = self._scope(actor, task.id)
             known_merge(self.settings, self.store, fresh, parent)
-        except (OSError, subprocess.TimeoutExpired):
+        except subprocess.TimeoutExpired:
+            error = "INTEGRATION_TEST_PROCESS_FAILED"
+            details = test_deadline_failure(test, self.git_manager.test_timeout)
+        except OSError:
             error = "INTEGRATION_TEST_PROCESS_FAILED"
         except (IntegrationError, GitError, WorktreeError, StateError, TaskMergeError):
             error = "INTEGRATION_TEST_RESULT_CHANGED"
         with self.store.transaction():
             return self.git_manager._finish(
-                test, "FAILED" if error else "SUCCEEDED", error=error, exit_code=exit_code
+                test, "FAILED" if error else "SUCCEEDED", error=error,
+                exit_code=exit_code, **details
             )
 
     def _done(self, actor, run_id, parent, sha, stop):

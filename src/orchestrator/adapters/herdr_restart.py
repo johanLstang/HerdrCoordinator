@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 from uuid import UUID
 
+from orchestrator.adapters.bounded_process import run_command
 from orchestrator.adapters.herdr import HerdrError, identity, process_stamp
 
 
@@ -53,19 +54,20 @@ def _check_local_codex(session_id):
 
 def _check_sessions(herdr, session_id):
     _check_local_codex(session_id)
-    raw = subprocess.check_output(
-        ["herdr", "session", "list", "--json"], timeout=10, stderr=subprocess.DEVNULL
-    )
+    raw = run_command(
+        ["herdr", "session", "list", "--json"], timeout=10, stdout=subprocess.PIPE,
+        check=True, stderr=subprocess.DEVNULL,
+    ).stdout
     sessions = json.loads(raw)["sessions"]
     running = {s["name"] for s in sessions if s["running"]}
     if herdr.server_session not in running:
         raise HerdrError("RESTORE_SERVER_MISSING")
     for server in running:
-        raw = subprocess.check_output(
+        raw = run_command(
             ["herdr", "--session", identity(server), "agent", "list"],
-            timeout=10,
+            timeout=10, stdout=subprocess.PIPE, check=True,
             stderr=subprocess.DEVNULL,
-        )
+        ).stdout
         for agent in json.loads(raw)["result"]["agents"]:
             if agent["agent"] == "codex":
                 native = agent.get("agent_session") or {}

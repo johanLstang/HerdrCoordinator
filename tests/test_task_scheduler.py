@@ -866,3 +866,25 @@ def test_offline_tick_never_reparks_input_resumed_generation(setup):
     original(task.worker_agent_id, sent[0], timeout_ms=45000)
     run(s.tick(a, a.epic_run_id))
     assert local(s, "B").internal_status == TaskState.WORKING and w.exits == 1 and len(sent) == 1
+
+
+def test_review_timeout_preserves_context_and_does_not_contact_provider_twice(setup):
+    scheduler, actor, _, workers = setup
+    calls = []
+
+    async def stalled(context):
+        calls.append(context["context_id"])
+        await asyncio.Event().wait()
+
+    scheduler.review_provider = stalled
+    run(scheduler.tick(actor, actor.epic_run_id))
+    finish(scheduler, workers, "A")
+    for _ in range(2):
+        result = run(scheduler.tick(actor, actor.epic_run_id))
+        task = local(scheduler, "A")
+        row = next(item for item in result["tasks"] if item["task_run_id"] == task.id)
+        assert row["phase"] == "AWAITING_REVIEW"
+        assert row["reason"] == "REVIEW_OUTCOME_UNKNOWN"
+        assert row["failure"]["context_id"] == row["context_id"]
+        assert row["failure"]["run_id"] == task.id and not task.approved_source_commit
+    assert calls == [row["context_id"]]

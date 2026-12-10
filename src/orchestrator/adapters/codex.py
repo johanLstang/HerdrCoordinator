@@ -9,6 +9,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from orchestrator.adapters.bounded_process import kill_group, wait_for_exit
+
 
 class CodexError(RuntimeError):
     """No raw stdout, credentials or upstream errors escape this adapter."""
@@ -24,6 +26,7 @@ class CodexAdapter:
         return {"id": thread["id"], "session_id": thread["sessionId"], "cwd": thread["cwd"]}
 
     def read_thread(self, session_id: str, cwd: str, *, include_turns: bool = True) -> dict:
+        selector = selectors.DefaultSelector()
         try:
             p = subprocess.Popen(
                 ["codex", "app-server", "--listen", "stdio://"],
@@ -32,12 +35,12 @@ class CodexAdapter:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
                 bufsize=0,
+                start_new_session=True,
             )
         except OSError:
+            selector.close()
             raise CodexError("CODEX_METADATA_UNAVAILABLE") from None
         pending = b""
-        selector = selectors.DefaultSelector()
-        selector.register(p.stdout, selectors.EVENT_READ)
 
         def write(value):
             p.stdin.write(json.dumps(value).encode() + b"\n")
@@ -66,6 +69,7 @@ class CodexAdapter:
             raise CodexError("CODEX_METADATA_UNKNOWN")
 
         try:
+            selector.register(p.stdout, selectors.EVENT_READ)
             request(
                 1, "initialize", {"clientInfo": {"name": "herdr_coordinator", "version": "0.1"}}
             )
@@ -106,16 +110,14 @@ class CodexAdapter:
                 p.stdin.close()
             except OSError:
                 pass
+            # This private metadata reader is disposable even on success. Its
+            # process group is distinct from the registered Codex/Herdr session.
             try:
-                p.wait(timeout=3)
-            except subprocess.TimeoutExpired:
-                p.terminate()
-                try:
-                    p.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    p.kill()
-                    p.wait(timeout=3)
-            p.stdout.close()
+                wait_for_exit(p, 3)
+            finally:
+                kill_group(p)
+                p.wait()
+                p.stdout.close()
 
     @staticmethod
     def _attach_message_times(thread):

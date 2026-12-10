@@ -5,7 +5,8 @@ import json
 import subprocess
 from pathlib import Path
 
-from orchestrator.adapters.git import GitError
+from orchestrator.adapters.bounded_process import run_command, test_deadline_failure
+from orchestrator.adapters.git import GitError, GitWriteTimeout
 from orchestrator.application.git_integration_service import GitIntegrationService, IntegrationError
 from orchestrator.application.state_service import StateService
 from orchestrator.domain.models import Operation
@@ -62,26 +63,31 @@ class EpicIntegrationService(GitIntegrationService):
     def _manifest_hash(manifest):
         return hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
 
-    def _execute(self, path, fresh):
+    def _execute(self, op, path, fresh):
+        details = {}
         error, code = None, None
         try:
-            code = subprocess.run(
+            code = run_command(
                 self.test_command,
                 cwd=path,
                 env=self.git._environment(),
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=self.test_timeout,
-                check=False,
+                finish_group=True,
             ).returncode
             error = None if code == 0 else "TEST_FAILED"
             if not fresh():
                 error = "STALE_TEST_EVIDENCE"
-        except (OSError, subprocess.TimeoutExpired):
+        except subprocess.TimeoutExpired:
+            error = "TEST_PROCESS_FAILED"
+            details = test_deadline_failure(op, self.test_timeout)
+        except OSError:
             error = "TEST_PROCESS_FAILED"
         except RuntimeError:
             error = "STALE_TEST_EVIDENCE"
-        return error, code
+        return self._finish(op, "FAILED" if error else "SUCCEEDED", error=error,
+                            exit_code=code, **details)
 
     def verify_epic(self, actor, run_id, *, key):
         if not self.test_command:
@@ -130,8 +136,7 @@ class EpicIntegrationService(GitIntegrationService):
                     and self.reviews.epic_review(actor, run_id).reviewable
                 )
 
-            error, code = self._execute(epic.worktree_path, fresh)
-            return self._finish(op, "FAILED" if error else "SUCCEEDED", error=error, exit_code=code)
+            return self._execute(op, epic.worktree_path, fresh)
 
     def register_epic_review(
         self,
@@ -406,14 +411,22 @@ class EpicIntegrationService(GitIntegrationService):
                     return self._epic_complete(fresh, op, target, sync=True)
                 try:
                     self.git.merge_commit(path, source, op.id)
+                except GitWriteTimeout:
+                    self._finish(op, "PENDING", error="GIT_WRITE_OUTCOME_UNKNOWN", failure=dict(
+                        category="unknown_outcome", operation=op.kind,
+                        run_id=op.task_run_id or op.epic_run_id, attempts=1,
+                        next_action="Reconcile the operation marker, parents and worktree.",
+                    ))
                 except GitError:
                     if self.git.in_progress(path):
                         return self._finish(op, "CONFLICT", error="MERGE_CONFLICT")
                     raise
-                merged = self.git.find_operation_merge(branch, op.id, target, source)
-                if merged is None:
-                    raise IntegrationError("Git outcome unknown; reconcile before retry")
-                return self._epic_complete(fresh, op, merged, sync=sync)
+                else:
+                    merged = self.git.find_operation_merge(branch, op.id, target, source)
+                    if merged is None:
+                        raise IntegrationError("Git outcome unknown; reconcile before retry")
+                    return self._epic_complete(fresh, op, merged, sync=sync)
+            raise IntegrationError("GIT_WRITE_OUTCOME_UNKNOWN")
 
     def verify_main_merge(self, actor, run_id, *, merge_key, key):
         """Persist final verification; leave Epic MERGING for the completion service."""
@@ -462,11 +475,11 @@ class EpicIntegrationService(GitIntegrationService):
                 result=request,
             )
             self.store.add_operation(op)
-            error, code = self._execute(
+            return self._execute(
+                op,
                 self.worktrees.settings.repository,
                 lambda: (
                     self._epic_pair(self._epic(actor, run_id)) == (source, target)
                     and self._manifest(self.store.get_epic(run_id)) == manifest
                 ),
             )
-            return self._finish(op, "FAILED" if error else "SUCCEEDED", error=error, exit_code=code)

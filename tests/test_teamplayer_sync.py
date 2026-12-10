@@ -521,3 +521,43 @@ def test_done_stop_alias_does_not_rewrite_done_event_or_repeat_native_history(se
     assert alias.result["prior_stop_id"] == parent.result["stop_id"] and h.exits == 1
     assert run(sync.sync_task(a, task.id))["status"] == "SYNCED" and b.task["status"] == "Done"
     assert run(sync.sync_task(a, task.id))["status"] == "EXISTING" and len(b.applied) == 2
+
+
+def test_exhausted_read_budget_is_durable_and_routable(setup, monkeypatch):
+    from unittest.mock import AsyncMock, Mock
+
+    from orchestrator.adapters.teamplayer_mcp import TeamPlayerMCPAdapter
+
+    sync, board, service, actor, worker, *_ = setup
+    client = Mock(call_tool=AsyncMock(side_effect=ConnectionResetError("private fixture")))
+    monkeypatch.setattr(asyncio, "sleep", AsyncMock())
+    monkeypatch.setattr(board, "read", TeamPlayerMCPAdapter(client).read)
+    answer = run(sync.sync_task(actor, worker.task_run_id))
+    failure = answer["failure"]
+    assert answer["status"] == "PENDING" and failure["code"] == "TEAMPLAYER_READ_BUDGET_EXHAUSTED"
+    assert failure["attempts"] == client.call_tool.await_count == 3
+    assert failure["run_id"] == worker.task_run_id and failure["next_action"]
+    saved, = service.store.get_operations(actor.epic_run_id, kind=sync.KIND)
+    assert saved.result["failure"] == failure and not board.writes
+
+
+def test_sync_deadline_after_remote_write_observes_version_without_duplicate(setup, monkeypatch):
+    sync, board, service, actor, worker, *_ = setup
+    write = board.write
+
+    async def applied_without_reply(name, args):
+        await write(name, args)
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(board, "write", applied_without_reply)
+    monkeypatch.setattr(sync, "SYNC_TIMEOUT", 0.3)
+    result = run(sync.sync_task(actor, worker.task_run_id))
+    assert result["reason"] == "TEAMPLAYER_SYNC_DEADLINE"
+    assert result["failure"]["category"] == "unknown_outcome"
+    assert [tool for tool, _ in board.applied] == ["update_task_status"]
+    monkeypatch.setattr(board, "write", write)
+    monkeypatch.setattr(sync, "SYNC_TIMEOUT", 120)
+    assert run(sync.sync_task(actor, worker.task_run_id))["status"] == "SYNCED"
+    assert [tool for tool, _ in board.applied] == ["update_task_status", "update_task_details"]
+    saved, = service.store.get_operations(actor.epic_run_id, kind=sync.KIND)
+    assert not saved.result.get("failure")

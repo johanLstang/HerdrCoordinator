@@ -413,3 +413,29 @@ def test_changed_ownership_rejects_even_fresh_approval(setup):
     service.git.set_owner(task.branch, "foreign")
     with pytest.raises(RuntimeError, match="ownership"):
         service.merge_task_to_epic(i, task.id, key="foreign")
+
+
+def test_timeout_after_git_applied_reuses_verified_merge(setup, monkeypatch):
+    from orchestrator.adapters import git as adapter
+
+    service, actor, _, epic, (task, _) = setup
+    approve(service, actor, task)
+    original = adapter.run_command
+    applied = []
+
+    def lost_reply(command, **options):
+        result = original(command, **options)
+        if "merge" in command and "--no-ff" in command:
+            applied.append(command)
+            raise subprocess.TimeoutExpired(command, options["timeout"])
+        return result
+
+    monkeypatch.setattr(adapter, "run_command", lost_reply)
+    with pytest.raises(IntegrationError, match="GIT_WRITE_OUTCOME_UNKNOWN"):
+        service.merge_task_to_epic(actor, task.id, key="timeout")
+    op = service.store.get_operation("p", "merge_task_to_epic", "timeout")
+    assert op.status == "PENDING" and op.result["failure"]["run_id"] == task.id
+    recovered = service.merge_task_to_epic(actor, task.id, key="timeout")
+    assert recovered.status == "SUCCEEDED" and not recovered.result.get("failure")
+    assert recovered.result["merge_commit"] == git(Path(epic.worktree_path), "rev-parse", "HEAD")
+    assert len(applied) == 1
