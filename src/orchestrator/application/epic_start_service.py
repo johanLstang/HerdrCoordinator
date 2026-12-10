@@ -1,8 +1,5 @@
 """Coordinator startup of one operator-bound Integration session, without task work."""
 
-import fcntl
-import os
-from contextlib import contextmanager
 from datetime import datetime, timedelta
 from importlib.resources import files
 from pathlib import Path
@@ -19,6 +16,7 @@ from orchestrator.domain.models import EpicRun, Operation, utc_now
 from orchestrator.domain.policy import Role
 from orchestrator.domain.states import EpicState
 from orchestrator.domain.worker_contracts import ContractError, canonical_json, object_from_json
+from orchestrator.process_lock import Level, process_lock
 
 
 class EpicStartError(RuntimeError):
@@ -98,28 +96,13 @@ class EpicStartService:
         ):
             raise EpicStartError("EPIC_START_SCOPE_DENIED")
 
-    @contextmanager
     def _lock(self):
         key = digest(canonical_json([self.spec.project_id, slug(self.spec.epic_id)]))
-        try:
-            fd = os.open(
-                str(self.settings.sqlite_path) + ".epic-start-" + key + ".lock",
-                os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600,
-            )
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                os.close(fd)
-                raise EpicStartError("EPIC_START_BUSY") from None
-            except OSError:
-                os.close(fd)
-                raise
-        except OSError:
-            raise EpicStartError("EPIC_START_LOCK_UNAVAILABLE") from None
-        try:
-            yield
-        finally:
-            os.close(fd)
+        path = str(self.settings.sqlite_path) + ".epic-start-" + key + ".lock"
+        return process_lock(
+            path, Level.EPIC_REGISTRATION, busy=EpicStartError("EPIC_START_BUSY"),
+            unavailable=EpicStartError("EPIC_START_LOCK_UNAVAILABLE"),
+        )
 
     def _journal(self, actor):
         run_id = self.principal.epic_run_id

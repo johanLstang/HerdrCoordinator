@@ -1,12 +1,8 @@
 """Minimal guarded Git integration. This service does not set tasks or epics Done."""
 
-import fcntl
 import hashlib
 import json
-import os
 import subprocess
-import time
-from contextlib import contextmanager
 from pathlib import Path
 
 from orchestrator.adapters.git import GitError
@@ -18,6 +14,7 @@ from orchestrator.domain.models import Operation, Review, utc_now
 from orchestrator.domain.policy import Actor, Role, VerifiedFacts
 from orchestrator.domain.states import EpicState, TaskState
 from orchestrator.persistence.store import StateStore
+from orchestrator.process_lock import Level, process_lock
 
 
 class IntegrationError(RuntimeError):
@@ -50,29 +47,12 @@ class GitIntegrationService:
             json.dumps(test_context, sort_keys=True).encode()
         ).hexdigest()
 
-    @contextmanager
     def _lock(self):
-        try:
-            descriptor = os.open(
-                self.git.common_dir / "herdr-integration.lock",
-                os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW,
-                0o600,
-            )
-        except OSError:
-            raise IntegrationError("repository integration lock unavailable") from None
-        try:
-            deadline = time.monotonic() + 5
-            while True:
-                try:
-                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except BlockingIOError:
-                    if time.monotonic() >= deadline:
-                        raise IntegrationError("repository integration is busy") from None
-                    time.sleep(0.05)
-            yield
-        finally:
-            os.close(descriptor)
+        path = self.git.common_dir / "herdr-integration.lock"
+        return process_lock(
+            path, Level.REPOSITORY, busy=IntegrationError("repository integration is busy"),
+            unavailable=IntegrationError("repository integration lock unavailable"), wait=5,
+        )
 
     def _task(self, actor: Actor, task_run_id: str):
         task = self.store.get_task(task_run_id)

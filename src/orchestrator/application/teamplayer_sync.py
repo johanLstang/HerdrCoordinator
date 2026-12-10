@@ -1,8 +1,6 @@
 """Role-bound durable external sync. Runtime and Git success are never repeated here."""
 
-import fcntl
 import os
-from contextlib import contextmanager
 
 from orchestrator.adapters.teamplayer_mcp import TeamPlayerError
 from orchestrator.application.runtime_assignment_service import digest
@@ -13,6 +11,7 @@ from orchestrator.domain.models import ExternalReference, Operation, TaskRun, ut
 from orchestrator.domain.policy import Role
 from orchestrator.domain.teamplayer import BoardEpic, BoardTask, external_id
 from orchestrator.domain.worker_contracts import canonical_json
+from orchestrator.process_lock import Level, process_lock
 
 
 class TeamPlayerSyncService:
@@ -57,25 +56,12 @@ class TeamPlayerSyncService:
             raise TeamPlayerError("TEAMPLAYER_SYNC_SCOPE_DENIED") from None
         return run
 
-    @contextmanager
     def _lock(self):
         path = str(self.settings.sqlite_path) + ".teamplayer.lock"
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                os.close(fd)
-                raise TeamPlayerError("TEAMPLAYER_SYNC_BUSY") from None
-            except OSError:
-                os.close(fd)
-                raise
-        except OSError:
-            raise TeamPlayerError("TEAMPLAYER_SYNC_LOCK_UNAVAILABLE") from None
-        try:
-            yield
-        finally:
-            os.close(fd)
+        return process_lock(
+            path, Level.BOARD, busy=TeamPlayerError("TEAMPLAYER_SYNC_BUSY"),
+            unavailable=TeamPlayerError("TEAMPLAYER_SYNC_LOCK_UNAVAILABLE"),
+        )
 
     async def _identity(self):
         me = await self.adapter.read("get_me", {})

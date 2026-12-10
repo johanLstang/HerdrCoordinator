@@ -1,5 +1,6 @@
 """Explicit phase-4 task start: one durable owner and slot before external resources."""
 
+from contextlib import contextmanager
 from uuid import uuid4
 
 from pydantic import ValidationError
@@ -22,6 +23,7 @@ from orchestrator.domain.policy import Role, VerifiedFacts
 from orchestrator.domain.states import EpicState, TaskState
 from orchestrator.domain.worker_contracts import ContractError, LocalTaskSpec, canonical_json
 from orchestrator.persistence.store import StoreError
+from orchestrator.process_lock import task_lock
 
 
 class TaskStartError(RuntimeError):
@@ -195,15 +197,35 @@ class TaskStartService:
             )
             return task, op
 
-    def claim(self, actor, epic_run_id, spec, *, timeout_seconds=45):
-        """Internal durable claim only; no Git/workspace/runtime side effects."""
+    @contextmanager
+    def _claim_scope(self, actor, epic_run_id, spec, timeout_seconds):
         if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 45:
             raise TaskStartError("TASK_START_INVALID_TIMEOUT")
+        if actor is None or actor.role != Role.INTEGRATION or actor.epic_run_id != epic_run_id:
+            raise TaskStartError("TASK_START_SCOPE_DENIED")
         try:
             spec = LocalTaskSpec.model_validate(
                 spec.model_dump() if isinstance(spec, LocalTaskSpec) else spec
             )
-            with self.integration._lock():
+        except (ValidationError, ContractError):
+            raise TaskStartError("TASK_SPEC_INVALID") from None
+        epic = self.store.get_epic(epic_run_id)
+        if epic is None or actor.project_id != epic.project_id:
+            raise TaskStartError("TASK_START_SCOPE_DENIED")
+        with task_lock(
+            self.settings.sqlite_path, actor.project_id, spec.task_id,
+            busy=TaskStartError("TASK_START_BUSY"),
+            unavailable=TaskStartError("TASK_START_LOCK_UNAVAILABLE"),
+        ):
+            yield spec
+
+    def claim(self, actor, epic_run_id, spec, *, timeout_seconds=45):
+        """Internal durable claim only; no Git/workspace/runtime side effects."""
+        try:
+            with (
+                self._claim_scope(actor, epic_run_id, spec, timeout_seconds) as spec,
+                self.integration._lock(),
+            ):
                 return self._prepare(actor, epic_run_id, spec, timeout_seconds)
         except TaskStartError:
             raise
@@ -250,18 +272,14 @@ class TaskStartService:
 
     def prepare_git(self, actor, epic_run_id, spec, *, timeout_seconds=45):
         """Internal F29 stage: validated durable claim and Git, no native startup."""
-        task, op = self.claim(actor, epic_run_id, spec, timeout_seconds=timeout_seconds)
+        with self._claim_scope(actor, epic_run_id, spec, timeout_seconds) as spec:
+            return self._prepare_git(actor, epic_run_id, spec, timeout_seconds)
+
+    def _prepare_git(self, actor, epic_run_id, spec, timeout_seconds):
+        op = None
         try:
             with self.integration._lock():
-                # Revalidate under the same lock as the Git effect, not a prior boolean.
-                task, op = self._prepare(
-                    actor,
-                    epic_run_id,
-                    LocalTaskSpec.model_validate(
-                        spec.model_dump() if isinstance(spec, LocalTaskSpec) else spec
-                    ),
-                    timeout_seconds,
-                )
+                task, op = self._prepare(actor, epic_run_id, spec, timeout_seconds)
                 if task.internal_status != TaskState.CLAIMED:
                     raise TaskStartError("TASK_GIT_PREPARATION_PHASE_CHANGED")
                 self.slots.verify(task)
@@ -271,6 +289,8 @@ class TaskStartService:
                 self._checkpoint(op, "GIT_READY")
                 return self.store.get_task(task.id)
         except (
+            ContractError,
+            ValidationError,
             TaskStartError,
             WorktreeError,
             GitError,
@@ -278,19 +298,22 @@ class TaskStartService:
             StateError,
             IntegrationError,
             SlotError,
-        ):
+        ) as error:
+            if op is None:
+                if isinstance(error, (TaskStartError, SlotError)):
+                    raise TaskStartError(str(error)) from None
+                raise TaskStartError("TASK_CLAIM_UNVERIFIED") from None
             self._checkpoint(op, op.result["stage"], error="TASK_GIT_PREPARATION_UNVERIFIED")
             self.slots.release_unstarted(self.store.get_task(task.id), op.id)
             raise TaskStartError("TASK_GIT_PREPARATION_UNVERIFIED") from None
 
     def start(self, actor, epic_run_id, spec, *, timeout_seconds=45):
-        if type(timeout_seconds) is not int or not 1 <= timeout_seconds <= 45:
-            raise TaskStartError("TASK_START_INVALID_TIMEOUT")
+        with self._claim_scope(actor, epic_run_id, spec, timeout_seconds) as spec:
+            return self._start(actor, epic_run_id, spec, timeout_seconds)
+
+    def _start(self, actor, epic_run_id, spec, timeout_seconds):
         op = None
         try:
-            spec = LocalTaskSpec.model_validate(
-                spec.model_dump() if isinstance(spec, LocalTaskSpec) else spec
-            )
             # Share the integration lock while recording the base and creating Git resources.
             with self.integration._lock():
                 task, op = self._prepare(actor, epic_run_id, spec, timeout_seconds)
