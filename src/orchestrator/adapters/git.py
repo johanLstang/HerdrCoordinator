@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from orchestrator.domain.git_facts import ChangedFile, GitDiff, GitSnapshot, WorktreeChange
+from orchestrator.process_lock import check_ownership, git_lock_fds
 
 
 class GitError(RuntimeError):
@@ -38,11 +39,16 @@ class GitAdapter:
             "-c", "core.fsmonitor=false", *arguments,
         )
 
-    def run(self, *arguments: str, cwd: Path | None = None, missing: bool = False) -> str | None:
+    def run(
+        self, *arguments: str, cwd: Path | None = None, missing: bool = False,
+        writing: bool = False,
+    ) -> str | None:
+        check_ownership()
         try:
             result = subprocess.run(
                 self._command(*arguments),
                 cwd=cwd or self.repository,
+                pass_fds=git_lock_fds() if writing else (),
                 env=self._environment(),
                 capture_output=True,
                 encoding="utf-8",
@@ -70,7 +76,7 @@ class GitAdapter:
         return result.strip() if result is not None else None
 
     def set_owner(self, branch: str, owner: str) -> None:
-        self.run("config", "--local", f"branch.{branch}.herdrOwner", owner)
+        self.run("config", "--local", f"branch.{branch}.herdrOwner", owner, writing=True)
 
     def worktrees(self) -> dict[Path, dict[str, str]]:
         trees, entry = {}, {}
@@ -113,9 +119,9 @@ class GitAdapter:
 
     def add_worktree(self, path: Path, branch: str, base: str, *, branch_exists: bool) -> None:
         if branch_exists:
-            self.run("worktree", "add", str(path), branch)
+            self.run("worktree", "add", str(path), branch, writing=True)
         else:
-            self.run("worktree", "add", "-b", branch, str(path), base)
+            self.run("worktree", "add", "-b", branch, str(path), base, writing=True)
 
     def ignored_paths(self, path: Path) -> tuple[str, ...]:
         return tuple(p for p in self.run(
@@ -124,7 +130,7 @@ class GitAdapter:
 
     def remove_worktree(self, path: Path) -> None:
         # No force, recursive filesystem deletion, reset, or global prune.
-        self.run("worktree", "remove", str(path))
+        self.run("worktree", "remove", str(path), writing=True)
 
     def require_commit(self, commit: str) -> str:
         # Do not accept revision expressions, abbreviations or caller-controlled options.
@@ -285,14 +291,14 @@ class GitAdapter:
             "-c", "commit.gpgSign=false", "-c", "merge.autoStash=false",
             "-c", "merge.renormalize=false", "-c", "rerere.enabled=false",
             "merge", "--no-ff", "--no-edit", "-m", f"herdr-operation:{operation_id}",
-            source, cwd=path,
+            source, cwd=path, writing=True,
         )
 
     def _worker_git(self, path, arguments, *, data=None, environment=None):
         """Fixed broker operations, isolated from inherited Git environment/hooks."""
         try:
             result = subprocess.run(
-                self._command(*arguments), cwd=path,
+                self._command(*arguments), cwd=path, pass_fds=git_lock_fds(),
                 env=self._environment() | dict(environment or {}), input=data,
                 capture_output=True, timeout=30, check=False,
             )

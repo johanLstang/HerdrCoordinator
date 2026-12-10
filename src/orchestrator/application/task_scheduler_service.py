@@ -1,9 +1,6 @@
 """Bounded, durable scheduling for one operator-registered Integration/epic."""
 
-import fcntl
 import inspect
-import os
-from contextlib import contextmanager
 from copy import deepcopy
 
 from pydantic import ValidationError
@@ -34,6 +31,7 @@ from orchestrator.domain.models import Operation, utc_now
 from orchestrator.domain.review_contracts import ApprovalDecision, ChangesDecision
 from orchestrator.domain.states import EpicState, TaskState
 from orchestrator.domain.worker_contracts import LocalTaskSpec, canonical_json
+from orchestrator.process_lock import Level, process_lock
 
 
 class SchedulerError(RuntimeError):
@@ -191,25 +189,12 @@ class TaskSchedulerService:
             raise SchedulerError("SCHEDULER_MULTIPLE_ACTIVE_EPICS")
         return epic
 
-    @contextmanager
     def _lock(self, project_id):
         path = self.selection.git.common_dir / ("herdr-scheduler-" + digest(project_id) + ".lock")
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                os.close(fd)
-                raise SchedulerError("SCHEDULER_BUSY") from None
-            except OSError:
-                os.close(fd)
-                raise
-        except OSError:
-            raise SchedulerError("SCHEDULER_LOCK_UNAVAILABLE") from None
-        try:
-            yield
-        finally:
-            os.close(fd)
+        return process_lock(
+            path, Level.SCHEDULER, busy=SchedulerError("SCHEDULER_BUSY"),
+            unavailable=SchedulerError("SCHEDULER_LOCK_UNAVAILABLE"),
+        )
 
     def _identity(self, task):
         if self.registration is not None:

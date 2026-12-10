@@ -1,7 +1,5 @@
 """Persist verified blockers, mirror Attention, and park through actual F13 evidence."""
 
-import fcntl
-import os
 from contextlib import contextmanager
 
 from pydantic import ValidationError
@@ -20,6 +18,7 @@ from orchestrator.domain.models import Operation, utc_now
 from orchestrator.domain.policy import Role, VerifiedFacts
 from orchestrator.domain.states import EpicState, TaskState
 from orchestrator.domain.worker_contracts import canonical_json
+from orchestrator.process_lock import Level, process_lock, task_lock
 
 
 class AttentionError(RuntimeError):
@@ -94,23 +93,19 @@ class TaskAttentionService:
 
     @contextmanager
     def _lock(self, run_id):
+        task = self.store.get_task(run_id)
+        if task is None:
+            raise AttentionError("ATTENTION_SCOPE_DENIED")
         path = str(self.settings.sqlite_path) + ".attention-" + digest(run_id) + ".lock"
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-            try:
-                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                os.close(fd)
-                raise AttentionError("ATTENTION_BUSY") from None
-            except OSError:
-                os.close(fd)
-                raise
-        except OSError:
-            raise AttentionError("ATTENTION_LOCK_UNAVAILABLE") from None
-        try:
+        with task_lock(
+            self.settings.sqlite_path, task.project_id, task.task_id,
+            busy=AttentionError("ATTENTION_BUSY"),
+            unavailable=AttentionError("ATTENTION_LOCK_UNAVAILABLE"),
+        ), process_lock(
+            path, Level.ATTENTION, busy=AttentionError("ATTENTION_BUSY"),
+            unavailable=AttentionError("ATTENTION_LOCK_UNAVAILABLE"),
+        ):
             yield
-        finally:
-            os.close(fd)
 
     def _scope(self, actor, run_id):
         task = self.store.get_task(run_id)

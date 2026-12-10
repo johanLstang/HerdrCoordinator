@@ -1053,7 +1053,7 @@ Den betrodda operatörskompositionen återkopplar originalregistreringarna och �
 
 # 29. Locks
 
-Systemet bör ha logiska locks.
+Orchestratorn skyddar projekt, epic och task med beständiga körningsidentiteter och ordnade processlås. [Processlås och återtagning på samma värd](docs/scheduling/F-46-processlas.md) anger låsordning, ägartoken och hur en annan controller återupptar en avbruten operation.
 
 Exempel:
 

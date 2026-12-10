@@ -12,6 +12,8 @@ import httpx2
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
+from orchestrator.process_lock import check_ownership
+
 
 class TeamPlayerError(RuntimeError):
     """Fixed safe code only: no upstream messages, response bodies, URLs or headers."""
@@ -190,6 +192,8 @@ class TeamPlayerMCPAdapter:
         return await self._invoke(name, arguments)
 
     async def _invoke(self, name, arguments, *, writing=False):
+        if writing:
+            check_ownership()
         try:
             result = await self._client.call_tool(name, arguments)
             texts = [block.text for block in result.content if block.type == "text"]

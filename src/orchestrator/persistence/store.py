@@ -13,6 +13,7 @@ from orchestrator.domain.models import (
     TaskRun,
     TransitionEvent,
 )
+from orchestrator.process_lock import check_ownership
 
 SCHEMA_VERSION = 3
 _PROJECT_SCHEMA = (
@@ -111,6 +112,7 @@ class StateStore:
 
     @property
     def db(self) -> sqlite3.Connection:
+        check_ownership()
         if self.connection is None:
             raise StoreError("state database is closed")
         return self.connection
@@ -124,6 +126,7 @@ class StateStore:
             db.execute(f"SAVEPOINT {savepoint}" if nested else
                        "BEGIN" if read_only else "BEGIN IMMEDIATE")
             yield db
+            check_ownership()
             db.execute(f"RELEASE {savepoint}" if nested else "COMMIT")
         except BaseException as exc:
             if db.in_transaction:
