@@ -60,6 +60,8 @@ def test_unfinished_verification_is_not_relabelled_as_failed_criterion(setup):
     service.test_timeout = 0.01
     check = service.verify_epic(actor, epic.id, key="timeout")
     assert check.status == "FAILED" and check.error_code == "TEST_PROCESS_FAILED"
+    assert check.result["failure"]["code"] == "TEST_DEADLINE_EXCEEDED"
+    assert check.result["failure"]["run_id"] == epic.id
     with pytest.raises(IntegrationError):
         service.register_epic_review(
             actor, epic.id, verification_key=check.idempotency_key, key="unknown-reject",

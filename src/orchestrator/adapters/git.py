@@ -5,12 +5,17 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from orchestrator.adapters.bounded_process import run_command
 from orchestrator.domain.git_facts import ChangedFile, GitDiff, GitSnapshot, WorktreeChange
 from orchestrator.process_lock import check_ownership, git_lock_fds
 
 
 class GitError(RuntimeError):
     """Safe Git error: no command output, paths or credentials."""
+
+
+class GitWriteTimeout(GitError):
+    """The protected write may already have changed refs or the worktree."""
 
 
 class GitAdapter:
@@ -45,7 +50,7 @@ class GitAdapter:
     ) -> str | None:
         check_ownership()
         try:
-            result = subprocess.run(
+            result = run_command(
                 self._command(*arguments),
                 cwd=cwd or self.repository,
                 pass_fds=git_lock_fds() if writing else (),
@@ -56,7 +61,11 @@ class GitAdapter:
                 timeout=30,
                 check=False,
             )
-        except (OSError, subprocess.TimeoutExpired):
+        except subprocess.TimeoutExpired:
+            if writing:
+                raise GitWriteTimeout("GIT_WRITE_OUTCOME_UNKNOWN") from None
+            raise GitError("GIT_READ_TIMEOUT") from None
+        except OSError:
             raise GitError("Git operation failed; reconcile resources before retry") from None
         if result.returncode:
             if missing and result.returncode == 1:
@@ -202,7 +211,7 @@ class GitAdapter:
         # Hash/count the whole output, then return an explicitly bounded preview.
         with tempfile.TemporaryFile() as output:
             try:
-                result = subprocess.run(
+                result = run_command(
                     command, cwd=path, env=self._environment(), stdout=output,
                     stderr=subprocess.DEVNULL, timeout=30, check=False,
                 )
@@ -297,7 +306,7 @@ class GitAdapter:
     def _worker_git(self, path, arguments, *, data=None, environment=None):
         """Fixed broker operations, isolated from inherited Git environment/hooks."""
         try:
-            result = subprocess.run(
+            result = run_command(
                 self._command(*arguments), cwd=path, pass_fds=git_lock_fds(),
                 env=self._environment() | dict(environment or {}), input=data,
                 capture_output=True, timeout=30, check=False,

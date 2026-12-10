@@ -508,6 +508,9 @@ class RuntimeService:
             return ToolResponse(
                 ok=True, code="OK", message="bounded scheduling observed", data=result
             )
+        except TeamPlayerError as error:
+            return ToolResponse(ok=False, code=str(error), message="fresh board unavailable",
+                                data=error.diagnostic("task_schedule", request.epic_run_id))
         except SchedulerError as error:
             return ToolResponse(
                 ok=False, code=str(error), message="reconcile scheduling and recorded steps"
@@ -541,6 +544,12 @@ class RuntimeService:
                 if op and op.epic_run_id == request.epic_run_id
                 else {}
             )
+            if data:
+                native = self.store.get_operation(
+                    request.project_id, "start_runtime", op.task_run_id
+                )
+                if native and native.result.get("failure"):
+                    data["failure"] = native.result["failure"]
             return ToolResponse(
                 ok=False,
                 code="TASK_START_UNVERIFIED",
@@ -731,7 +740,8 @@ class RuntimeService:
         except TaskSelectionError as error:
             return ToolResponse(ok=False, code=str(error), message="selection evidence unavailable")
         except TeamPlayerError as error:
-            return ToolResponse(ok=False, code=str(error), message="fresh board unavailable")
+            return ToolResponse(ok=False, code=str(error), message="fresh board unavailable",
+                data=error.diagnostic("task_get_next", request.epic_run_id))
         except Exception:
             return ToolResponse(
                 ok=False, code="TASK_SELECTION_UNAVAILABLE", message="selection unavailable"

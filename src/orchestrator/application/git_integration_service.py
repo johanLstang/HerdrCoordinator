@@ -2,10 +2,12 @@
 
 import hashlib
 import json
+import math
 import subprocess
 from pathlib import Path
 
-from orchestrator.adapters.git import GitError
+from orchestrator.adapters.bounded_process import run_command, test_deadline_failure
+from orchestrator.adapters.git import GitError, GitWriteTimeout
 from orchestrator.application.git_review_service import GitReviewService
 from orchestrator.application.state_service import StateService
 from orchestrator.application.worktree_service import WorktreeService
@@ -31,6 +33,8 @@ class GitIntegrationService:
         test_timeout: float = 300,
         test_environment: dict[str, str] | None = None,
     ):
+        if not math.isfinite(test_timeout) or not 0 < test_timeout <= 3600:
+            raise IntegrationError("test timeout must be within (0, 3600] seconds")
         self.store = store
         self.worktrees = WorktreeService(settings, store)
         self.reviews = GitReviewService(settings, store)
@@ -96,6 +100,8 @@ class GitIntegrationService:
         return updated
 
     def _finish(self, operation, status, *, error=None, **result):
+        if status == "SUCCEEDED" and operation.result.get("failure"):
+            result["failure"] = None
         updated = Operation.model_validate(
             operation.model_dump()
             | {
@@ -267,8 +273,9 @@ class GitIntegrationService:
                 )
                 self.store.add_operation(op)
             error, exit_code = None, None
+            details = {}
             try:
-                exit_code = subprocess.run(
+                exit_code = run_command(
                     self.test_command,
                     cwd=task.worktree_path,
                     env=(
@@ -279,7 +286,7 @@ class GitIntegrationService:
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
                     timeout=self.test_timeout,
-                    check=False,
+                    finish_group=True,
                 ).returncode
                 if exit_code != 0:
                     error = "TEST_FAILED"
@@ -293,7 +300,10 @@ class GitIntegrationService:
                     or (fresh.base_commit if worker_source_only else fresh.target_commit) != target
                 ):
                     error = "STALE_TEST_EVIDENCE"
-            except (OSError, subprocess.TimeoutExpired):
+            except subprocess.TimeoutExpired:
+                error = "TEST_PROCESS_FAILED"
+                details = test_deadline_failure(op, self.test_timeout)
+            except OSError:
                 error = "TEST_PROCESS_FAILED"
             except (GitError, RuntimeError):
                 error = "STALE_TEST_EVIDENCE"
@@ -301,7 +311,7 @@ class GitIntegrationService:
                 op,
                 "FAILED" if error else "SUCCEEDED",
                 error=error,
-                exit_code=exit_code,
+                exit_code=exit_code, **details,
             )
 
     def register_task_review(
@@ -560,6 +570,12 @@ class GitIntegrationService:
                     return self._complete_merge(task, epic, op, target, sync=True)
                 try:
                     self.git.merge_commit(path, source, op.id)
+                except GitWriteTimeout:
+                    self._finish(op, "PENDING", error="GIT_WRITE_OUTCOME_UNKNOWN", failure=dict(
+                        category="unknown_outcome", operation=op.kind,
+                        run_id=op.task_run_id or op.epic_run_id, attempts=1,
+                        next_action="Reconcile the operation marker, parents and worktree.",
+                    ))
                 except GitError:
                     if self.git.in_progress(path):
                         blocked = self.store.get_task(task.id)
@@ -575,9 +591,13 @@ class GitIntegrationService:
                         )
                         return self._finish(op, "CONFLICT", error="MERGE_CONFLICT")
                     raise
-                merged = self.git.find_operation_merge(destination.branch, op.id, target, source)
-                if merged is None:
-                    raise IntegrationError(
-                        "Git result requires reconciliation; do not repeat merge"
+                else:
+                    merged = self.git.find_operation_merge(
+                        destination.branch, op.id, target, source
                     )
-                return self._complete_merge(task, epic, op, merged, sync=sync)
+                    if merged is None:
+                        raise IntegrationError(
+                            "Git result requires reconciliation; do not repeat merge"
+                        )
+                    return self._complete_merge(task, epic, op, merged, sync=sync)
+            raise IntegrationError("GIT_WRITE_OUTCOME_UNKNOWN")

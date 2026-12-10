@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 from uuid import UUID
 
+from orchestrator.adapters.bounded_process import run_command
 from orchestrator.adapters.codex import CodexAdapter, CodexError
 from orchestrator.domain.codex_execution import CodexExecutionPolicy, ExecutionPolicyError
 from orchestrator.domain.codex_mcp_launch import CodexMCPLaunch
@@ -91,7 +92,7 @@ class HerdrAdapter:
     def call(self, *args: str, timeout: int = 15) -> dict:
         check_ownership()
         try:
-            p = subprocess.run(
+            p = run_command(
                 ["herdr", "--session", self.server_session, *args],
                 capture_output=True,
                 text=True,

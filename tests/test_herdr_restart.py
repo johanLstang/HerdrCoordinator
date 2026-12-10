@@ -37,7 +37,8 @@ def test_restart_requires_positive_session_identity_on_other_live_server(monkeyp
         return json.dumps({"result": {"agents": agents}})
 
     monkeypatch.setattr(herdr_restart, "_check_local_codex", lambda _: None)
-    monkeypatch.setattr(herdr_restart.subprocess, "check_output", observe)
+    monkeypatch.setattr(herdr_restart, "run_command",
+                        lambda *a, **k: SimpleNamespace(stdout=observe(*a, **k)))
     server = SimpleNamespace(server_session="probe")
     if other == "independent":
         herdr_restart._check_sessions(server, sid)

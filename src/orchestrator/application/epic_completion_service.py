@@ -4,6 +4,7 @@ import base64
 import subprocess
 from pathlib import Path
 
+from orchestrator.adapters.bounded_process import run_command, test_deadline_failure
 from orchestrator.application.git_integration_service import GitIntegrationService
 from orchestrator.application.runtime_assignment_service import digest
 from orchestrator.application.runtime_lifecycle_service import LifecycleError
@@ -377,26 +378,30 @@ class EpicCompletionService:
                     with self.store.transaction():
                         self.store.add_operation(step)  # Durable intent BEFORE the process.
                     error, code = None, None
+                    details = {}
                     try:
-                        code = subprocess.run(
+                        code = run_command(
                             command.argv,
                             cwd=epic.worktree_path,
                             env=self.git._environment(),
                             stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL,
                             timeout=command.timeout,
-                            check=False,
+                            finish_group=True,
                         ).returncode
                         if code != 0:
                             error = "EPIC_COMPLETION_" + name.upper() + "_FAILED"
-                    except (OSError, subprocess.TimeoutExpired):
+                    except subprocess.TimeoutExpired:
+                        details = test_deadline_failure(step, command.timeout)
+                        error = "EPIC_COMPLETION_" + name.upper() + "_PROCESS_FAILED"
+                    except OSError:
                         error = "EPIC_COMPLETION_" + name.upper() + "_PROCESS_FAILED"
                     # Checkpoint actual process result even if subsequent observation fails.
                     step = self._save(
                         step,
                         status="FAILED" if error else "SUCCEEDED",
                         error_code=error,
-                        result=step.result | {"exit_code": code},
+                        result=step.result | {"exit_code": code} | details,
                     )
                 steps.append(step.model_dump(mode="json"))
                 if step.status != "SUCCEEDED" or step.result.get("exit_code") != 0:

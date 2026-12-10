@@ -1563,6 +1563,8 @@ Systemet ska kunna identifiera tidigare state och återuppta arbetet.
 
 # 46. Phase 12 – Hardening
 
+[Tidsgränser och återförsök](docs/recovery/F-47-tidsgranser.md) anger budgetarna för F-47, hur okända skrivresultat avstäms och hur operatören återupptar arbetet.
+
 Lägg till:
 
 ```text

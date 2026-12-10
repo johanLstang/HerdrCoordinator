@@ -169,6 +169,8 @@ class RuntimeStartService:
                 raise RuntimeStartError("START_STATE_CHANGED")
             result = current.result | changes
             final = result["stage"] == "READY"
+            if final:
+                result.pop("failure", None)
             current = current.model_copy(
                 update={
                     "result": result,
@@ -372,10 +374,20 @@ class RuntimeStartService:
             with self.store.transaction():
                 current = self.store.get_operation(run.project_id, self.KIND, run.id)
                 if current is not None and current.id == op.id and current.status == "PENDING":
+                    details = dict(current.result)
+                    details.pop("failure", None)
+                    if code in {"WORKSPACE_OUTCOME_UNKNOWN", "START_OUTCOME_UNKNOWN",
+                                "UNKNOWN_RUNTIME_OUTCOME", "TIMEOUT"}:
+                        details["failure"] = dict(
+                            category="unknown_outcome", operation=current.kind, run_id=run.id,
+                            stage=details["stage"],
+                            next_action="Check the original workspace and named agent in Herdr.",
+                        )
                     self.store.update_operation(
                         current.model_copy(
                             update={
                                 "error_code": code,
+                                "result": details,
                                 "updated_at": utc_now(),
                             }
                         )

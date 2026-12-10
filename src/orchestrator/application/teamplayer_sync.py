@@ -1,5 +1,6 @@
 """Role-bound durable external sync. Runtime and Git success are never repeated here."""
 
+import asyncio
 import os
 
 from orchestrator.adapters.teamplayer_mcp import TeamPlayerError
@@ -15,6 +16,7 @@ from orchestrator.process_lock import Level, process_lock
 
 
 class TeamPlayerSyncService:
+    SYNC_TIMEOUT = 120
     KIND = "teamplayer_sync"
 
     def __init__(
@@ -304,148 +306,157 @@ class TeamPlayerSyncService:
             source = self._source(actor, run, task)
             op = self._intent(actor, run, task, identity, source)  # Durable before external I/O.
             try:
-                await self._identity()
-                current = await self._external(run, task, identity)
-                if not task and source[0] == "Done":
-                    snapshot = await TeamPlayerReader(
-                        self.adapter, project_id=self.external_project_id, user_id=self.user_id
-                    ).read_project()
-                    targets = {self._reference(t, True) for t in self.store.get_tasks(run.id)}
-                    tasks = snapshot.epic_tasks(identity)
-                    actual = {t.id for t in tasks}
-                    if targets != actual or any(
-                        t.status != "Done"
-                        or t.execution_owner_kind != "User"
-                        or t.responsible_user_id != self.user_id
-                        for t in tasks
-                    ):
-                        raise TeamPlayerError("TEAMPLAYER_EPIC_TASK_SCOPE_UNVERIFIED")
-                desired = source[0]
-                if current["status"] in {"Done", "Cancelled"} and current["status"] != desired:
-                    raise TeamPlayerError("TEAMPLAYER_EXTERNAL_REOPEN_UNVERIFIED")
-                if not task and desired == "Pending" and current["status"] != "Pending":
+                async with asyncio.timeout(self.SYNC_TIMEOUT):
+                    return await self._mirror(actor, run_id, task, run, identity, source, op)
+            except TimeoutError:
+                error = TeamPlayerError("TEAMPLAYER_SYNC_DEADLINE", operation=self.KIND)
+            except TeamPlayerError as caught:
+                error = caught
+            except Exception:
+                error = TeamPlayerError("TEAMPLAYER_SYNC_OUTCOME_UNKNOWN", operation=self.KIND)
+            failure = error.diagnostic(self.KIND, run.id)
+            op = self._save(op, error=str(error), failure=failure)
+            return {"status": "PENDING", "operation_id": op.id, "reason": op.error_code,
+                    "failure": failure}
+
+    async def _mirror(self, actor, run_id, task, run, identity, source, op):
+        await self._identity()
+        current = await self._external(run, task, identity)
+        if not task and source[0] == "Done":
+            snapshot = await TeamPlayerReader(
+                self.adapter, project_id=self.external_project_id, user_id=self.user_id
+            ).read_project()
+            targets = {self._reference(t, True) for t in self.store.get_tasks(run.id)}
+            tasks = snapshot.epic_tasks(identity)
+            actual = {t.id for t in tasks}
+            if targets != actual or any(
+                t.status != "Done"
+                or t.execution_owner_kind != "User"
+                or t.responsible_user_id != self.user_id
+                for t in tasks
+            ):
+                raise TeamPlayerError("TEAMPLAYER_EPIC_TASK_SCOPE_UNVERIFIED")
+        desired = source[0]
+        if current["status"] in {"Done", "Cancelled"} and current["status"] != desired:
+            raise TeamPlayerError("TEAMPLAYER_EXTERNAL_REOPEN_UNVERIFIED")
+        if not task and desired == "Pending" and current["status"] != "Pending":
+            raise TeamPlayerError("TEAMPLAYER_MANUAL_STATUS_DIVERGED")
+        if op.status == "SUCCEEDED":
+            if current["status"] != desired or (
+                task and not self._has_block(current["description"], op)
+            ):
+                raise TeamPlayerError("TEAMPLAYER_COMPLETED_SYNC_DIVERGED")
+            return {"status": "EXISTING", "operation_id": op.id}
+        if current["status"] != desired:
+            if task:
+                allowed = {
+                    "Pending": {"Pending"},
+                    "InProgress": {"Pending", "InProgress"},
+                    "NeedsInput": {"Pending", "InProgress", "Testing", "NeedsInput"},
+                    "Done": {
+                        "Pending",
+                        "InProgress",
+                        "Testing",
+                        "NeedsInput",
+                        "Blocked",
+                        "Done",
+                    },
+                }[desired]
+                if "resume_id" in source[1] and desired == "InProgress":
+                    allowed |= {"NeedsInput", "Blocked"}
+                if "recovery_revision" in source[1] and desired == "InProgress":
+                    # Clear only our own last confirmed Attention overlay.
+                    # A later manual version is a new decision, not recovery authority.
+                    mirrored = [o for o in self.store.get_operations(
+                        run.epic_run_id, kind=self.KIND
+                    ) if o.task_run_id == run.id and o.status == "SUCCEEDED"
+                        and o.result["intent"]["proof"].get("recovery_id")
+                        and o.result.get("external_version") == current["version"]
+                        and self._has_block(current["description"], o)]
+                    if len(mirrored) == 1:
+                        allowed |= {"NeedsInput", "Blocked"}
+                if current["status"] not in allowed:
                     raise TeamPlayerError("TEAMPLAYER_MANUAL_STATUS_DIVERGED")
-                if op.status == "SUCCEEDED":
-                    if current["status"] != desired or (
-                        task and not self._has_block(current["description"], op)
-                    ):
-                        raise TeamPlayerError("TEAMPLAYER_COMPLETED_SYNC_DIVERGED")
-                    return {"status": "EXISTING", "operation_id": op.id}
-                if current["status"] != desired:
-                    if task:
-                        allowed = {
-                            "Pending": {"Pending"},
-                            "InProgress": {"Pending", "InProgress"},
-                            "NeedsInput": {"Pending", "InProgress", "Testing", "NeedsInput"},
-                            "Done": {
-                                "Pending",
-                                "InProgress",
-                                "Testing",
-                                "NeedsInput",
-                                "Blocked",
-                                "Done",
-                            },
-                        }[desired]
-                        if "resume_id" in source[1] and desired == "InProgress":
-                            allowed |= {"NeedsInput", "Blocked"}
-                        if "recovery_revision" in source[1] and desired == "InProgress":
-                            # Clear only our own last confirmed Attention overlay.
-                            # A later manual version is a new decision, not recovery authority.
-                            mirrored = [o for o in self.store.get_operations(
-                                run.epic_run_id, kind=self.KIND
-                            ) if o.task_run_id == run.id and o.status == "SUCCEEDED"
-                                and o.result["intent"]["proof"].get("recovery_id")
-                                and o.result.get("external_version") == current["version"]
-                                and self._has_block(current["description"], o)]
-                            if len(mirrored) == 1:
-                                allowed |= {"NeedsInput", "Blocked"}
-                        if current["status"] not in allowed:
-                            raise TeamPlayerError("TEAMPLAYER_MANUAL_STATUS_DIVERGED")
-                    if "status_attempt" not in op.result or op.result["status_attempt"].get(
-                        "rejected"
-                    ):
-                        attempt = {
-                            "version": current["version"],
-                            "before": current["status"],
-                            "desired": desired,
-                        }
-                        op = self._save(op, stage="STATUS_INTENT", status_attempt=attempt)
-                    attempt = op.result["status_attempt"]
+            if "status_attempt" not in op.result or op.result["status_attempt"].get(
+                "rejected"
+            ):
+                attempt = {
+                    "version": current["version"],
+                    "before": current["status"],
+                    "desired": desired,
+                }
+                op = self._save(op, stage="STATUS_INTENT", status_attempt=attempt)
+            attempt = op.result["status_attempt"]
+            if (
+                current["version"] != attempt["version"]
+                or current["status"] != attempt["before"]
+            ):
+                raise TeamPlayerError("TEAMPLAYER_STATUS_OUTCOME_DIVERGED")
+            if self._source(actor, self._run(actor, run_id, task), task) != source:
+                raise TeamPlayerError("TEAMPLAYER_LOCAL_STATE_CHANGED")
+            base = {
+                "projectId": self.external_project_id,
+                "version": attempt["version"],
+                "status": desired,
+            }
+            if task:
+                args = {
+                    "request": base
+                    | {"taskId": identity, "statusReason": op.result["intent"]["text"]}
+                }
+                tool = "update_task_status"
+            else:
+                args = base | {"epicId": identity}
+                tool = "update_epic_status"
+            op = await self._write_attempt(op, "status_attempt", tool, args)
+            current = await self._external(run, task, identity)
+        if current["status"] != desired:
+            raise TeamPlayerError("TEAMPLAYER_STATUS_READBACK_MISMATCH")
+        op = self._save(op, stage="STATUS_CONFIRMED", status_version=current["version"])
+        if task:
+            if not self._has_block(current["description"], op):
+                if "history_attempt" in op.result and not op.result["history_attempt"].get(
+                    "rejected"
+                ):
+                    attempt = op.result["history_attempt"]
                     if (
                         current["version"] != attempt["version"]
-                        or current["status"] != attempt["before"]
+                        or current["description"] != attempt["before"]
                     ):
-                        raise TeamPlayerError("TEAMPLAYER_STATUS_OUTCOME_DIVERGED")
-                    if self._source(actor, self._run(actor, run_id, task), task) != source:
-                        raise TeamPlayerError("TEAMPLAYER_LOCAL_STATE_CHANGED")
-                    base = {
-                        "projectId": self.external_project_id,
-                        "version": attempt["version"],
-                        "status": desired,
+                        raise TeamPlayerError("TEAMPLAYER_HISTORY_OUTCOME_DIVERGED")
+                else:
+                    attempt = {
+                        "version": current["version"],
+                        "before": current["description"],
+                        "desired": current["description"] + "\n\n" + self._block(op),
                     }
-                    if task:
-                        args = {
-                            "request": base
-                            | {"taskId": identity, "statusReason": op.result["intent"]["text"]}
-                        }
-                        tool = "update_task_status"
-                    else:
-                        args = base | {"epicId": identity}
-                        tool = "update_epic_status"
-                    op = await self._write_attempt(op, "status_attempt", tool, args)
-                    current = await self._external(run, task, identity)
-                if current["status"] != desired:
-                    raise TeamPlayerError("TEAMPLAYER_STATUS_READBACK_MISMATCH")
-                op = self._save(op, stage="STATUS_CONFIRMED", status_version=current["version"])
-                if task:
-                    if not self._has_block(current["description"], op):
-                        if "history_attempt" in op.result and not op.result["history_attempt"].get(
-                            "rejected"
-                        ):
-                            attempt = op.result["history_attempt"]
-                            if (
-                                current["version"] != attempt["version"]
-                                or current["description"] != attempt["before"]
-                            ):
-                                raise TeamPlayerError("TEAMPLAYER_HISTORY_OUTCOME_DIVERGED")
-                        else:
-                            attempt = {
-                                "version": current["version"],
-                                "before": current["description"],
-                                "desired": current["description"] + "\n\n" + self._block(op),
-                            }
-                            op = self._save(op, stage="HISTORY_INTENT", history_attempt=attempt)
-                        if self._source(actor, self._run(actor, run_id, task), task) != source:
-                            raise TeamPlayerError("TEAMPLAYER_LOCAL_STATE_CHANGED")
-                        op = await self._write_attempt(
-                            op,
-                            "history_attempt",
-                            "update_task_details",
-                            {
-                                "request": {
-                                    "projectId": self.external_project_id,
-                                    "taskId": identity,
-                                    "version": attempt["version"],
-                                    "description": attempt["desired"],
-                                    "changeReason": "Herdr event " + op.id,
-                                }
-                            },
-                        )
-                        current = await self._external(run, task, identity)
-                    if (
-                        not self._has_block(current["description"], op)
-                        or current["status"] != desired
-                    ):
-                        raise TeamPlayerError("TEAMPLAYER_HISTORY_READBACK_MISMATCH")
+                    op = self._save(op, stage="HISTORY_INTENT", history_attempt=attempt)
                 if self._source(actor, self._run(actor, run_id, task), task) != source:
                     raise TeamPlayerError("TEAMPLAYER_LOCAL_STATE_CHANGED")
-                op = self._save(
-                    op, status="SUCCEEDED", stage="SYNCED", external_version=current["version"]
+                op = await self._write_attempt(
+                    op,
+                    "history_attempt",
+                    "update_task_details",
+                    {
+                        "request": {
+                            "projectId": self.external_project_id,
+                            "taskId": identity,
+                            "version": attempt["version"],
+                            "description": attempt["desired"],
+                            "changeReason": "Herdr event " + op.id,
+                        }
+                    },
                 )
-                return {"status": "SYNCED", "operation_id": op.id}
-            except TeamPlayerError as error:
-                op = self._save(op, error=str(error))
-                return {"status": "PENDING", "operation_id": op.id, "reason": op.error_code}
-            except Exception:
-                op = self._save(op, error="TEAMPLAYER_SYNC_OUTCOME_UNKNOWN")
-                return {"status": "PENDING", "operation_id": op.id, "reason": op.error_code}
+                current = await self._external(run, task, identity)
+            if (
+                not self._has_block(current["description"], op)
+                or current["status"] != desired
+            ):
+                raise TeamPlayerError("TEAMPLAYER_HISTORY_READBACK_MISMATCH")
+        if self._source(actor, self._run(actor, run_id, task), task) != source:
+            raise TeamPlayerError("TEAMPLAYER_LOCAL_STATE_CHANGED")
+        op = self._save(
+            op, status="SUCCEEDED", stage="SYNCED", external_version=current["version"],
+            **({"failure": None} if op.result.get("failure") else {}),
+        )
+        return {"status": "SYNCED", "operation_id": op.id}

@@ -1,10 +1,10 @@
 """Bounded, durable scheduling for one operator-registered Integration/epic."""
 
-import inspect
 from copy import deepcopy
 
 from pydantic import ValidationError
 
+from orchestrator.adapters.review_transport import ReviewBusy, ReviewTransport
 from orchestrator.adapters.teamplayer_mcp import TeamPlayerError
 from orchestrator.application.ack_observation import validate_wait
 from orchestrator.application.reconciliation_service import (
@@ -73,6 +73,7 @@ class TaskSchedulerService:
         ):
             raise SchedulerError("SCHEDULER_CONFIGURATION_INVALID")
         self.review_provider, self.timeout_seconds = review_provider, timeout_seconds
+        self.review_transport = ReviewTransport()
         self.registration = registration
         self.recovery_registration = registration
         configuration = {
@@ -314,14 +315,22 @@ class TaskSchedulerService:
             result = await self.sync.sync_task(actor, task.id)
         except TeamPlayerError as error:
             # Retry only the protected mirror operation; never repeat Git/runtime success.
+            if str(error) == "TEAMPLAYER_READ_BUDGET_EXHAUSTED":
+                self._record(actor, task, failure=error.diagnostic("teamplayer_bind", task.id))
             self._record(actor, task, reason=str(error))
             return False
         if result["status"] not in {"SYNCED", "EXISTING"}:
+            if result.get("reason") == "TEAMPLAYER_READ_BUDGET_EXHAUSTED":
+                self._record(actor, task, failure=result["failure"])
             self._record(actor, task, reason=result.get("reason") or "TEAMPLAYER_SYNC_PENDING")
             return False
         current = self.store.get_operation(task.project_id, self.KIND, task.id)
         if current is not None and current.result.get("reason") is not None:
-            self._record(actor, task, reason=None)
+            failure = current.result.get("failure") or {}
+            if failure.get("operation") in {"teamplayer_bind", self.sync.KIND}:
+                self._record(actor, task, failure=None, reason=None)
+            elif not failure:
+                self._record(actor, task, reason=None)
         return True
 
     async def _fresh_owned(self, actor, task):
@@ -500,10 +509,27 @@ class TaskSchedulerService:
         if saved is not None and saved["context_id"] != context["context_id"]:
             saved = None
         if saved is None and self.review_provider is not None:
+            if op.result.get("provider_pending") == context["context_id"]:
+                # An earlier request may still complete. Accept an external decision
+                # through the ordinary commit-bound tools; do not contact it twice.
+                return False
+            failure = dict(
+                category="unknown_outcome", operation="review_provider", run_id=task.id,
+                context_id=context["context_id"], attempts=1,
+                next_action="Reconcile this review context before submitting a decision.",
+            )
+            self._record(actor, task, provider_pending=context["context_id"], failure=failure,
+                         reason="REVIEW_OUTCOME_UNKNOWN")
             try:
-                saved = self.review_provider(deepcopy(context))
-                if inspect.isawaitable(saved):
-                    saved = await saved
+                saved = await self.review_transport.request(
+                    self.review_provider, deepcopy(context), timeout=self.timeout_seconds,
+                )
+            except ReviewBusy:
+                self._record(actor, task, provider_pending=None, reason="REVIEW_PROVIDER_BUSY",
+                             failure=None)
+                return False
+            except TimeoutError:
+                return False
             except Exception:
                 raise SchedulerError("REVIEW_DECISION_UNAVAILABLE") from None
             if saved is not None:
@@ -519,7 +545,8 @@ class TaskSchedulerService:
                 saved = model.model_validate(saved).model_dump(mode="json")
                 if saved["context_id"] != context["context_id"]:
                     raise SchedulerError("REVIEW_DECISION_STALE")
-                self._record(actor, task, decision=saved)
+            self._record(actor, task, decision=saved, provider_pending=None, reason=None,
+                         failure=None)
         if saved is None:
             return False
         if saved["result"] == "NEEDS_INPUT":
@@ -552,6 +579,10 @@ class TaskSchedulerService:
         except Exception:
             return False  # A corrupt/stale hold requires operator recovery first.
         op = self._record(actor, task)
+        if op.result.get("provider_pending") and task.internal_status not in {
+            TaskState.READY_FOR_REVIEW, TaskState.REVIEWING,
+        }:
+            op = self._record(actor, task, provider_pending=None, failure=None, reason=None)
         if op.result["phase"] == "PAUSED":
             return False
         if op.result["phase"] == "SYNC_PENDING":
@@ -794,6 +825,7 @@ class TaskSchedulerService:
                     {
                         "task_run_id": o.task_run_id,
                         "phase": o.result["phase"],
+                        **({"failure": o.result["failure"]} if o.result.get("failure") else {}),
                         "reason": o.result.get("reason"),
                         "context_id": o.result.get("context_id"),
                         "request_key": o.result.get("request_key"),
