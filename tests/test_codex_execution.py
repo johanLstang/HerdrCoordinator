@@ -169,6 +169,7 @@ print(json.dumps(r))
     )
     (work / "probe.py").write_text(script)
     policy.verify_files(work)
+    HerdrAdapter._prepare_worker_mounts(str(work))
     try:
         result = subprocess.run(
             [str(binary), "sandbox", "-P", policy.name, *policy.cli_args(), "-C", str(work),
@@ -206,3 +207,31 @@ def test_real_all_role_profiles_and_exact_verification_process(tmp_path):
     assert set(result) == {"worker", "coordinator", "integration", "test_process"}
     assert result["worker"]["own"] is True
     assert all(result[k]["own"] == 30 for k in ("coordinator", "integration", "test_process"))
+
+
+def test_worker_mounts_survive_resume_and_reject_links(execution_policy, tmp_path, monkeypatch):
+    monkeypatch.setenv("HERDR_ENV", "1")
+    work = tmp_path / "work"
+    work.mkdir()
+    mcp = CodexMCPLaunch(command=sys.executable, args=("/host.py",))
+    adapter = HerdrAdapter("own", sandbox="workspace-write", mcp=mcp,
+                           execution_policy=execution_policy)
+    calls = []
+    monkeypatch.setattr(adapter, "call", lambda *a, **k: calls.append(a))
+    adapter.start_agent("worker", "w1:p1", str(work))
+    assert {p.name for p in work.iterdir()} == {".codex", ".agents", ".aws"}
+    assert all(p.stat().st_mode & 0o777 == 0o700 for p in work.iterdir())
+    marker = work / ".agents/notes"
+    marker.write_text("unchanged")
+    (work / ".aws").rmdir()
+    adapter.resume_agent("worker", "w1:p1", str(work), "00000000-0000-4000-8000-000000000001")
+    assert marker.read_text() == "unchanged" and (work / ".aws").is_dir()
+    (work / ".aws").rmdir()
+    (work / ".aws").symlink_to(tmp_path)
+    with pytest.raises(HerdrError, match="MOUNT_UNVERIFIED"):
+        adapter.start_agent("worker", "w1:p1", str(work))
+    (work / ".aws").unlink()
+    (work / ".aws").write_text("tracked")
+    with pytest.raises(HerdrError, match="MOUNT_UNVERIFIED"):
+        adapter.start_agent("worker", "w1:p1", str(work))
+    assert len(calls) == 2 and (work / ".aws").read_text() == "tracked"
