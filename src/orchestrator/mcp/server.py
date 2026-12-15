@@ -12,6 +12,7 @@ from mcp.types import (
     ToolAnnotations,
 )
 
+from orchestrator import __version__
 from orchestrator.application.runtime_service import RuntimeService
 from orchestrator.mcp.contracts import (
     CoordinatorDeliveryRequest,
@@ -292,7 +293,7 @@ def create_server(service: RuntimeService) -> Server:
         )
 
     return Server(
-        "HerdrCoordinator", version="0.1.0", on_list_tools=list_tools, on_call_tool=call_tool
+        "HerdrCoordinator", version=__version__, on_list_tools=list_tools, on_call_tool=call_tool
     )
 
 
