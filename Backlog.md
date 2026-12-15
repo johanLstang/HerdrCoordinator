@@ -2309,12 +2309,13 @@ V1 avser ett repo med två Workers. För varje task gäller den manuella bootstr
 
 ### Task F-51 Dokumentera MANUAL-01 och pilotens avvikelser
 
-**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Active. **TeamPlayer Task-ID:** `0d67ea22-9e67-4519-b847-eb33deb61b53`.
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Done. **TeamPlayer Task-ID:** `0d67ea22-9e67-4519-b847-eb33deb61b53`.
 
 Efter F-50. Jämför operatörsanteckningar, Git, slutprov och TeamPlayer. Beskriv manuella ingrepp och återstående risker utan rå sessionstext.
 
-- [ ] **F-51.A1** Lokal leverans och verifiering kan spåras.
-- [ ] **F-51.A2** Varje tekniskt problem har ett ansvarigt uppföljningssteg.
+- [x] **F-51.A1** Lokal leverans och verifiering kan spåras.
+- [x] **F-51.A2** Varje tekniskt problem har ett ansvarigt uppföljningssteg.
+**READY_FOR_REVIEW → godkänd.** Task `111fd832bbc7e33ada2e61979fa2b21d54ad5464` mot epic `cb8ba021afbce2f0520299bb257e75399555acdc`. Merge `d4ead3f8118a69f32e7d1cc62f009283370d8d4e`. [Pilotrapport](docs/reviews/MANUAL-01.md), Git och unittest 22 + 8. Exit 0 på Pi.
 
 ### Task F-52 Lås Codex-runtime per installation
 
@@ -2482,7 +2483,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 61 | F-49 | Task/feature | Gör runtime och auditlogg tillräckliga för felsökning | E-12 | 12 | a57a04a3-af85-4742-b93e-b4591906915a | P1 | Done | — | 3/3 | E-11, F-48 | Integrerad via 63ff932. 14 eftertester och R5-audit godkända. |
 | 62 | F-50 | Task/feature | Verifiera robust drift och dokumentera återställning | E-12 | 12 | 98fb1a30-c456-4e69-b45d-b0778dd84e66 | P1 | Done | — | 3/3 | E-11, F-49, X-01, X-02, X-03 | Integrerad via 1547c70. Restore, samlad matris och 12 eftertester godkända. |
 | 63 | E-13 | Epic | Stabilisera och avsluta V1 | — | 13 | 41825398-0a29-48ea-a359-36d1eacaad23 | P0 | Active | — | 0/3 | E-12 | MANUAL-01 |
-| 64 | F-51 | Task/feature | Dokumentera MANUAL-01 och pilotens avvikelser | E-13 | 13 | 0d67ea22-9e67-4519-b847-eb33deb61b53 | P0 | Active | — | 0/2 | F-50 | Worker |
+| 64 | F-51 | Task/feature | Dokumentera MANUAL-01 och pilotens avvikelser | E-13 | 13 | 0d67ea22-9e67-4519-b847-eb33deb61b53 | P0 | Done | — | 2/2 | F-50 | Granskad och integrerad i d4ead3f8 |
 | 65 | F-52 | Task/feature | Lås Codex-runtime per installation | E-13 | 13 | 7bcbda90-605f-4210-8a76-200119e14345 | P0 | Planned | — | 0/2 | F-51 | — |
 | 66 | F-53 | Task/feature | Förbered Worker-miljön automatiskt | E-13 | 13 | 00b1f226-db4f-4662-926a-d791c35846d0 | P0 | Planned | — | 0/2 | F-52 | — |
 | 67 | F-54 | Task/feature | Hantera commit före startkvittens | E-13 | 13 | 3aa8b003-2950-4e58-8020-b15a6233936e | P0 | Planned | — | 0/2 | F-53 | — |
