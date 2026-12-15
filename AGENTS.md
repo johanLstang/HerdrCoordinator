@@ -12,7 +12,7 @@ Läs närmaste underordnade AGENTS.md innan filer där ändras: [src/AGENTS.md](
 
 - Projekt: **HerdrCoordinator**, projekt-ID `d2ee4c75-7b80-465f-83ac-1750854a8e80`.
 - Utförare: **blitterbot@gmail.com**, verifierat användar-ID `105f26a7-0648-438d-94fd-3260ac3af4ee`.
-- Lokala epic-ID:n är `E-01`–`E-12`; feature/task-ID:n är `F-01`–`F-50`. Använd UUID från Backlog.md i MCP-anrop.
+- Lokala epic-ID:n är `E-01`–`E-13`; feature/task-ID:n är `F-01`–`F-59`. Använd UUID från Backlog.md i MCP-anrop.
 - Första kandidaten är **F-01**, task-ID `9bc95f85-f05d-4842-b517-c1f8132c49ab`, under E-01.
 
 Vid start av implementationsarbete: kör `list_projects` och `get_me`, verifiera projektets namn, ID och Write-åtkomst samt autentiserat konto. Läs sedan `list_epics` och `list_tasks` för detta projekt. Kontrollera `executionOwnerKind=User` och `responsibleUserId=get_me.userId` för vald task; ett äldre `responsibleAgentId` är inte bevis för aktuell utförartilldelning.
@@ -21,7 +21,7 @@ Board epics har `status` och `version` i `list_epics`, men saknar eget utförarf
 
 ## Välj och plocka en task
 
-1. Stäm av TeamPlayer mot backloggens Kanban. Återuppta först redan pågående eget arbete om det finns. Välj annars nästa Planned-task i backloggens ordning och implementationsfas 1–12, inom användaruppdragets omfattning.
+1. Stäm av TeamPlayer mot backloggens Kanban. Återuppta först redan pågående eget arbete om det finns. Välj annars nästa Planned-task i backloggens ordning och implementationsfas 1–13, inom användaruppdragets omfattning.
 2. Läs taskbeskrivning, arbetsinstruktion, acceptans, källor och externa villkor. Beroenden inom epicen ska vara granskade och mergade till epic-branchen. Föregående epic ska vara verifierad och mergad till main.
 3. Dokumentera blockerare och skäl till ändrad ordning i backloggen och TeamPlayers tasktext innan en senare oberoende task väljs. Åsidosätt inte beroenden med en statusändring.
 4. Förbered rätt branch/worktree. Hämta sedan `get_task` med aktuell version och kontrollera tilldelning och beroenden igen.

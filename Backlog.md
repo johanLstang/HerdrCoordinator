@@ -1,15 +1,15 @@
 # HerdrCoordinator komplett backlogg
 
-HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. Denna backlogg omfattar hela implementationsplanen: **12 epics och 50 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
+HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. Denna backlogg omfattar hela implementationsplanen: **13 epics och 59 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
 
-**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E12 och F01–F50 är Done. E12 är verifierad på main i `da7e053` med 3/3 kriterier. [PR #12](https://github.com/johanLstang/HerdrCoordinator/pull/12). [Slutverifiering](docs/reviews/E-12-final.md).
+**E-13 Active** från 2026-12-15. **Tidigare avstämning:** TeamPlayer avstämt 2026-12-10. E01–E12 och F01–F50 är Done. E12 är verifierad på main i `da7e053` med 3/3 kriterier. [PR #12](https://github.com/johanLstang/HerdrCoordinator/pull/12). [Slutverifiering](docs/reviews/E-12-final.md).
 
 ## Styrande underlag
 
 | Referens | Dokument | Styr |
 | --- | --- | --- |
 | G | [Epic och Feature Guide](Epic%26Feature%20Guide.md) | Mallar, prioritet, körbarhet och krav på verifierbar leverans. |
-| A | [Arkitektur och implementationsplan](Arkitektur%20och%20implementationsplan%20%E2%80%93%20Herdr%20-Codex%20Multi-Agent%20Workflow.md) | Komponenter, tekniska kontrakt, runtime och faser 1–12. |
+| A | [Arkitektur och implementationsplan](Arkitektur%20och%20implementationsplan%20%E2%80%93%20Herdr%20-Codex%20Multi-Agent%20Workflow.md) | Komponenter, tekniska kontrakt, runtime och faser 1–13. |
 | W | [Herdr Workflow](Herdr_Workflow.md) | Roller, worktrees, review, merge och Done. |
 
 Hänvisningar som `A §35` och `W §25` avser numrerade avsnitt i dessa dokument. W styr ansvar och leveransregler; A styr teknik och fasordning. Backloggens kontraktsdetaljer är planeringsbeslut som konkretiserar underlagen och ska fastställas i angiven task. Externa API-namn fastställs först vid adapterverifiering.
@@ -32,7 +32,7 @@ Flera samtidiga epics, fler än två Workers, tasks över flera repositories, dy
 
 ## Identiteter status och körbarhet
 
-`E-01`–`E-12` är lokala epic-ID:n. `F-01`–`F-50` är lokala feature/task-ID:n med en task per feature. Varje lokal identitet är kopplad till det registrerade TeamPlayer-ID:t i sin beskrivning och Kanbanöversikten. Varje runtime-run får eget ID och varje ny körning eller korrigering behåller länken till tidigare historik.
+`E-01`–`E-13` är lokala epic-ID:n. `F-01`–`F-59` är lokala feature/task-ID:n med en task per feature. Varje lokal identitet är kopplad till det registrerade TeamPlayer-ID:t i sin beskrivning och Kanbanöversikten. Varje runtime-run får eget ID och varje ny körning eller korrigering behåller länken till tidigare historik.
 
 **Backloggtasks bygger HerdrCoordinator.** Tasks och epics som körs genom systemet i integrationsproven har separata test-ID:n. Exempelvis får produktprovet i E-04 stanna i READY_FOR_REVIEW medan implementationstasken F-17 kan integreras och bli Done genom bootstrap-processen.
 
@@ -134,6 +134,7 @@ Ett beroende vars externa förutsättning saknas behåller Planned tills start �
 | 10 | E-10 | 10 | P1 | Slutgranska integrera och välj nästa epic med Coordinator | E-09 Done på main | F-38–F-41 |
 | 11 | E-11 | 11 | P1 | Återhämta körningar efter avbrott och omstart | E-10 Done på main | F-42–F-45 |
 | 12 | E-12 | 12 | P0 | Härda orchestrering och gör drift spårbar | E-11 Done på main | F-46–F-50 |
+| 13 | E-13 | 13 | P0 | Stabilisera och avsluta V1 | E-12 Done på main | F-51–F-59 |
 
 Ordningen mellan epics är sekventiell enligt faserna och implementationen sker en task i taget. Oberoende tasks kan väljas efter en dokumenterad blockerare utan att kringgå beroenden. Parallella Workers förekommer i produktens verifieringsscenarier enligt den berörda featurens acceptans.
 
@@ -2296,9 +2297,100 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 **Leverans:** tillämpa den gemensamma taskdefinitionen av Done. Worker lämnar READY_FOR_REVIEW med commit och underlag; Integration-rollen registrerar review, merge-SHA och integrationsresultat innan Done.
 
+## Epic E-13 Stabilisera och avsluta V1
+
+**TeamPlayer Epic-ID:** `41825398-0a29-48ea-a359-36d1eacaad23`. **Kanban-status:** Active. **Beroende:** E-12. Bas `5aa08a2`.
+
+V1 avser ett repo med två Workers. För varje task gäller den manuella bootstrapen i AGENTS.md med separat GitAdapter-review. V2 ingår inte.
+
+- [ ] **E-13.A1** Pilotens tekniska avvikelser har verifierade skydd.
+- [ ] **E-13.A2** Provdata är säkrade och städningen kontrollerad.
+- [ ] **E-13.A3** Regression, PR, slutreview, main-merge och publicerad v1.0.0 kan verifieras och återställas.
+
+### Task F-51 Dokumentera MANUAL-01 och pilotens avvikelser
+
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `0d67ea22-9e67-4519-b847-eb33deb61b53`.
+
+Efter F-50. Jämför operatörsanteckningar, Git, slutprov och TeamPlayer. Beskriv manuella ingrepp och återstående risker utan rå sessionstext.
+
+- [ ] **F-51.A1** Lokal leverans och verifiering kan spåras.
+- [ ] **F-51.A2** Varje tekniskt problem har ett ansvarigt uppföljningssteg.
+
+### Task F-52 Lås Codex-runtime per installation
+
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `7bcbda90-605f-4210-8a76-200119e14345`.
+
+Efter F-51. Isolera och verifiera den inbyggda Linux-klienten med SHA-256. Säkra start och återupptagning även om systemets Codex uppgraderas.
+
+- [ ] **F-52.A1** Isolerad start använder vald binär oberoende av global installation.
+- [ ] **F-52.A2** Felaktig binär eller hjälplänk stoppar start.
+
+### Task F-53 Förbered Worker-miljön automatiskt
+
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `00b1f226-db4f-4662-926a-d791c35846d0`.
+
+Efter F-52. Förbered sandboxens monteringspunkter i registrerat Worker-worktree vid start och återförsök. Bevara befintliga data.
+
+- [ ] **F-53.A1** Tomt worktree behöver inga manuella kataloger.
+- [ ] **F-53.A2** Upprepning är säker och osäkra sökvägar nekas.
+
+### Task F-54 Hantera commit före startkvittens
+
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `3aa8b003-2950-4e58-8020-b15a6233936e`.
+
+Efter F-53. Skilj för tidig commit från obehörigt anrop. Säkerställ återförsök efter varaktig kvittens med oförändrad behörighetskontroll.
+
+- [ ] **F-54.A1** Ingen commit före verifierad start.
+- [ ] **F-54.A2** Samma uppdrag kan göra en enda commit efter kvittens.
+
+### Task F-55 Verifiera avslutade körningar och journalstatus
+
+**Epic/fas/prioritet:** E-13 / 13 / P1. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `aa09a77f-19bb-4184-8c2e-1e7bfd14822e`.
+
+Efter F-54. Jämför MANUAL-01 med audit och recovery. Särskilj passiv schemaläggning från ofärdiga operationer utan att skriva om pilotdata.
+
+- [ ] **F-55.A1** Avslutad leverans kan förklaras utan falskt larm.
+- [ ] **F-55.A2** Verkligt oklara operationer förblir synliga.
+
+### Task F-56 Arkivera provresultat och städa TeamPlayer
+
+**Epic/fas/prioritet:** E-13 / 13 / P1. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `31ec43be-d571-4a25-8136-b543611018fb`.
+
+Efter F-55. Säkra lokala provleveranser och boardhistorik. Identifiera och märk övergivna prov utan att fabricera Done eller påverka produktarbete.
+
+- [ ] **F-56.A1** Privat arkiv med kontrollsummor och verifierad återläsning finns.
+- [ ] **F-56.A2** Historiska prov är avgränsade från produktbackloggen.
+
+### Task F-57 Städa integrerade worktrees och gamla testmiljöer
+
+**Epic/fas/prioritet:** E-13 / 13 / P1. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `c5becda8-62df-488c-9330-693298b24b80`.
+
+Efter F-56. Kontrollera ägare, ändringar, processer och mergehistorik. Säkerhetskopiera före städning. Redovisa undantag.
+
+- [ ] **F-57.A1** Endast inaktiva och säkrade resurser tas bort.
+- [ ] **F-57.A2** Efterkontroll bekräftar kvarvarande resurser och Git-historik.
+
+### Task F-58 Dokumentera V1 och kör regression
+
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `f5b43d50-f8d9-4890-afc0-674c13720b13`.
+
+Efter F-57. Dokumentera drift, avgränsningar och reproducerbar kontroll. Kör låst testsvit och statiska kontroller på Pi.
+
+- [ ] **F-58.A1** Operatören kan följa V1-instruktionerna.
+- [ ] **F-58.A2** Regressionsresultat och eventuella begränsningar redovisas.
+
+### Task F-59 Förbered officiell V1-release och återställningspunkt
+
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `137ee4bf-dfa9-4364-81c4-ca21edf7f073`.
+
+Efter F-58. Versionssätt paket, verifiera bygge och återläsning. Publicera tagg och artefakter först från verifierad main vid E-13:s slutleverans.
+
+- [ ] **F-59.A1** Paketet har version 1.0.0 och kan installeras isolerat.
+- [ ] **F-59.A2** Releaseunderlag och provad återställningsväg finns.
+
 ## Kravtäckning
 
-Tabellen kopplar tvärgående krav till leveranser. Samtliga faser 1–12 täcks av motsvarande epic.
+Tabellen kopplar tvärgående krav till leveranser. Samtliga faser 1–13 täcks av motsvarande epic.
 
 | Kravområde | Kravkälla | Leveranser |
 | --- | --- | --- |
@@ -2323,7 +2415,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 
 ## Kanbanöversikt
 
-**Statuskälla:** TeamPlayer avstämt 2026-12-10. E01–E12 och F01–F50 är Done. E12 är verifierad på main i `da7e053` med 3/3 kriterier. [PR #12](https://github.com/johanLstang/HerdrCoordinator/pull/12). [Slutverifiering](docs/reviews/E-12-final.md).
+**E-13 Active** från 2026-12-15. **Tidigare avstämning:** TeamPlayer avstämt 2026-12-10. E01–E12 och F01–F50 är Done. E12 är verifierad på main i `da7e053` med 3/3 kriterier. [PR #12](https://github.com/johanLstang/HerdrCoordinator/pull/12). [Slutverifiering](docs/reviews/E-12-final.md).
 
 | Ordning | ID | Typ | Namn | Epic | Fas | TeamPlayer-ID | Prioritet | Kanban-status | Körbar | Verifierat | Beroende eller blockerare | Nästa steg |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -2389,3 +2481,13 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 60 | F-48 | Task/feature | Verifiera idempotens och Git skydd vid konkurrerande ändringar | E-12 | 12 | fc88a25c-6fdc-468d-a817-145b88ccec19 | P0 | Done | — | 3/3 | E-11, F-47 | Integrerad via 193984f. 19 godkända eftertester. |
 | 61 | F-49 | Task/feature | Gör runtime och auditlogg tillräckliga för felsökning | E-12 | 12 | a57a04a3-af85-4742-b93e-b4591906915a | P1 | Done | — | 3/3 | E-11, F-48 | Integrerad via 63ff932. 14 eftertester och R5-audit godkända. |
 | 62 | F-50 | Task/feature | Verifiera robust drift och dokumentera återställning | E-12 | 12 | 98fb1a30-c456-4e69-b45d-b0778dd84e66 | P1 | Done | — | 3/3 | E-11, F-49, X-01, X-02, X-03 | Integrerad via 1547c70. Restore, samlad matris och 12 eftertester godkända. |
+| 63 | E-13 | Epic | Stabilisera och avsluta V1 | — | 13 | 41825398-0a29-48ea-a359-36d1eacaad23 | P0 | Active | — | 0/3 | E-12 | MANUAL-01 |
+| 63 | F-51 | Task/feature | Dokumentera MANUAL-01 och pilotens avvikelser | E-13 | 13 | 0d67ea22-9e67-4519-b847-eb33deb61b53 | P0 | Planned | — | 0/2 | F-50 | — |
+| 64 | F-52 | Task/feature | Lås Codex-runtime per installation | E-13 | 13 | 7bcbda90-605f-4210-8a76-200119e14345 | P0 | Planned | — | 0/2 | F-51 | — |
+| 65 | F-53 | Task/feature | Förbered Worker-miljön automatiskt | E-13 | 13 | 00b1f226-db4f-4662-926a-d791c35846d0 | P0 | Planned | — | 0/2 | F-52 | — |
+| 66 | F-54 | Task/feature | Hantera commit före startkvittens | E-13 | 13 | 3aa8b003-2950-4e58-8020-b15a6233936e | P0 | Planned | — | 0/2 | F-53 | — |
+| 67 | F-55 | Task/feature | Verifiera avslutade körningar och journalstatus | E-13 | 13 | aa09a77f-19bb-4184-8c2e-1e7bfd14822e | P1 | Planned | — | 0/2 | F-54 | — |
+| 68 | F-56 | Task/feature | Arkivera provresultat och städa TeamPlayer | E-13 | 13 | 31ec43be-d571-4a25-8136-b543611018fb | P1 | Planned | — | 0/2 | F-55 | — |
+| 69 | F-57 | Task/feature | Städa integrerade worktrees och gamla testmiljöer | E-13 | 13 | c5becda8-62df-488c-9330-693298b24b80 | P1 | Planned | — | 0/2 | F-56 | — |
+| 70 | F-58 | Task/feature | Dokumentera V1 och kör regression | E-13 | 13 | f5b43d50-f8d9-4890-afc0-674c13720b13 | P0 | Planned | — | 0/2 | F-57 | — |
+| 71 | F-59 | Task/feature | Förbered officiell V1-release och återställningspunkt | E-13 | 13 | 137ee4bf-dfa9-4364-81c4-ca21edf7f073 | P0 | Planned | — | 0/2 | F-58 | — |

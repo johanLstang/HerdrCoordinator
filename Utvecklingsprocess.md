@@ -16,7 +16,7 @@ Processen gäller när projektets egna features byggs. Produkten ska enligt [ark
 | F-01 task-ID | `9bc95f85-f05d-4842-b517-c1f8132c49ab` |
 | E-01 epic-ID | `0da5c7c4-6e29-475e-aeb6-ce887f3864db` |
 
-Produktbackloggen innehåller 12 epics och 50 tasks. Avgränsade prov kan ha ytterligare tydligt märkta boardobjekt; utvecklingsordning och identiteter följer alltid backloggens egna UUID:n. Använd lokala E-/F-ID:n i dokumentationen och verifierade UUID:n i MCP-anrop. Epics är organiserande boardobjekt med status/version men utan eget utförarfält. Coordinator håller deras status i TeamPlayer och backloggen överens med verkligt arbete och leveransunderlag.
+Produktbackloggen innehåller 13 epics och 59 tasks. Avgränsade prov kan ha ytterligare tydligt märkta boardobjekt; utvecklingsordning och identiteter följer alltid backloggens egna UUID:n. Använd lokala E-/F-ID:n i dokumentationen och verifierade UUID:n i MCP-anrop. Epics är organiserande boardobjekt med status/version men utan eget utförarfält. Coordinator håller deras status i TeamPlayer och backloggen överens med verkligt arbete och leveransunderlag.
 
 ## Epicstatus: Planned, Active och Done
 
@@ -44,7 +44,7 @@ Om uppgifterna inte stämmer: dokumentera avvikelsen och rätta kopplingen inom 
 
 ## Välj nästa genomförbara task
 
-Återuppta först redan plockat eget arbete om det finns. Välj annars första Planned-task som är körbar enligt backloggens ordning och arkitekturplanens faser 1–12. F-01 är första kandidaten i den ursprungliga boarden; vid senare tillfällen avgör aktuell status vilket arbete som återstår.
+Återuppta först redan plockat eget arbete om det finns. Välj annars första Planned-task som är körbar enligt backloggens ordning och arkitekturplanens faser 1–13. F-01 är första kandidaten i den ursprungliga boarden; vid senare tillfällen avgör aktuell status vilket arbete som återstår.
 
 Ett beroende inom epicen är uppfyllt efter granskad Task → Epic-merge och godkänd integration. En föregående epic ska vara verifierad och mergad till main. TeamPlayers 227 taskberoenden spärrar start efter föregående tasks, men de bevisar inte att föregående epic är integrerad i main.
 
