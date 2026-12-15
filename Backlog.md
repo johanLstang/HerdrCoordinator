@@ -2329,12 +2329,13 @@ Efter F-51. Isolera och verifiera den inbyggda Linux-klienten med SHA-256. Säkr
 
 ### Task F-53 Förbered Worker-miljön automatiskt
 
-**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Active. **TeamPlayer Task-ID:** `00b1f226-db4f-4662-926a-d791c35846d0`.
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Done. **TeamPlayer Task-ID:** `00b1f226-db4f-4662-926a-d791c35846d0`.
 
 Efter F-52. Förbered sandboxens monteringspunkter i registrerat Worker-worktree vid start och återförsök. Bevara befintliga data.
 
-- [ ] **F-53.A1** Tomt worktree behöver inga manuella kataloger.
-- [ ] **F-53.A2** Upprepning är säker och osäkra sökvägar nekas.
+- [x] **F-53.A1** Tomt worktree behöver inga manuella kataloger.
+- [x] **F-53.A2** Upprepning är säker och osäkra sökvägar nekas.
+**READY_FOR_REVIEW → godkänd.** Task `0e3242ec419f9ec5643d340c374be1394a33e2f2` mot epic `db89e4967811b31f0d94c4303ac0a5065ab2d803`. Merge `a6a476ee9a3a920b536339c7195704ee137be325`. uv run --locked pytest -q tests/{test_pin_codex,test_codex_execution,test_execution_stop_image}.py med privat 0.174.0 gav 20 godkända inklusive bwrap, symlänk och resume. Exit 0 på Pi.
 
 ### Task F-54 Hantera commit före startkvittens
 
@@ -2486,7 +2487,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 63 | E-13 | Epic | Stabilisera och avsluta V1 | — | 13 | 41825398-0a29-48ea-a359-36d1eacaad23 | P0 | Active | — | 0/3 | E-12 | MANUAL-01 |
 | 64 | F-51 | Task/feature | Dokumentera MANUAL-01 och pilotens avvikelser | E-13 | 13 | 0d67ea22-9e67-4519-b847-eb33deb61b53 | P0 | Done | — | 2/2 | F-50 | Granskad och integrerad i d4ead3f8 |
 | 65 | F-52 | Task/feature | Lås Codex-runtime per installation | E-13 | 13 | 7bcbda90-605f-4210-8a76-200119e14345 | P0 | Done | — | 2/2 | F-51 | Granskad och integrerad i 1e899834 |
-| 66 | F-53 | Task/feature | Förbered Worker-miljön automatiskt | E-13 | 13 | 00b1f226-db4f-4662-926a-d791c35846d0 | P0 | Active | — | 0/2 | F-52 | Worker |
+| 66 | F-53 | Task/feature | Förbered Worker-miljön automatiskt | E-13 | 13 | 00b1f226-db4f-4662-926a-d791c35846d0 | P0 | Done | — | 2/2 | F-52 | Granskad och integrerad i a6a476ee |
 | 67 | F-54 | Task/feature | Hantera commit före startkvittens | E-13 | 13 | 3aa8b003-2950-4e58-8020-b15a6233936e | P0 | Planned | — | 0/2 | F-53 | — |
 | 68 | F-55 | Task/feature | Verifiera avslutade körningar och journalstatus | E-13 | 13 | aa09a77f-19bb-4184-8c2e-1e7bfd14822e | P1 | Planned | — | 0/2 | F-54 | — |
 | 69 | F-56 | Task/feature | Arkivera provresultat och städa TeamPlayer | E-13 | 13 | 31ec43be-d571-4a25-8136-b543611018fb | P1 | Planned | — | 0/2 | F-55 | — |
