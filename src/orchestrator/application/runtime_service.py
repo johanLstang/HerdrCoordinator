@@ -295,6 +295,12 @@ class RuntimeService:
         except ValidationError:
             return ToolResponse(ok=False, code="INVALID_ARGUMENT", message="invalid Worker schema")
         except WorkerCommitError as error:
+            if str(error) == "WORKER_START_ACK_PENDING":
+                return ToolResponse(
+                    ok=False, code=str(error),
+                    message="Await Integration ACK. Retry unchanged key within 45s total. "
+                            "No commit attempted. Preserve files and session.",
+                )
             return ToolResponse(ok=False, code=str(error),
                                 message="reconcile the own commit intent")
         except Exception:

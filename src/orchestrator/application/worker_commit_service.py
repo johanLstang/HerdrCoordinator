@@ -6,6 +6,7 @@ import stat
 import tempfile
 from pathlib import Path, PurePosixPath
 
+from orchestrator.application.ack_observation import observe_bounded
 from orchestrator.application.git_integration_service import GitIntegrationService
 from orchestrator.application.runtime_lifecycle_service import RuntimeLifecycleService
 from orchestrator.application.state_service import StateService
@@ -39,6 +40,32 @@ class WorkerCommitService:
             raise WorkerCommitError("WORKER_COMMIT_REQUIRES_RESTRICTED_PROFILE")
         if principal is None or principal.role != Role.WORKER or not principal.task_run_id:
             raise WorkerCommitError("WORKER_COMMIT_PRINCIPAL_REQUIRED")
+
+    def _await_assignment(self, actor):
+        # Integration alone observes and records the native ACK. Never hold a
+        # repository lock or SQLite transaction while waiting for that writer.
+        if actor != self.principal:
+            raise WorkerCommitError("WORKER_COMMIT_SCOPE_DENIED")
+        task = self.store.get_task(actor.task_run_id)
+        if task is None:
+            raise WorkerCommitError("WORKER_COMMIT_TASK_MISSING")
+        StateService.authorize_scope(actor, task)
+
+        def waiting():
+            op = self.store.get_operation(task.project_id, "task_start", task.task_id)
+            if not (op and op.task_run_id == task.id and op.epic_run_id == task.epic_run_id
+                    and op.status == "PENDING" and not op.error_code
+                    and op.result.get("stage") in {"RUNTIME_READY", "AWAITING_ACK"}):
+                return False
+            dispatch = self.store.get_operation(task.project_id, "dispatch_assignment", task.id)
+            return bool(dispatch and dispatch.task_run_id == task.id
+                        and dispatch.epic_run_id == task.epic_run_id
+                        and dispatch.status in {"PENDING", "SUCCEEDED"}
+                        and dispatch.result.get("stage") in {"DISPATCH_REQUESTED", "CONFIRMED"})
+
+        if observe_bounded(waiting, 5, pending=bool):
+            raise WorkerCommitError("WORKER_START_ACK_PENDING")
+        # No authorization follows from a wakeup. _scope rereads all facts.
 
     def _scope(self, actor):
         if actor != self.principal or actor is None or actor.role != Role.WORKER:
@@ -184,6 +211,7 @@ class WorkerCommitService:
             raise WorkerCommitError("WORKER_COMMIT_OBJECT_UNVERIFIED")
 
     def status(self, actor):
+        self._await_assignment(actor)
         task, _ = self._scope(actor)
         path = Path(task.worktree_path)
         return dict(task_run_id=task.id, branch=task.branch,
@@ -197,6 +225,7 @@ class WorkerCommitService:
             or "\x00" in message or "herdr-worker-commit:" in message
         ):
             raise WorkerCommitError("WORKER_COMMIT_ARGUMENT_DENIED")
+        self._await_assignment(actor)
         with self.integration._lock():
             task, start = self._scope(actor)
             path = Path(task.worktree_path)

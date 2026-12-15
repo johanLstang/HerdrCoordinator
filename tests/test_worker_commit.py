@@ -250,3 +250,35 @@ def test_pending_commit_cannot_finish_after_worker_reported_ready(broker, monkey
     assert s.store.db.total_changes == changes
     assert s.git.head(b.task.branch) == b.task.base_commit
     assert (b.path / "result.txt").read_text() == "own result\n"
+
+
+def test_early_commit_waits_for_integration_without_creating_an_intent(broker, monkeypatch):
+    s, t = broker.service, broker.task
+    op = s.store.get_operation(t.project_id, "task_start", t.task_id)
+    pending = op.model_copy(update={
+        "status": "PENDING", "result": op.result | {"stage": "AWAITING_ACK"},
+    })
+    s.store.update_operation(pending)
+    (broker.path / "early").write_text("preserved")
+    clock = [0]
+    monkeypatch.setattr("orchestrator.application.ack_observation.monotonic", lambda: clock[0])
+
+    def expire(_):
+        clock[0] += 5
+
+    monkeypatch.setattr("orchestrator.application.ack_observation.sleep", expire)
+    with pytest.raises(WorkerCommitError, match="WORKER_START_ACK_PENDING"):
+        s.commit(broker.worker, "same", "Early request")
+    assert not s.store.get_operations(t.epic_run_id, kind=s.KIND)
+    assert s.git.head(t.branch) == t.base_commit
+
+    def integration_checkpoint(_):
+        assert not s.store.db.in_transaction
+        s.store.update_operation(op)
+
+    monkeypatch.setattr("orchestrator.application.ack_observation.sleep", integration_checkpoint)
+    result = s.commit(broker.worker, "same", "Early request")
+    assert result["status"] == "COMMITTED"
+    assert s.commit(broker.worker, "same", "Early request") == result
+    assert s.git.parents(result["commit"]) == (t.base_commit,)
+    assert len(s.store.get_operations(t.epic_run_id, kind=s.KIND)) == 1
