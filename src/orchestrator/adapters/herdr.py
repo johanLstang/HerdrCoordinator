@@ -167,7 +167,33 @@ class HerdrAdapter:
         except (KeyError, TypeError):
             raise HerdrError("INVALID_RUNTIME_RESPONSE") from None
 
+    @staticmethod
+    def _prepare_worker_mounts(cwd: str) -> None:
+        # Keep all operations relative to the verified directory. Never chmod,
+        # follow or replace entries supplied by the repository.
+        flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
+        try:
+            if not Path(cwd).is_absolute() or Path(cwd).resolve(strict=True) != Path(cwd):
+                raise ValueError
+            root = os.open(cwd, flags)
+            try:
+                for name in (".agents", ".codex", ".aws"):
+                    try:
+                        os.mkdir(name, mode=0o700, dir_fd=root)
+                    except FileExistsError:
+                        pass
+                    os.close(os.open(name, flags, dir_fd=root))
+            finally:
+                os.close(root)
+        except (ValueError, RuntimeError, OSError):
+            raise HerdrError("WORKER_MOUNT_UNVERIFIED") from None
+
     def start_agent(self, name: str, pane_id: str, cwd: str, *, resume_session_id=None) -> None:
+        resume = ["resume", str(UUID(resume_session_id))] if resume_session_id else []
+        args = self._launch_args(cwd)
+        if self.execution_policy is not None and self.execution_policy.workspace_access == "write":
+            check_ownership()
+            self._prepare_worker_mounts(cwd)
         self.call(
             "agent",
             "start",
@@ -179,8 +205,8 @@ class HerdrAdapter:
             "--timeout",
             "30000",
             "--",
-            *(["resume", str(UUID(resume_session_id))] if resume_session_id else []),
-            *self._launch_args(cwd),
+            *resume,
+            *args,
             timeout=35,
         )
 
