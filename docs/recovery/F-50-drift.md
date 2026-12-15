@@ -1,5 +1,7 @@
 # Drift och återställning på Pi
 
+Se [V1 på Linux](V1.md) för privat Codex-installation, Worker-start och regressionsprov.
+
 ## Installation och start
 
 Kör kommandona från en versionslåst HerdrCoordinator-checkout under driftkontot. Registrera källcommit, Git-version, Herdr- och Codex-version, Python och uv inför en uppgradering. Håll källkod/virtuell miljö, behörighetsfiler och backupvalv utanför projektets driftdata. Ge driftkontot en privat katalog som innehåller just det hanterade Git-repot (inklusive `.git`), dess worktrees och SQLite. Alla sökvägar i en registrerad körning ska vara beständiga över omstart.

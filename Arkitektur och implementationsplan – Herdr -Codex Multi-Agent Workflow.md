@@ -1791,3 +1791,7 @@ Det innebär att en hallucinerande eller felinstruerad Worker inte kan mergea ti
 ```
 
 Detta ger ett system där **Codex står för analys, implementation och review**, medan **Herdr står för agentruntime**, **Git worktrees står för isolering**, **TeamPlayer Project står för arbetsstatus** och **Orchestratorn garanterar att processen genomförs på ett kontrollerat och återstartningsbart sätt**.
+
+## Fas 13 – V1 efter MANUAL-01
+
+Stabilisera Linux-profilen och kvittensen före Worker-commit. Skilj passiv bevakning från oavslutade operationer. Bevara lokala prov och leverera en verifierad, versionsmärkt release enligt E-13 i Backlog.md. V1 behåller två Workers och ett repository.

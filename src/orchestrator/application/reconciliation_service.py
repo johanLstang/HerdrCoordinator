@@ -6,6 +6,7 @@ from pathlib import Path
 
 from orchestrator.adapters.git import GitAdapter, GitError
 from orchestrator.adapters.herdr import HerdrError
+from orchestrator.application.journal import passive_registration
 from orchestrator.application.runtime_assignment_service import digest
 from orchestrator.application.runtime_lifecycle_service import LifecycleError
 from orchestrator.application.task_resume_intent import verified_input
@@ -414,21 +415,9 @@ class ReconciliationService:
 
     @staticmethod
     def _pending(op):
-        if op.status != "PENDING" and not op.result.get("requires_reconciliation"):
-            return False
-        # These are durable ownership/watch loops, not unfinished external effects.
-        if op.status == "PENDING" and (
-            op.kind == "epic_schedule"
-            or op.kind == "epic_claim"
-            and op.result.get("stage") == "REGISTERED"
-            or op.kind == "task_schedule"
-            and op.result.get("phase") == "WAITING_INPUT"
-            or op.kind == "task_schedule"
-            and op.result.get("phase") in {"OBSERVING", "AWAITING_REVIEW", "DONE"}
-            and not op.result.get("reason")
-        ):
-            return False
-        return True
+        return bool(op.result.get("requires_reconciliation")) or (
+            op.status == "PENDING" and not passive_registration(op.kind, op.result, op.error_code)
+        )
 
     def _passive_input(self, op, inventory, rows):
         """Known same-session input wait cannot consume a second, unrelated slot."""

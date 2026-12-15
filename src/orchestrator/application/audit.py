@@ -8,6 +8,7 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
+from orchestrator.application.journal import passive_registration
 from orchestrator.domain.policy import Role
 from orchestrator.domain.states import EpicState, TaskState
 from orchestrator.persistence.store import SCHEMA_VERSION, StoreError
@@ -59,8 +60,14 @@ _PENDING_KINDS = set(_OPS) | {
 
 
 def pending_operations(db, project_id, epic_run_id=None, task_run_id=None):
-    query = """SELECT id, epic_run_id, task_run_id, kind, json_extract(payload,'$.result.stage')
-               FROM operations WHERE project_id=? AND json_extract(payload,'$.status')='PENDING'"""
+    return _journal(db, project_id, epic_run_id, task_run_id)["pending_operations"]
+
+
+def _journal(db, project_id, epic_run_id=None, task_run_id=None):
+    query = """SELECT id, epic_run_id, task_run_id, kind, payload
+               FROM operations WHERE project_id=? AND (
+                   json_extract(payload,'$.status')='PENDING'
+                   OR json_extract(payload,'$.result.requires_reconciliation')=1)"""
     args = [project_id]
     if epic_run_id is not None:
         query += " AND epic_run_id=?"
@@ -70,22 +77,31 @@ def pending_operations(db, project_id, epic_run_id=None, task_run_id=None):
         args.append(task_run_id)
     rows = list(db.execute(query + " ORDER BY rowid", args))
     if task_run_id is None:
-        query = """SELECT id, json_extract(payload,'$.result.epic_run_id'), NULL, kind, NULL
+        query = """SELECT id, json_extract(payload,'$.result.epic_run_id'), NULL, kind, payload
                    FROM project_operations WHERE project_id=?
-                   AND json_extract(payload,'$.status')='PENDING'"""
+                   AND (
+                   json_extract(payload,'$.status')='PENDING'
+                   OR json_extract(payload,'$.result.requires_reconciliation')=1)"""
         if epic_run_id is not None:
             query += " AND json_extract(payload,'$.result.epic_run_id')=?"
         rows.extend(db.execute(query + " ORDER BY rowid", args))
-    return [
-        dict(
-            operation_id=key,
-            epic_run_id=epic,
-            task_run_id=task,
+    pending, registrations = [], []
+    for key, epic, task, kind, raw in rows:
+        record = json.loads(raw)
+        result = record["result"]
+        stage = result.get("stage")
+        item = dict(
+            operation_id=key, epic_run_id=epic, task_run_id=task,
             kind=kind if kind in _PENDING_KINDS else "OTHER",
-            stage=stage if kind == "teamplayer_sync" and stage in _SYNC_STAGES else "PENDING",
         )
-        for key, epic, task, kind, stage in rows
-    ]
+        if passive_registration(kind, result, record.get("error_code")):
+            registrations.append(item)
+        else:
+            item["stage"] = (
+                stage if kind == "teamplayer_sync" and stage in _SYNC_STAGES else "PENDING"
+            )
+            pending.append(item)
+    return dict(pending_operations=pending, registrations=registrations)
 
 
 def export_audit(path: Path, project_id: str, epic_run_id: str) -> dict:
@@ -197,5 +213,5 @@ def export_audit(path: Path, project_id: str, epic_run_id: str) -> dict:
             epic_run_id=epic_run_id,
             epic_id=epic[0],
             decisions=sorted(events, key=lambda event: event["timestamp"]),
-            pending_operations=pending_operations(db, *scope),
+            **_journal(db, *scope),
         )

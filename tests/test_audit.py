@@ -55,3 +55,28 @@ def test_reopened_audit_and_status_scope_pending_writes_without_private_payloads
             "runtime_status", dict(project_id="foreign", epic_run_id="foreign-run")
         )
         assert not denied.ok and not denied.data
+
+
+def test_registered_watchers_are_visible_separately_and_uncertainty_wins(tmp_path):
+    from orchestrator.application.reconciliation_service import ReconciliationService
+
+    path = tmp_path / "state.db"
+    with StateStore(path) as store:
+        seed(store)
+        for key, kind, result, passive in (
+            ("loop", "epic_schedule", {"scheduler_id": "private-value"}, True),
+            ("watch", "task_schedule", {"phase": "AWAITING_REVIEW"}, True),
+            ("unknown", "task_schedule", {"phase": "OBSERVING", "reason": "private-value"}, False),
+            ("review", "task_schedule", {"phase": "AWAITING_REVIEW", "provider_pending": 1}, False),
+            ("flag", "epic_schedule", {"requires_reconciliation": True}, False),
+            ("effect", "worker_commit", {"phase": "DONE"}, False),
+        ):
+            op = Operation(project_id="p", epic_run_id="epic", kind=kind, idempotency_key=key,
+                           result=result, task_run_id=None if kind == "epic_schedule" else "own")
+            store.add_operation(op)
+            assert ReconciliationService._pending(op) is not passive
+    before = path.read_bytes()
+    data = export_audit(path, "p", "epic")
+    assert len(data["registrations"]) == 2 and len(data["pending_operations"]) == 4
+    assert "private-value" not in json.dumps(data)
+    assert path.read_bytes() == before
