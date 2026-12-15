@@ -171,7 +171,7 @@ print(json.dumps(r))
     policy.verify_files(work)
     try:
         result = subprocess.run(
-            ["codex", "sandbox", "-P", policy.name, *policy.cli_args(), "-C", str(work),
+            [str(binary), "sandbox", "-P", policy.name, *policy.cli_args(), "-C", str(work),
              "python3", "probe.py"], capture_output=True, text=True, timeout=30,
         )
     finally:
