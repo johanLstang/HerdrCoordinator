@@ -275,3 +275,12 @@ def test_principal_validation_does_not_echo_secret(launch):
     with pytest.raises(PrincipalError) as error:
         load_principal(path, load_settings(config))
     assert "planted-secret-123" not in str(error.value)
+
+
+def test_mcp_version_matches_installed_distribution(runtime):
+    from importlib.metadata import version
+
+    from orchestrator import __version__
+
+    _, service, _ = runtime
+    assert create_server(service).version == __version__ == version("herdr-coordinator")

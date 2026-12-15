@@ -2390,7 +2390,7 @@ Efter F-57. Dokumentera drift, avgränsningar och reproducerbar kontroll. Kör l
 
 ### Task F-59 Förbered officiell V1-release och återställningspunkt
 
-**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `137ee4bf-dfa9-4364-81c4-ca21edf7f073`.
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Active. **TeamPlayer Task-ID:** `137ee4bf-dfa9-4364-81c4-ca21edf7f073`.
 
 Efter F-58. Versionssätt paket, verifiera bygge och återläsning. Publicera tagg och artefakter först från verifierad main vid E-13:s slutleverans.
 
@@ -2499,4 +2499,4 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 69 | F-56 | Task/feature | Arkivera provresultat och städa TeamPlayer | E-13 | 13 | 31ec43be-d571-4a25-8136-b543611018fb | P1 | Done | — | 2/2 | F-55 | Granskad och integrerad i f4160c97 |
 | 70 | F-57 | Task/feature | Städa integrerade worktrees och gamla testmiljöer | E-13 | 13 | c5becda8-62df-488c-9330-693298b24b80 | P1 | Done | — | 2/2 | F-56 | Granskad och integrerad i edd8026b |
 | 71 | F-58 | Task/feature | Dokumentera V1 och kör regression | E-13 | 13 | f5b43d50-f8d9-4890-afc0-674c13720b13 | P0 | Done | — | 2/2 | F-57 | Granskad och integrerad i 0d69477f |
-| 72 | F-59 | Task/feature | Förbered officiell V1-release och återställningspunkt | E-13 | 13 | 137ee4bf-dfa9-4364-81c4-ca21edf7f073 | P0 | Planned | — | 0/2 | F-58 | — |
+| 72 | F-59 | Task/feature | Förbered officiell V1-release och återställningspunkt | E-13 | 13 | 137ee4bf-dfa9-4364-81c4-ca21edf7f073 | P0 | Active | — | 0/2 | F-58 | Worker |
