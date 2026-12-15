@@ -27,6 +27,7 @@ MVP gäller ett repository, en aktiv epic och maximalt två aktiva Workers. Coor
 | Kanban och parallellitet | E-08 | TeamPlayer, två Workers, beroenden, Attention och samma-session-resume. |
 | Första autonoma version | E-10 | Integration Agent och Coordinator driver hela epicflödet till main och nästa epic. |
 | Robust drift | E-12 | Recovery, samtidighetsskydd, felhantering, audit och verifierad återställning. |
+| V1-release | E-13 | [Driftinstruktion](docs/recovery/V1.md), pilotuppföljning, arkiv och verifierad release. |
 
 Flera samtidiga epics, fler än två Workers, tasks över flera repositories, dynamisk scaling och automatisk konfliktlösning på epicnivå ligger utanför denna leverans. De ska få en separat backlogg om omfattningen senare utökas.
 
@@ -92,15 +93,15 @@ Backloggen är upplagd i TeamPlayer och epic/taskkopplingar, tilldelning, beskri
 
 **Projekt:** HerdrCoordinator. **Projekt-ID:** `d2ee4c75-7b80-465f-83ac-1750854a8e80`. **Utförare:** `blitterbot@gmail.com`. **Verifierat användar-ID:** `105f26a7-0648-438d-94fd-3260ac3af4ee`.
 
-Samtliga 50 tasks har `executionOwnerKind=User` och det verifierade kontot som utförare. Skapandets valideringsansvar är också satt till detta användarkonto. Detta är administrativ tilldelning; kodgranskning och integration följer fortfarande agentrollerna i arbetsprocessen. TeamPlayers board epics har inget tilldelningsfält; kontot anges som ansvarigt i varje epicbeskrivning. De har ett verifierat status-/versionsfält och statusverktyget update_epic_status. Coordinator synkar epicstatus med denna backlogg utifrån faktiskt arbete, Git-/review-/testunderlag och senare EpicRun.
+Samtliga 59 tasks har `executionOwnerKind=User` och det verifierade kontot som utförare. Skapandets valideringsansvar är också satt till detta användarkonto. Detta är administrativ tilldelning; kodgranskning och integration följer fortfarande agentrollerna i arbetsprocessen. TeamPlayers board epics har inget tilldelningsfält; kontot anges som ansvarigt i varje epicbeskrivning. De har ett verifierat status-/versionsfält och statusverktyget update_epic_status. Coordinator synkar epicstatus med denna backlogg utifrån faktiskt arbete, Git-/review-/testunderlag och senare EpicRun.
 
 **Avstämning av epicstatus och beskrivningar (2026-10-07):** TeamPlayers statusfält är återlästa: E-01 Done, E-02 InProgress/Active och E-03–E-12 Pending/Planned. Efter MCP-uppdateringen har alla 12 epicbeskrivningar synkats via `update_epic_details(projectId, epicId, version, description)` med färsk version och exakt återläst text. Beskrivningarna har rätt epic-ID, status, scope, beroenden, acceptans och regler för Planned/Active/Done. E-01 har verifierad PR/main-leverans och tre uppfyllda kriterier; E-02 har F-05:s integrationsunderlag och ett uppfyllt kriterium. Det tidigare hindret med saknat redigeringsverktyg/HTTP 403 vid REST-läsning är löst genom MCP och kräver ingen REST-skrivning. Epicstatusarna är oförändrade och ingen implementationstask har startats.
 
 Tasktypen är `Task`. Prioritet mappas `P0 → Critical`, `P1 → High`, `P2 → Medium`, `P3 → Low`. Kanbankolumnen Planned representeras av API-status Pending. Använd det verifierade API-kontraktet vid kommande statusändringar.
 
-Varje task har en sammanhängande Codex-beskrivning med syfte, mål, scope, konkreta arbetssteg, förväntat beteende, tekniska krav, beroenden, källfiler, acceptans, testinstruktioner och leveransregler. De 150 taskkriterierna finns dessutom i TeamPlayers särskilda acceptansfält; epicernas 36 kriterier finns i epicbeskrivningarna.
+Varje task har en sammanhängande Codex-beskrivning med syfte, mål, scope, konkreta arbetssteg, förväntat beteende, tekniska krav, beroenden, källfiler, acceptans, testinstruktioner och leveransregler. De 168 taskkriterierna finns dessutom i TeamPlayers särskilda acceptansfält; epicernas 39 kriterier finns i denna backlogg.
 
-Totalt 227 taskberoenden är registrerade. Ett beroende på en föregående epic representeras i TeamPlayer av beroenden till samtliga dess tasks. Detta är en startspärr som kompletteras med kravet på verifierad epicmerge till main i varje taskbeskrivning; task-Done ensam bevisar inte den main-mergen.
+Totalt 236 taskberoenden är registrerade. F-51 bygger på F-50 och den verifierade main-leveransen av E-12. I E-01–E-12 representeras ett beroende på en föregående epic i TeamPlayer av beroenden till samtliga dess tasks. Detta är en startspärr som kompletteras med kravet på verifierad epicmerge till main i varje taskbeskrivning; task-Done ensam bevisar inte den main-mergen.
 
 ## Planeringsbeslut och externa förutsättningar
 
@@ -2379,7 +2380,7 @@ Efter F-56. Kontrollera ägare, ändringar, processer och mergehistorik. Säkerh
 
 ### Task F-58 Dokumentera V1 och kör regression
 
-**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `f5b43d50-f8d9-4890-afc0-674c13720b13`.
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Active. **TeamPlayer Task-ID:** `f5b43d50-f8d9-4890-afc0-674c13720b13`.
 
 Efter F-57. Dokumentera drift, avgränsningar och reproducerbar kontroll. Kör låst testsvit och statiska kontroller på Pi.
 
@@ -2496,5 +2497,5 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 68 | F-55 | Task/feature | Verifiera avslutade körningar och journalstatus | E-13 | 13 | aa09a77f-19bb-4184-8c2e-1e7bfd14822e | P1 | Done | — | 2/2 | F-54 | Granskad och integrerad i 3ac36a1a |
 | 69 | F-56 | Task/feature | Arkivera provresultat och städa TeamPlayer | E-13 | 13 | 31ec43be-d571-4a25-8136-b543611018fb | P1 | Done | — | 2/2 | F-55 | Granskad och integrerad i f4160c97 |
 | 70 | F-57 | Task/feature | Städa integrerade worktrees och gamla testmiljöer | E-13 | 13 | c5becda8-62df-488c-9330-693298b24b80 | P1 | Done | — | 2/2 | F-56 | Granskad och integrerad i edd8026b |
-| 71 | F-58 | Task/feature | Dokumentera V1 och kör regression | E-13 | 13 | f5b43d50-f8d9-4890-afc0-674c13720b13 | P0 | Planned | — | 0/2 | F-57 | — |
+| 71 | F-58 | Task/feature | Dokumentera V1 och kör regression | E-13 | 13 | f5b43d50-f8d9-4890-afc0-674c13720b13 | P0 | Active | — | 0/2 | F-57 | Worker |
 | 72 | F-59 | Task/feature | Förbered officiell V1-release och återställningspunkt | E-13 | 13 | 137ee4bf-dfa9-4364-81c4-ca21edf7f073 | P0 | Planned | — | 0/2 | F-58 | — |

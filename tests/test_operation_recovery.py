@@ -138,13 +138,10 @@ def test_task_delivery_recovers_actual_merge_only_missing_steps_and_bound_tests(
                 return finish_test(op, status, **kwargs)
             patch.setattr(merger.git_manager, "_finish", lost)
         else:
-            import subprocess
-            actual_run = subprocess.run
             def lost(command, *args, **kwargs):
-                if tuple(command) == tuple(merger.git_manager.test_command):
-                    raise RuntimeError("controlled unknown test process")
-                return actual_run(command, *args, **kwargs)
-            patch.setattr("orchestrator.application.task_merge_service.subprocess.run", lost)
+                assert tuple(command) == tuple(merger.git_manager.test_command)
+                raise RuntimeError("controlled unknown test process")
+            patch.setattr("orchestrator.application.task_merge_service.run_command", lost)
         with pytest.raises(RuntimeError, match="controlled"):
             merger.merge(actor, t.id, key="original-delivery", verification_key="original-test")
     merge = original(control, "task_merge")

@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import select
 import shutil
 import subprocess
 import sys
@@ -23,7 +24,9 @@ def running_image(tmp_path, monkeypatch):
     operator.mkdir()
     work.mkdir()
     source, binary = operator / "wait.c", operator / "codex"
-    source.write_text("#include <unistd.h>\nint main(void) { for (;;) pause(); }\n")
+    source.write_text(
+        '#include <unistd.h>\nint main(void) { write(1, "R", 1); for (;;) pause(); }\n'
+    )
     subprocess.run([compiler, str(source), "-o", str(binary)], check=True, capture_output=True)
     tools = operator / "tools"
     tools.mkdir(mode=0o700)
@@ -36,7 +39,7 @@ def running_image(tmp_path, monkeypatch):
                            mcp=CodexMCPLaunch(command=sys.executable, args=("/operator/host.py",)))
     argv = [str(binary), *adapter._launch_args(str(work))]
     proc = subprocess.Popen(argv, cwd=work, stdin=subprocess.DEVNULL,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     binding = dict(workspace_id="w1", tab_id="w1:t1", pane_id="w1:p1", terminal_id="term1")
     agent = binding | dict(name="own", agent="codex", cwd=str(work), foreground_cwd=str(work),
                            interactive_ready=True, agent_status="done")
@@ -48,6 +51,9 @@ def running_image(tmp_path, monkeypatch):
                         lambda name: str(binary) if name == "codex" else which(name))
     monkeypatch.setattr(adapter, "process_info", lambda _: info)
     try:
+        # Do not sample /proc during exec. Wait until the test ELF enters main.
+        assert select.select([proc.stdout], [], [], 5)[0]
+        assert proc.stdout.read(1) == b"R"
         before = adapter.verify_agent(agent, binding, str(work), "own")
         replacement = operator / "replacement"
         shutil.copyfile("/usr/bin/true", replacement)
@@ -56,6 +62,7 @@ def running_image(tmp_path, monkeypatch):
         assert Path(f"/proc/{proc.pid}/exe").readlink().name.endswith("(deleted)")
         yield adapter, agent, binding, work, info, before
     finally:
+        proc.stdout.close()
         proc.terminate()
         proc.wait(timeout=5)
 
