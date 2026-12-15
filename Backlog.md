@@ -2309,7 +2309,7 @@ V1 avser ett repo med två Workers. För varje task gäller den manuella bootstr
 
 ### Task F-51 Dokumentera MANUAL-01 och pilotens avvikelser
 
-**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `0d67ea22-9e67-4519-b847-eb33deb61b53`.
+**Epic/fas/prioritet:** E-13 / 13 / P0. **Kanban-status:** Active. **TeamPlayer Task-ID:** `0d67ea22-9e67-4519-b847-eb33deb61b53`.
 
 Efter F-50. Jämför operatörsanteckningar, Git, slutprov och TeamPlayer. Beskriv manuella ingrepp och återstående risker utan rå sessionstext.
 
@@ -2482,12 +2482,12 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 61 | F-49 | Task/feature | Gör runtime och auditlogg tillräckliga för felsökning | E-12 | 12 | a57a04a3-af85-4742-b93e-b4591906915a | P1 | Done | — | 3/3 | E-11, F-48 | Integrerad via 63ff932. 14 eftertester och R5-audit godkända. |
 | 62 | F-50 | Task/feature | Verifiera robust drift och dokumentera återställning | E-12 | 12 | 98fb1a30-c456-4e69-b45d-b0778dd84e66 | P1 | Done | — | 3/3 | E-11, F-49, X-01, X-02, X-03 | Integrerad via 1547c70. Restore, samlad matris och 12 eftertester godkända. |
 | 63 | E-13 | Epic | Stabilisera och avsluta V1 | — | 13 | 41825398-0a29-48ea-a359-36d1eacaad23 | P0 | Active | — | 0/3 | E-12 | MANUAL-01 |
-| 63 | F-51 | Task/feature | Dokumentera MANUAL-01 och pilotens avvikelser | E-13 | 13 | 0d67ea22-9e67-4519-b847-eb33deb61b53 | P0 | Planned | — | 0/2 | F-50 | — |
-| 64 | F-52 | Task/feature | Lås Codex-runtime per installation | E-13 | 13 | 7bcbda90-605f-4210-8a76-200119e14345 | P0 | Planned | — | 0/2 | F-51 | — |
-| 65 | F-53 | Task/feature | Förbered Worker-miljön automatiskt | E-13 | 13 | 00b1f226-db4f-4662-926a-d791c35846d0 | P0 | Planned | — | 0/2 | F-52 | — |
-| 66 | F-54 | Task/feature | Hantera commit före startkvittens | E-13 | 13 | 3aa8b003-2950-4e58-8020-b15a6233936e | P0 | Planned | — | 0/2 | F-53 | — |
-| 67 | F-55 | Task/feature | Verifiera avslutade körningar och journalstatus | E-13 | 13 | aa09a77f-19bb-4184-8c2e-1e7bfd14822e | P1 | Planned | — | 0/2 | F-54 | — |
-| 68 | F-56 | Task/feature | Arkivera provresultat och städa TeamPlayer | E-13 | 13 | 31ec43be-d571-4a25-8136-b543611018fb | P1 | Planned | — | 0/2 | F-55 | — |
-| 69 | F-57 | Task/feature | Städa integrerade worktrees och gamla testmiljöer | E-13 | 13 | c5becda8-62df-488c-9330-693298b24b80 | P1 | Planned | — | 0/2 | F-56 | — |
-| 70 | F-58 | Task/feature | Dokumentera V1 och kör regression | E-13 | 13 | f5b43d50-f8d9-4890-afc0-674c13720b13 | P0 | Planned | — | 0/2 | F-57 | — |
-| 71 | F-59 | Task/feature | Förbered officiell V1-release och återställningspunkt | E-13 | 13 | 137ee4bf-dfa9-4364-81c4-ca21edf7f073 | P0 | Planned | — | 0/2 | F-58 | — |
+| 64 | F-51 | Task/feature | Dokumentera MANUAL-01 och pilotens avvikelser | E-13 | 13 | 0d67ea22-9e67-4519-b847-eb33deb61b53 | P0 | Active | — | 0/2 | F-50 | Worker |
+| 65 | F-52 | Task/feature | Lås Codex-runtime per installation | E-13 | 13 | 7bcbda90-605f-4210-8a76-200119e14345 | P0 | Planned | — | 0/2 | F-51 | — |
+| 66 | F-53 | Task/feature | Förbered Worker-miljön automatiskt | E-13 | 13 | 00b1f226-db4f-4662-926a-d791c35846d0 | P0 | Planned | — | 0/2 | F-52 | — |
+| 67 | F-54 | Task/feature | Hantera commit före startkvittens | E-13 | 13 | 3aa8b003-2950-4e58-8020-b15a6233936e | P0 | Planned | — | 0/2 | F-53 | — |
+| 68 | F-55 | Task/feature | Verifiera avslutade körningar och journalstatus | E-13 | 13 | aa09a77f-19bb-4184-8c2e-1e7bfd14822e | P1 | Planned | — | 0/2 | F-54 | — |
+| 69 | F-56 | Task/feature | Arkivera provresultat och städa TeamPlayer | E-13 | 13 | 31ec43be-d571-4a25-8136-b543611018fb | P1 | Planned | — | 0/2 | F-55 | — |
+| 70 | F-57 | Task/feature | Städa integrerade worktrees och gamla testmiljöer | E-13 | 13 | c5becda8-62df-488c-9330-693298b24b80 | P1 | Planned | — | 0/2 | F-56 | — |
+| 71 | F-58 | Task/feature | Dokumentera V1 och kör regression | E-13 | 13 | f5b43d50-f8d9-4890-afc0-674c13720b13 | P0 | Planned | — | 0/2 | F-57 | — |
+| 72 | F-59 | Task/feature | Förbered officiell V1-release och återställningspunkt | E-13 | 13 | 137ee4bf-dfa9-4364-81c4-ca21edf7f073 | P0 | Planned | — | 0/2 | F-58 | — |
