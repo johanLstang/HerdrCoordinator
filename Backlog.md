@@ -2303,7 +2303,7 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 V1 avser ett repo med två Workers. För varje task gäller den manuella bootstrapen i AGENTS.md med separat GitAdapter-review. V2 ingår inte.
 
-- [ ] **E-13.A1** Pilotens tekniska avvikelser har verifierade skydd.
+- [x] **E-13.A1** Pilotens tekniska avvikelser har verifierade skydd.
 - [ ] **E-13.A2** Provdata är säkrade och städningen kontrollerad.
 - [ ] **E-13.A3** Regression, PR, slutreview, main-merge och publicerad v1.0.0 kan verifieras och återställas.
 
@@ -2349,12 +2349,13 @@ Efter F-53. Skilj för tidig commit från obehörigt anrop. Säkerställ återf�
 
 ### Task F-55 Verifiera avslutade körningar och journalstatus
 
-**Epic/fas/prioritet:** E-13 / 13 / P1. **Kanban-status:** Active. **TeamPlayer Task-ID:** `aa09a77f-19bb-4184-8c2e-1e7bfd14822e`.
+**Epic/fas/prioritet:** E-13 / 13 / P1. **Kanban-status:** Done. **TeamPlayer Task-ID:** `aa09a77f-19bb-4184-8c2e-1e7bfd14822e`.
 
 Efter F-54. Jämför MANUAL-01 med audit och recovery. Särskilj passiv schemaläggning från ofärdiga operationer utan att skriva om pilotdata.
 
-- [ ] **F-55.A1** Avslutad leverans kan förklaras utan falskt larm.
-- [ ] **F-55.A2** Verkligt oklara operationer förblir synliga.
+- [x] **F-55.A1** Avslutad leverans kan förklaras utan falskt larm.
+- [x] **F-55.A2** Verkligt oklara operationer förblir synliga.
+**READY_FOR_REVIEW → godkänd.** Task `3c58265da9fbb4beb550fa53de0847c39bb4493d` mot epic `ebbdca7ed383805e4ee6b99d9e535b89eed3c4a3`. Merge `3ac36a1a9bb3b8acfb9ddcc9c67bb2ce06d7faa6`. uv run --locked pytest -q tests/test_audit.py gav 2 godkända. export_audit för MANUAL-01 gav 49 beslut, 2 registreringar och 0 öppna effekter. SQLite oförändrad. Exit 0 på Pi.
 
 ### Task F-56 Arkivera provresultat och städa TeamPlayer
 
@@ -2485,12 +2486,12 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 60 | F-48 | Task/feature | Verifiera idempotens och Git skydd vid konkurrerande ändringar | E-12 | 12 | fc88a25c-6fdc-468d-a817-145b88ccec19 | P0 | Done | — | 3/3 | E-11, F-47 | Integrerad via 193984f. 19 godkända eftertester. |
 | 61 | F-49 | Task/feature | Gör runtime och auditlogg tillräckliga för felsökning | E-12 | 12 | a57a04a3-af85-4742-b93e-b4591906915a | P1 | Done | — | 3/3 | E-11, F-48 | Integrerad via 63ff932. 14 eftertester och R5-audit godkända. |
 | 62 | F-50 | Task/feature | Verifiera robust drift och dokumentera återställning | E-12 | 12 | 98fb1a30-c456-4e69-b45d-b0778dd84e66 | P1 | Done | — | 3/3 | E-11, F-49, X-01, X-02, X-03 | Integrerad via 1547c70. Restore, samlad matris och 12 eftertester godkända. |
-| 63 | E-13 | Epic | Stabilisera och avsluta V1 | — | 13 | 41825398-0a29-48ea-a359-36d1eacaad23 | P0 | Active | — | 0/3 | E-12 | MANUAL-01 |
+| 63 | E-13 | Epic | Stabilisera och avsluta V1 | — | 13 | 41825398-0a29-48ea-a359-36d1eacaad23 | P0 | Active | — | 1/3 | E-12 | MANUAL-01 |
 | 64 | F-51 | Task/feature | Dokumentera MANUAL-01 och pilotens avvikelser | E-13 | 13 | 0d67ea22-9e67-4519-b847-eb33deb61b53 | P0 | Done | — | 2/2 | F-50 | Granskad och integrerad i d4ead3f8 |
 | 65 | F-52 | Task/feature | Lås Codex-runtime per installation | E-13 | 13 | 7bcbda90-605f-4210-8a76-200119e14345 | P0 | Done | — | 2/2 | F-51 | Granskad och integrerad i 1e899834 |
 | 66 | F-53 | Task/feature | Förbered Worker-miljön automatiskt | E-13 | 13 | 00b1f226-db4f-4662-926a-d791c35846d0 | P0 | Done | — | 2/2 | F-52 | Granskad och integrerad i a6a476ee |
 | 67 | F-54 | Task/feature | Hantera commit före startkvittens | E-13 | 13 | 3aa8b003-2950-4e58-8020-b15a6233936e | P0 | Done | — | 2/2 | F-53 | Granskad och integrerad i 58d3ea9a |
-| 68 | F-55 | Task/feature | Verifiera avslutade körningar och journalstatus | E-13 | 13 | aa09a77f-19bb-4184-8c2e-1e7bfd14822e | P1 | Active | — | 0/2 | F-54 | Worker |
+| 68 | F-55 | Task/feature | Verifiera avslutade körningar och journalstatus | E-13 | 13 | aa09a77f-19bb-4184-8c2e-1e7bfd14822e | P1 | Done | — | 2/2 | F-54 | Granskad och integrerad i 3ac36a1a |
 | 69 | F-56 | Task/feature | Arkivera provresultat och städa TeamPlayer | E-13 | 13 | 31ec43be-d571-4a25-8136-b543611018fb | P1 | Planned | — | 0/2 | F-55 | — |
 | 70 | F-57 | Task/feature | Städa integrerade worktrees och gamla testmiljöer | E-13 | 13 | c5becda8-62df-488c-9330-693298b24b80 | P1 | Planned | — | 0/2 | F-56 | — |
 | 71 | F-58 | Task/feature | Dokumentera V1 och kör regression | E-13 | 13 | f5b43d50-f8d9-4890-afc0-674c13720b13 | P0 | Planned | — | 0/2 | F-57 | — |
