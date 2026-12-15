@@ -2369,7 +2369,7 @@ Efter F-55. Säkra lokala provleveranser och boardhistorik. Identifiera och mär
 
 ### Task F-57 Städa integrerade worktrees och gamla testmiljöer
 
-**Epic/fas/prioritet:** E-13 / 13 / P1. **Kanban-status:** Planned. **TeamPlayer Task-ID:** `c5becda8-62df-488c-9330-693298b24b80`.
+**Epic/fas/prioritet:** E-13 / 13 / P1. **Kanban-status:** Active. **TeamPlayer Task-ID:** `c5becda8-62df-488c-9330-693298b24b80`.
 
 Efter F-56. Kontrollera ägare, ändringar, processer och mergehistorik. Säkerhetskopiera före städning. Redovisa undantag.
 
@@ -2494,6 +2494,6 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 67 | F-54 | Task/feature | Hantera commit före startkvittens | E-13 | 13 | 3aa8b003-2950-4e58-8020-b15a6233936e | P0 | Done | — | 2/2 | F-53 | Granskad och integrerad i 58d3ea9a |
 | 68 | F-55 | Task/feature | Verifiera avslutade körningar och journalstatus | E-13 | 13 | aa09a77f-19bb-4184-8c2e-1e7bfd14822e | P1 | Done | — | 2/2 | F-54 | Granskad och integrerad i 3ac36a1a |
 | 69 | F-56 | Task/feature | Arkivera provresultat och städa TeamPlayer | E-13 | 13 | 31ec43be-d571-4a25-8136-b543611018fb | P1 | Done | — | 2/2 | F-55 | Granskad och integrerad i f4160c97 |
-| 70 | F-57 | Task/feature | Städa integrerade worktrees och gamla testmiljöer | E-13 | 13 | c5becda8-62df-488c-9330-693298b24b80 | P1 | Planned | — | 0/2 | F-56 | — |
+| 70 | F-57 | Task/feature | Städa integrerade worktrees och gamla testmiljöer | E-13 | 13 | c5becda8-62df-488c-9330-693298b24b80 | P1 | Active | — | 0/2 | F-56 | Worker |
 | 71 | F-58 | Task/feature | Dokumentera V1 och kör regression | E-13 | 13 | f5b43d50-f8d9-4890-afc0-674c13720b13 | P0 | Planned | — | 0/2 | F-57 | — |
 | 72 | F-59 | Task/feature | Förbered officiell V1-release och återställningspunkt | E-13 | 13 | 137ee4bf-dfa9-4364-81c4-ca21edf7f073 | P0 | Planned | — | 0/2 | F-58 | — |
