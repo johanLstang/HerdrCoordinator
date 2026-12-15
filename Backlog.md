@@ -2,7 +2,7 @@
 
 HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. Denna backlogg omfattar hela implementationsplanen: **13 epics och 59 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
 
-**E-13 Active** från 2026-12-15. **Tidigare avstämning:** TeamPlayer avstämt 2026-12-10. E01–E12 och F01–F50 är Done. E12 är verifierad på main i `da7e053` med 3/3 kriterier. [PR #12](https://github.com/johanLstang/HerdrCoordinator/pull/12). [Slutverifiering](docs/reviews/E-12-final.md).
+**TeamPlayer avstämt 2026-12-15.** E-01–E-13 och F-01–F-59 är Done. [PR #13](https://github.com/johanLstang/HerdrCoordinator/pull/13) mergades till `725d716`. [Release v1.0.0](https://github.com/johanLstang/HerdrCoordinator/releases/tag/v1.0.0) · [Slutverifiering](docs/reviews/E-13-final.md).
 
 ## Styrande underlag
 
@@ -2300,13 +2300,13 @@ Epicen följer dessutom den gemensamma definitionen av Done. Acceptansen verifie
 
 ## Epic E-13 Stabilisera och avsluta V1
 
-**TeamPlayer Epic-ID:** `41825398-0a29-48ea-a359-36d1eacaad23`. **Kanban-status:** Active. **Beroende:** E-12. Bas `5aa08a2`.
+**TeamPlayer Epic-ID:** `41825398-0a29-48ea-a359-36d1eacaad23`. **Kanban-status:** Done. **Beroende:** E-12. Bas `5aa08a2`. [PR #13 och 3/3 kriterier](docs/reviews/E-13-final.md). Merge `725d71671d15c4f3d9765aacf35e325d74482190`.
 
 V1 avser ett repo med två Workers. För varje task gäller den manuella bootstrapen i AGENTS.md med separat GitAdapter-review. V2 ingår inte.
 
 - [x] **E-13.A1** Pilotens tekniska avvikelser har verifierade skydd.
 - [x] **E-13.A2** Provdata är säkrade och städningen kontrollerad.
-- [ ] **E-13.A3** Regression, PR, slutreview, main-merge och publicerad v1.0.0 kan verifieras och återställas.
+- [x] **E-13.A3** Regression, PR, slutreview, main-merge och publicerad v1.0.0 kan verifieras och återställas.
 
 ### Task F-51 Dokumentera MANUAL-01 och pilotens avvikelser
 
@@ -2425,7 +2425,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 
 ## Kanbanöversikt
 
-**E-13 Active** från 2026-12-15. **Tidigare avstämning:** TeamPlayer avstämt 2026-12-10. E01–E12 och F01–F50 är Done. E12 är verifierad på main i `da7e053` med 3/3 kriterier. [PR #12](https://github.com/johanLstang/HerdrCoordinator/pull/12). [Slutverifiering](docs/reviews/E-12-final.md).
+**TeamPlayer avstämt 2026-12-15.** E-01–E-13 och F-01–F-59 är Done. [PR #13](https://github.com/johanLstang/HerdrCoordinator/pull/13) mergades till `725d716`. [Release v1.0.0](https://github.com/johanLstang/HerdrCoordinator/releases/tag/v1.0.0) · [Slutverifiering](docs/reviews/E-13-final.md).
 
 | Ordning | ID | Typ | Namn | Epic | Fas | TeamPlayer-ID | Prioritet | Kanban-status | Körbar | Verifierat | Beroende eller blockerare | Nästa steg |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -2491,7 +2491,7 @@ E-03 är Done efter PR #3/main-merge 0395728 och 262 sluttester. Fortsätt direk
 | 60 | F-48 | Task/feature | Verifiera idempotens och Git skydd vid konkurrerande ändringar | E-12 | 12 | fc88a25c-6fdc-468d-a817-145b88ccec19 | P0 | Done | — | 3/3 | E-11, F-47 | Integrerad via 193984f. 19 godkända eftertester. |
 | 61 | F-49 | Task/feature | Gör runtime och auditlogg tillräckliga för felsökning | E-12 | 12 | a57a04a3-af85-4742-b93e-b4591906915a | P1 | Done | — | 3/3 | E-11, F-48 | Integrerad via 63ff932. 14 eftertester och R5-audit godkända. |
 | 62 | F-50 | Task/feature | Verifiera robust drift och dokumentera återställning | E-12 | 12 | 98fb1a30-c456-4e69-b45d-b0778dd84e66 | P1 | Done | — | 3/3 | E-11, F-49, X-01, X-02, X-03 | Integrerad via 1547c70. Restore, samlad matris och 12 eftertester godkända. |
-| 63 | E-13 | Epic | Stabilisera och avsluta V1 | — | 13 | 41825398-0a29-48ea-a359-36d1eacaad23 | P0 | Active | — | 2/3 | E-12 | MANUAL-01 |
+| 63 | E-13 | Epic | Stabilisera och avsluta V1 | — | 13 | 41825398-0a29-48ea-a359-36d1eacaad23 | P0 | Done | — | 3/3 | E-12 | PR #13, merge 725d716, v1.0.0 verifierad. |
 | 64 | F-51 | Task/feature | Dokumentera MANUAL-01 och pilotens avvikelser | E-13 | 13 | 0d67ea22-9e67-4519-b847-eb33deb61b53 | P0 | Done | — | 2/2 | F-50 | Granskad och integrerad i d4ead3f8 |
 | 65 | F-52 | Task/feature | Lås Codex-runtime per installation | E-13 | 13 | 7bcbda90-605f-4210-8a76-200119e14345 | P0 | Done | — | 2/2 | F-51 | Granskad och integrerad i 1e899834 |
 | 66 | F-53 | Task/feature | Förbered Worker-miljön automatiskt | E-13 | 13 | 00b1f226-db4f-4662-926a-d791c35846d0 | P0 | Done | — | 2/2 | F-52 | Granskad och integrerad i a6a476ee |
