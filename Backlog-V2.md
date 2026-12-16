@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-64 klar i E-15.** Nästa kandidat är [F-65](#f-65).
+**Pågår · [F-65](#f-65)** i [E-15](#e-15). Registrera TeamPlayer och skydda AgentCoordinator-katalogen.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -23,6 +23,8 @@ Följ [V2-planen](Implementationsplan-V2.md) §§1–5, [Herdr-arbetsflödet](He
 5. Coordinator gör samlad build, acceptans, slutreview, PR och verifierad merge till main. Registrera PR, merge-SHA och slutprov. Synka status och epicbeskrivning med färsk version och återläsning. Epicens verifieringsantal räknas från dess tre egna kriterier.
 
 Verifiera med versionslåset och [README](README.md), exempelvis `uv run --locked pytest`, `uv run --locked ruff check .` och `uv build --offline` när respektive kontroll är relevant. Använd separata provrepon och kort. Skydda hemligheter, användarens lokala arbete och V1-arkivet. Registrera schemaändringar och återställningsprov i samma feature som inför ändringen.
+
+**Beslut 2026-12-16** · V2-proven använder TeamPlayer-projektet HerdrCoordinator. Reservera egna prov-epics och nya kort per lokalt projekt. Verifiera lokalt projekt-ID, tillåtna epic- och task-ID:n före skrivning. Ändra inga produktkort eller historiska prov i en provkörning.
 
 ## Prioriterad leveransplan
 
@@ -248,9 +250,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat Git-kommandon, vald katalo
 <a id="f-65"></a>
 ### Task F-65 · Registrera TeamPlayer och skydda AgentCoordinator-katalogen
 
-**E-15 · Fas 15 · P0 · Planned** · TeamPlayer Task-ID `dcdb8186-3a55-465f-b14c-54cfd960eec9`
+**E-15 · Fas 15 · P0 · Active** · TeamPlayer Task-ID `dcdb8186-3a55-465f-b14c-54cfd960eec9`
 
-**Beroenden** · F-64. E-14 ska vara verifierad och mergad till main. F-64 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-64.
+**Beroenden** · F-64. E-14 ska vara verifierad och mergad till main. F-64 ska vara verifierad i epic-branchen. **Pågår** · `task/e15-f65` från `3130704d`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-15 och F-65, §§2, 4–5. V1-arkitekturen §§6, 11, 29–30. Branch `task/e15-f65`.
 
@@ -487,7 +489,7 @@ Lås integration per repo och bind godkännande till exakta käll- och målcommi
 
 **Resultat.** Låt användaren revidera en plan i samtalet och starta den utan att manuellt skapa kort.
 
-**Förutsättningar och gräns.** E-17 ska vara verifierad på main. Ett separat TeamPlayer-projekt för skrivprov och en versionsmärkt plan. Högst ett aktivt uppdrag.
+**Förutsättningar och gräns.** E-17 ska vara verifierad på main. En egen prov-epic med nya kort i TeamPlayer-projektet HerdrCoordinator för skrivprov och en versionsmärkt plan. Högst ett aktivt uppdrag.
 
 **Risk och åtgärd.** Timeout kan inträffa efter att ett kort skapats. Bevara skapandenyckel och läs tillbaka före återförsök.
 
@@ -961,7 +963,7 @@ Kör första start och återanslutning för ny och befintlig katalog. Verifiera 
 
 **Arbetsinstruktion för Codex**
 
-Kör A–H enligt Implementationsplan-V2.md §5 på Pi med samma installerade kandidat i två isolerade projekt med skilda boardkopplingar. Bevara V1-piloten och använd egna prov-ID:n. Låt användaren ge uppdrag och svara i Coordinatorns samtal.
+Kör A–H enligt Implementationsplan-V2.md §5 på Pi med samma installerade kandidat i två isolerade lokala projekt med varsin prov-epic och skilda task-ID:n i TeamPlayer-projektet HerdrCoordinator. Bevara V1-piloten och använd egna prov-ID:n. Låt användaren ge uppdrag och svara i Coordinatorns samtal.
 
 Spara sanerade provprotokoll, kandidatens hash, tidslinjer, resursmått, commits och operatörens bedömning. Rätta avvikelser inom scope, bygg ny kandidat vid kodändring och kör om berörda fall i båda projekten.
 
@@ -1013,7 +1015,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Active | E-14 | — | 1/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
 | 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Done | F-60, F-61, F-62 | — | 3/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
 | 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Done | F-63 | — | 3/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
-| 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Planned | F-64 | Nej | 0/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
+| 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Active | F-64 | Pågår | 0/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
 | 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Planned | E-15 | — | 0/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Planned | F-63, F-64, F-65 | Nej | 0/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
 | 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Planned | F-66 | Nej | 0/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |

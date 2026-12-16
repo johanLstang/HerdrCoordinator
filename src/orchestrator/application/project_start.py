@@ -1,5 +1,6 @@
 """Read-only V2 project discovery. No nested session or implicit registration."""
 
+import asyncio
 import json
 import os
 import stat
@@ -111,6 +112,7 @@ def discover(directory: Path) -> Project:
 
 def start(*, inspect_only=False):
     from orchestrator.application.git_guide import guide
+    from orchestrator.application.registration import onboard
 
     try:
         panel = current_panel()
@@ -119,6 +121,9 @@ def start(*, inspect_only=False):
         if not inspect_only:
             project, target = guide(project)
             if not target:
+                return 1
+            project = asyncio.run(onboard(project, target))
+            if not project:
                 return 1
         print(json.dumps({
             "target_branch": target,
