@@ -109,11 +109,19 @@ def discover(directory: Path) -> Project:
     return Project(directory, root, repo, read_registration(repo))
 
 
-def start():
+def start(*, inspect_only=False):
+    from orchestrator.application.git_guide import guide
+
     try:
         panel = current_panel()
         project = discover(Path.cwd())
+        target = None
+        if not inspect_only:
+            project, target = guide(project)
+            if not target:
+                return 1
         print(json.dumps({
+            "target_branch": target,
             "status": project.status, "panel": panel, "directory": str(project.directory),
             "root": project.repository.root if project.repository else None,
             "project_id": str(project.registration.project_id) if project.registration else None,
@@ -124,6 +132,9 @@ def start():
               "och kör herdr-coordinator start där.")
     except DiscoveryError as exc:
         print(f"{exc} · Kontrollera Git-roten och projektets registrering innan du fortsätter.")
+    except (KeyboardInterrupt, EOFError):
+        print("Avbrutet. Kör start igen för att läsa av befintligt Git-läge.")
+        return 1
     except (OSError, GitError):
         print("PROJECT_DISCOVERY_FAILED · Kontrollera behörigheter och Git-metadata.")
     return 2
