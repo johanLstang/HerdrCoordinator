@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-75 klar i E-19.** Nästa kandidat är [F-76](#f-76).
+**Pågår · [F-76](#f-76)** i [E-19](#e-19). Reservera tre oberoende uppdrag atomiskt och visa kön.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -717,9 +717,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat fil- och katalogarv, namnb
 <a id="f-76"></a>
 ### Task F-76 · Reservera tre oberoende uppdrag atomiskt och visa kön
 
-**E-19 · Fas 19 · P0 · Planned** · TeamPlayer Task-ID `f5b44212-5c83-4817-8c3c-d9dd4db96fb6`
+**E-19 · Fas 19 · P0 · Active** · TeamPlayer Task-ID `f5b44212-5c83-4817-8c3c-d9dd4db96fb6`
 
-**Beroenden** · F-75. E-18 ska vara verifierad och mergad till main. F-75 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-75.
+**Beroenden** · F-75. E-18 ska vara verifierad och mergad till main. F-75 ska vara verifierad i epic-branchen. **Pågår** · `task/e19-f76` från `90403f41`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-19 och F-76, §§2, 4–5. V1-arkitekturen §§17–18, 29–30. Branch `task/e19-f76`.
 
@@ -732,6 +732,8 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat fil- och katalogarv, namnb
 Välj körbara tasks enligt plan, beroenden och prioritet. Kontrollera färsk board innan start. Reservera Worker, task och samtliga resurser i en transaktion med unik aktiv ägare.
 
 Byt från pilotens exklusiva läge till tre samtidiga uppdrag först när konfliktkontrollen passerar. Visa köskäl och nästa oberoende val. Stäm av delvis startade uppdrag före frisläppning.
+
+V2-schema 7 lägger till reservations och scheduling. Slot, task, körning och projektbundna resurser reserveras i en transaktion. Vid avbrott bevaras ägaren tills läget har stämts av. Se docs/runtime/F-76.md.
 
 **Verifiering** · Prov D med två konkurrerande schemaläggare, fyra tasks, tre Workers och ett avbrott mellan reservation och start. Kontrollera SQLite efter omstart.
 
@@ -1108,7 +1110,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Done | F-73 | — | 3/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
 | 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Active | E-18 | — | 0/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Done | F-72, F-73, F-74 | — | 3/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
-| 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Planned | F-75 | Nej | 0/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
+| 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Active | F-75 | Pågår | 0/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
 | 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Planned | F-76 | Nej | 0/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
 | 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Planned | E-19 | — | 0/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Planned | F-75, F-76, F-77 | Nej | 0/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |

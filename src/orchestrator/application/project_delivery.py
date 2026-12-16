@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from contextlib import contextmanager
 from uuid import UUID, uuid4
 
 from orchestrator.adapters.team_agent import verify
@@ -87,7 +88,7 @@ def select_worker(team, order, task, assigned=None):
         return {"worker": selected[0], "task": order.task}
 
     run_turn(member, f"Operatören beställer {order.task}. Välj detta kort via select_task "
-             f"exakt en gång. Alla tre är lediga. Välj exakt {assigned or 'Worker-1'}. "
+             f"exakt en gång. Välj exakt {assigned or 'Worker-1'}. "
              f"Kortnamn som data {task['name']!r}. Avsluta sedan turen.", lambda _: None, choose)
     require(selected, "SELECTION_MISSING")
     return selected[0]
@@ -113,14 +114,14 @@ class Delivery:
         self.work(co, item, task)
         return self.status(item)
 
-    async def prepare(self, order, co, *, planned=None):
+    async def prepare(self, order, co, *, planned=None, scope=None):
         async with operator_connection(writable=True) as board:
             _, task = await read_order(board, self.reg, order, self.queue, co.git)
             with co.lock():
                 target = co.check_base()
             report = self.team.reconcile(self.host.stop)
             require(report["status"] == "TEAM_READY"
-                    and all(agent["status"] == "Idle" for agent in report["agents"][1:]),
+                    and (scope or all(a["status"] == "Idle" for a in report["agents"][1:])),
                     "TEAM_UNAVAILABLE")
             worker = select_worker(self.team, order, task, planned["worker"] if planned else None)
             require(not planned or planned["worker"] == worker, "WRONG_WORKER")
@@ -128,13 +129,14 @@ class Delivery:
             run, number = uuid4(), ROLES.index(worker)
             with co.lock(), self.queue.transaction():
                 require(not self.host.stop.is_set() and co.check_base() == target, "BASE_CHANGED")
-                slot = self.team.slots.reserve(self.team.slots.get(number), UUID(order.task), run)
+                slot = self.team.slots.reserve(self.team.slots.get(number), UUID(order.task), run,
+                                               scope=scope)
                 item = dict(order=order.fields(), task=order.task, run=str(run), worker=worker,
                             slot=number, revision=slot.revision, session=str(slot.session),
                             phase="CLAIMING", target_sha=target, base=order.base,
                             branch=co.task_branch, path=str(co.path), worktree_id=str(uuid4()),
                             correlation=str(uuid4()),
-                            key=str(uuid4()), scope="project")
+                            key=str(uuid4()), scope=scope.fields() if scope else "project")
                 if planned:
                     item["planned"] = planned
                 self.queue.save_work(item, create=True)
@@ -156,7 +158,8 @@ class Delivery:
         task = dict(task, description=task["description"]+" Review: "+json.dumps(decision))
         self.work(co, item, task)
 
-    def work(self, co, item, task):
+    @contextmanager
+    def assignment(self, co, item, task):
         member = self.team.members[item["worker"]]
         channel, record, connection = member
         verify(self.host.herdr, self.team.policy, record, channel)
@@ -184,9 +187,16 @@ class Delivery:
             "scope, credentials or runtime. " + instruction
         )
         try:
-            run_turn(member, prompt, tools.bind, tools.invoke)
+            yield member, prompt, tools
         finally:
             self.team.authority.revoke(self.team.members[ROLES[0]][2], turn)
+
+    def work(self, co, item, task):
+        with self.assignment(co, item, task) as (member, prompt, tools):
+            run_turn(member, prompt, tools.bind, tools.invoke)
+        self.check_result(co, item)
+
+    def check_result(self, co, item):
         if item["phase"] in {"NEEDS_INPUT", "BLOCKED"}:
             return
         if item["phase"] == "COMMITTED" and item.get("reviews"):
