@@ -42,10 +42,11 @@ async def board_scope(reg):
                     and e["isArchived"] is False and scope in (e.get("description") or "")}
         cards = {t["taskId"]: t for t in tasks["tasks"] if t["epicId"] in relevant
                  and t["isArchived"] is False and t["projectId"] == pid}
-        return dict(epics={k: {f: v[f] for f in ("name", "status", "version")}
+        return dict(epics={k: {f: v[f] for f in ("name", "status", "version", "description")}
                            for k, v in relevant.items()},
                     tasks={k: {f: v[f] for f in ("name", "status", "version", "epicId",
                                                  "executionOwnerKind", "responsibleUserId",
+                                                 "description", "priority", "acceptanceCriteria",
                                                  "dependencyTaskIds")}
                            for k, v in cards.items()})
 
@@ -158,5 +159,8 @@ def conversation(host, line):
     if intent.casefold() in {"planera", "ändra"} and not line.endswith("?"):
         return propose(host, body, amend=intent.casefold() == "ändra")
     if line.casefold().startswith("kör planen "):
-        return decide(host, line.split(" ", 2)[2])
+        from orchestrator.application.plan_cards import register_cards
+
+        result = decide(host, line.split(" ", 2)[2])
+        return dict(result, cards=asyncio.run(register_cards(host)))
     return {"förtydliga": "Skriv status, planera <mål>, ändra <krav> eller kör planen <revision>."}
