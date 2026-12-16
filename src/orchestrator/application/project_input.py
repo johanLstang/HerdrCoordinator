@@ -148,22 +148,31 @@ def answer(host, body):
     return result
 
 
-def resume(host, item):
+def resume(host, item, base):
+    from orchestrator.application.parallel_plan import independent
     from orchestrator.application.project_delivery import Delivery
 
     evidence(item)
     co = checkout(host, item)
     member_for(host, item)
     task = asyncio.run(fresh_task(host, co))
-    require(item["phase"] == "ANSWERED" and co.git.head(co.branch) == item["base"]
+    schedule = host.queue.schedule(item["planned"]["revision"])
+    require((item["phase"] == "ANSWERED" or item["phase"] == "RESUMING"
+             and item["generation"] == schedule["generation"])
+            and co.git.head(co.branch) == base
             and host.team.confirm_inactive(host.team.slots.get(item["slot"])), "RESUME_UNSAFE")
     with co.lock():
         co.guard(item)
         co.verify_scope(item, [])
+        if item["base"] != base:
+            independent(co, item, base)
+            item["isolated_head"] = base
     item.update(key=str(uuid4()), correlation=str(uuid4()), report_id=str(uuid4()))
     for field in ("report_turn", "receipt", "ack"):
         item.pop(field, None)
     host.queue.save_work(item)
-    task = dict(task, description=task["description"]+" Use your acknowledged answer for event "
-                +item["questions"][-1]["reply"]["event"]+". Continue the assignment.")
+    hint = " Continue the paused assignment. Check existing files before editing."
+    if item.get("questions"):
+        hint = " Use your acknowledged answer for event "+item["questions"][-1]["reply"]["event"]
+    task = dict(task, description=task["description"]+hint)
     Delivery(host).work(co, item, task)

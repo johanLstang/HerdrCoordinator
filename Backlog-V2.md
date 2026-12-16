@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-79 klar i E-20.** Nästa kandidat är [F-80](#f-80).
+**Pågår · [F-80](#f-80)** i [E-20](#e-20). Bevara beslutslogg, paus och omplanering över omstart.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -874,9 +874,9 @@ Integration godkänner READY_FOR_REVIEW. Granskad mottagarkontroll, bevarad text
 <a id="f-80"></a>
 ### Task F-80 · Bevara beslutslogg, paus och omplanering över omstart
 
-**E-20 · Fas 20 · P1 · Planned** · TeamPlayer Task-ID `243edda2-2c20-46d7-bffc-34fb827e51a8`
+**E-20 · Fas 20 · P1 · Active** · TeamPlayer Task-ID `243edda2-2c20-46d7-bffc-34fb827e51a8`
 
-**Beroenden** · F-79. E-19 ska vara verifierad och mergad till main. F-79 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-79.
+**Beroenden** · F-79. E-19 ska vara verifierad och mergad till main. F-79 ska vara verifierad i epic-branchen. **Pågår** · `task/e20-f80` från `b68de323`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-20 och F-80, §§2, 4–5. V1-arkitekturen §§17, 23, 28, 33. Branch `task/e20-f80`.
 
@@ -889,6 +889,8 @@ Integration godkänner READY_FOR_REVIEW. Granskad mottagarkontroll, bevarad text
 Journalför beslut med aktör, tid, planrevision, fråga och berörda resurser. Återskapa läsbara loggar från SQLite. Låt användaren pausa, ändra planen och återuppta inom verifierat scope.
 
 Parkering spärrar skrivning och behåller den logiska platsen för rätt session. Kontrollera resurser och aktuell revision vid återupptagning. Låt oberoende Workers fortsätta.
+
+Schema 8 lägger till decisions med sekvens, UTC-tid, planrevision, aktör, valfritt task-ID och beslutsunderlag. AgentCoordinator/decisions/journal.json återskapas lokalt från SQLite. Paus håller platsen och stoppar verktyg. Omplanering gäller ordningen för ännu ej startade uppdrag i godkänt scope och kontrolleras med aktuell generation. Se docs/runtime/F-80.md.
 
 **Verifiering** · Prov B och E med paus under pågående uppdrag, förlorad loggfil, omplanering och tre väntande Workers. Kontrollera nya tilldelningar.
 
@@ -1139,7 +1141,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Active | E-19 | — | 2/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Done | F-75, F-76, F-77 | — | 3/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
 | 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Done | F-78 | — | 3/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
-| 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Planned | F-79 | Nej | 0/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
+| 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Active | F-79 | Pågår | 0/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
 | 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Planned | E-20 | — | 0/3 | c96308cd-4322-4d99-9834-4962672b302d |
 | 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Planned | F-78, F-79, F-80 | Nej | 0/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
 | 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Planned | F-81 | Nej | 0/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |

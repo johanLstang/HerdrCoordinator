@@ -16,9 +16,9 @@ def _digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def save(path, data):
+def save(path, data, *, indent=None):
     with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as out:
-        json.dump(data, out)
+        json.dump(data, out, indent=indent)
         out.flush()
         os.fsync(out.fileno())
     os.replace(out.name, path)

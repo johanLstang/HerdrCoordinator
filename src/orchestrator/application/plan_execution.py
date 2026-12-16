@@ -36,12 +36,16 @@ def repository(host):
 
 
 def scheduled(queue, outline, cards):
-    # Work is inserted once at reservation and updated in place. Dependencies and
-    # priorities can produce an execution order different from proposal order.
+    # Completed work follows integration order, then unfinished reservations.
+    # Older completions predate the journal and used reservation order.
     by_id = {cards[t.key]["remote"]: t for t in outline.tasks}
     require(len(by_id) == len(outline.tasks), "DUPLICATE_TASK")
     seen = set()
-    for task, in queue.db.execute("SELECT task FROM work ORDER BY rowid").fetchall():
+    rows = queue.db.execute("""
+        SELECT w.task FROM work w LEFT JOIN decisions d ON d.task=w.task AND d.kind='TASK_DONE'
+        ORDER BY CASE WHEN json_extract(w.state,'$.phase') IN ('DONE','TASK_DONE') THEN 0
+                      ELSE 1 END, d.seq, w.rowid""").fetchall()
+    for task, in rows:
         if task in by_id:
             spec = by_id[task]
             require(set(spec.depends_on) <= seen, "INVALID_DEPENDENCY_ORDER")

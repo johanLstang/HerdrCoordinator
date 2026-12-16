@@ -46,7 +46,8 @@ def checkout(host, item):
 
 def subject(co, item):
     commit = co.guard(item, clean=True)
-    require(co.git.inspect(co.epic, co.branch, clean=True) == item["base"], "STALE_EPIC")
+    require(co.git.inspect(co.epic, co.branch, clean=True) == item.get(
+        "isolated_head", item["base"]), "STALE_EPIC")
     snapshot = co.git.snapshot(
         co.path, co.task_branch, item["base"], expected_commit=commit, max_diff_bytes=65536
     )

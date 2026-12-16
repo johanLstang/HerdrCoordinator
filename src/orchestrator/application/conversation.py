@@ -181,6 +181,8 @@ def decide(host, revision):
         require(host.queue.current_plan() == plan, "PLAN_CHANGED")
         db.execute("UPDATE plans SET decision=? WHERE revision=? AND decision IS NULL",
                    (canonical_json(record), revision))
+        host.queue.decide(revision, "PLAN", record["user"], dict(base=plan["sha"],
+                          resources=plan.get("resources", {}).get("scopes", {})))
     return display(host.queue.current_plan())
 
 
@@ -190,6 +192,10 @@ def is_overview(line):
 
 def conversation(host, line):
     intent, _, body = line.partition(" ")
+    if intent.casefold() in {"pausa", "återuppta", "omplanera", "beslutslogg"}:
+        from orchestrator.application.project_control import control
+
+        return control(host, intent.casefold(), body)
     if intent.casefold() == "svara":
         from orchestrator.application.project_input import answer
 
