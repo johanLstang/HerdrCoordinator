@@ -34,6 +34,8 @@ class WorkerTools:
                 and str(slot.session) == self.turn.assignment.ref.session_id, "WRONG_TURN")
         require(not self.team.host.stop.is_set(), "STOPPING")
         self.team.authority.check_turn(self.turn)
+        if self.queue.work(item["task"])["phase"] == "PAUSED":
+            return dict(error="PAUSED", message="Stop now. Finish this turn without tools.")
         if name == "working":
             if args != {"correlation": item["correlation"]}:
                 return {"error": "CORRELATION_MISMATCH"}
@@ -216,6 +218,8 @@ class Delivery:
         self.check_result(co, item)
 
     def check_result(self, co, item):
+        if self.queue.work(item["task"])["phase"] == "PAUSED":
+            return
         if item["phase"] in {"NEEDS_INPUT", "BLOCKED"}:
             return
         if item["phase"] == "COMMITTED" and item.get("reviews"):

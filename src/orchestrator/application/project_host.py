@@ -118,10 +118,10 @@ class ProjectHost:
         line = sys.stdin.readline()
         if not line:
             self.stop.set()
-        elif is_overview(line.strip()):
+        elif is_overview(line.strip()) or line.casefold().startswith("pausa "):
             self.emit(respond(self, line.strip()))
         else:
-            self.emit(dict(status="BUSY", message="Endast status under pågående arbete."))
+            self.emit(dict(status="BUSY", message="Använd status eller pausa under arbete."))
 
     def run(self, stop, emit, *, team=False):
         with self.owned():
@@ -129,7 +129,10 @@ class ProjectHost:
             self.emit = emit
             try:
                 if team:
+                    from orchestrator.application.project_control import export
+
                     self.team = ProjectTeam(self)
+                    export(self)
                     emit(self.team.reconcile(stop))
                     emit({"samtal": "status, planera <mål>, ändra <krav>, kör planen <revision>"})
                     emit({"frågor": "status, svara <fråge-ID> <svar>"})
@@ -144,8 +147,12 @@ class ProjectHost:
                         if not line:
                             stop.set()
                             break
-                        emit(respond(self, line.rstrip("\r\n") if line.casefold().startswith(
-                            "svara ") else line.strip()))
+                        result = respond(self, line.rstrip("\r\n") if line.casefold().startswith(
+                            "svara ") else line.strip())
+                        emit(result)
+                        if line.casefold().startswith(("svara ", "kör ", "pausa ", "återuppta ",
+                                                        "omplanera ")):
+                            export(self)
                     try:
                         event = self.step(stop)
                     except Exception as exc:

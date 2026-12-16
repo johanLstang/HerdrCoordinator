@@ -120,7 +120,8 @@ class Checkout:
 
     def commit(self, item):
         parent = self.guard(item)
-        require(self.git.head(self.branch) == item["base"], "STALE_EPIC")
+        require(self.git.head(self.branch) == item.get("isolated_head", item["base"]),
+                "STALE_EPIC")
         files = self.snapshot(item)
         verified = self.test(self.path)
         if verified["exit_code"] != 0:

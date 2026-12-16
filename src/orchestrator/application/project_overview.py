@@ -182,6 +182,8 @@ def overview(host, board_scope):
         action = "Stäm av påbörjade operationer."
     elif questions:
         action = "Besvara öppna frågor eller kontrollera hinder."
+    elif any(w["phase"] == "PAUSED" for w in work.values()):
+        action = "Kontrollera planen och återuppta pausade uppdrag."
     elif any(s["status"] == "Assigned" for s in workers):
         action = "Invänta granskning och frisläppning." if waiting else "Följ aktiva uppdrag."
     elif not plan or any(w["phase"] == "DONE" for w in work.values()):
@@ -190,10 +192,16 @@ def overview(host, board_scope):
         action = "Förtydliga planen."
     else:
         action = "Kontrollera planen och kör aktuell revision."
-    upcoming = []
+    upcoming, schedule = [], None
     if plan:
-        priority = {"High": 0, "Medium": 1, "Low": 2}
-        for spec in sorted(plan["outline"]["tasks"], key=lambda t: priority[t["priority"]]):
+        from orchestrator.application.project_control import ordered
+        from orchestrator.domain.project_plan import Outline
+        from orchestrator.domain.worker_contracts import canonical_json
+
+        schedule = host.queue.schedule(plan["revision"])
+        outline = Outline.model_validate_json(canonical_json(plan["outline"]))
+        for task in ordered(outline.tasks, schedule):
+            spec = task.model_dump()
             key = spec["key"]
             if key not in work:
                 upcoming.append(dict(key=key, worker=spec["worker"], task=tasks.get(key),
@@ -201,4 +209,4 @@ def overview(host, board_scope):
     summary = dict(revision=plan["revision"], approved=bool(plan["decision"])) if plan else None
     return dict(plan=summary, epic=epic, progress=progress, workers=workers, waiting=waiting,
                 questions=questions, effects=effects, sources=sources, board=board, git=git,
-                next=action, upcoming=upcoming)
+                next=action, upcoming=upcoming, schedule=schedule)

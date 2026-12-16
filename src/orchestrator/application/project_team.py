@@ -116,7 +116,7 @@ class ProjectTeam:
                 transport.require(work and record and work["phase"] in {
                     "ANALYSIS_REPORTED", "ANALYSIS_APPROVED",
                     "COMMITTED", "REPORTED", "APPROVED", "CHANGES_REQUESTED",
-                    "NEEDS_INPUT", "ANSWERED",
+                    "NEEDS_INPUT", "ANSWERED", "PAUSED", "RESUMING",
                 } and work["worker"] == name and work["run"] == str(slot.run)
                     and work["session"] == record["session"] == str(slot.session)
                     and work["revision"] == slot.revision, "BOUND_WORKER_REQUIRES_RECOVERY")
