@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-79](#f-79)** i [E-20](#e-20). Förmedla frågor och ordagranna svar till rätt Worker-session.
+**F-79 klar i E-20.** Nästa kandidat är [F-80](#f-80).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -785,7 +785,7 @@ Integration godkänner READY_FOR_REVIEW. Verifierat 135 tester samt separat Pi-p
 <a id="e-20"></a>
 ## Epic E-20 · Samla frågor, beslut och översikt
 
-**Fas 20 · P1 · Active · 1/3** · TeamPlayer Epic-ID `2c08d96a-aee5-43da-b9ed-bd5bea33b5d3`
+**Fas 20 · P1 · Active · 2/3** · TeamPlayer Epic-ID `2c08d96a-aee5-43da-b9ed-bd5bea33b5d3`
 
 **Resultat.** Samla läge, beslut och Worker-frågor i Coordinatorns samtal även när andra uppdrag fortsätter.
 
@@ -802,7 +802,7 @@ Integration godkänner READY_FOR_REVIEW. Verifierat 135 tester samt separat Pi-p
 ### Epicacceptans
 
 - [x] **E-20.A1** Översikten visar aktuella bevis, köskäl, öppna frågor och tidpunkt för senast bekräftade uppgifter.
-- [ ] **E-20.A2** Svaret 007 når endast rätt originalsession och är synligt med kvittens i review efter omstart.
+- [x] **E-20.A2** Svaret 007 når endast rätt originalsession och är synligt med kvittens i review efter omstart.
 - [ ] **E-20.A3** Paus eller väntan på svar bevarar uppdraget. Oberoende arbete fortsätter och en fjärde Worker startas aldrig.
 
 <a id="f-78"></a>
@@ -841,9 +841,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat läsande översikt och att
 <a id="f-79"></a>
 ### Task F-79 · Förmedla frågor och ordagranna svar till rätt Worker-session
 
-**E-20 · Fas 20 · P1 · Active** · TeamPlayer Task-ID `ad15b506-631c-47c6-80a9-a3e9ccb053f0`
+**E-20 · Fas 20 · P1 · Done** · TeamPlayer Task-ID `ad15b506-631c-47c6-80a9-a3e9ccb053f0`
 
-**Beroenden** · F-78. E-19 ska vara verifierad och mergad till main. F-78 ska vara verifierad i epic-branchen. **Pågår** · `task/e20-f79` från `5c7d0015`.
+**Beroenden** · F-78. E-19 ska vara verifierad och mergad till main. F-78 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-20 och F-79, §§2, 4–5. V1-arkitekturen §§20, 22–23, 30. Branch `task/e20-f79`.
 
@@ -863,9 +863,13 @@ Worker använder NEEDS_INPUT och aktuellt rapport-ID. Kommandot svara <fråge-ID
 
 **Acceptanskriterier**
 
-- [ ] **F-79.A1** Ett tvetydigt svar hålls kvar. Ett preciserat svar når endast avsedd Worker i ursprunglig session.
-- [ ] **F-79.A2** Texten 007 inklusive båda inledande nollorna bevaras i svar, kvittens och granskat resultat.
-- [ ] **F-79.A3** Återstart och dubblett ger en bekräftad leverans. Fel session eller ersatt uppdrag får inget svar.
+- [x] **F-79.A1** Ett tvetydigt svar hålls kvar. Ett preciserat svar når endast avsedd Worker i ursprunglig session.
+- [x] **F-79.A2** Texten 007 inklusive båda inledande nollorna bevaras i svar, kvittens och granskat resultat.
+- [x] **F-79.A3** Återstart och dubblett ger en bekräftad leverans. Fel session eller ersatt uppdrag får inget svar.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_input.py tests/test_project_overview.py tests/test_conversation.py tests/test_project_review.py tests/test_project_team.py tests/test_project_parallel.py tests/test_project_integration.py`. 46 godkända prov före och efter merge. [Prov E](docs/runtime/F-79.md). Två frågor, avbruten kvittens, återstart och 007 i rätt svar, fil och review.
+
+Integration godkänner READY_FOR_REVIEW. Granskad mottagarkontroll, bevarad text och återläsning av kvittens i ursprunglig session, samt kontroll mot granskningen vid integration. Prov E verifierade 007 i guide.md efter återstart och bassynk. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `0216358642fd87ff6b0c99d61d99f892167aedf2` mot `5c7d001506755625776c22bc5913fdf76eee04d1`. Merge `8ec2311c58d9723859fe3db38ca251342e779cf9`.
 
 <a id="f-80"></a>
 ### Task F-80 · Bevara beslutslogg, paus och omplanering över omstart
@@ -1132,9 +1136,9 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Done | F-72, F-73, F-74 | — | 3/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
 | 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Done | F-75 | — | 3/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
 | 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Done | F-76 | — | 3/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
-| 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Active | E-19 | — | 1/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
+| 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Active | E-19 | — | 2/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Done | F-75, F-76, F-77 | — | 3/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
-| 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Active | F-78 | Pågår | 0/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
+| 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Done | F-78 | — | 3/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Planned | F-79 | Nej | 0/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
 | 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Planned | E-20 | — | 0/3 | c96308cd-4322-4d99-9834-4962672b302d |
 | 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Planned | F-78, F-79, F-80 | Nej | 0/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
