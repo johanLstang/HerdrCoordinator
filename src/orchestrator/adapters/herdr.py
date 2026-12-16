@@ -349,3 +349,28 @@ class HerdrAdapter:
             }
         except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             raise HerdrError("RUNTIME_IDENTITY_MISMATCH") from None
+
+
+def current_panel() -> dict[str, str]:
+    """Resolve the caller, never the focused pane or a new server."""
+    if os.environ.get("HERDR_ENV") != "1":
+        raise HerdrError("HERDR_CONTEXT_REQUIRED")
+    try:
+        session = os.environ.get("HERDR_SESSION") or "default"
+        adapter = HerdrAdapter(session)
+        pane = adapter.call("pane", "current", "--current")["pane"]
+        ids = {key: identity(pane[key]) for key in
+               ("pane_id", "tab_id", "workspace_id", "terminal_id")}
+        if any(ids[k] != os.environ["HERDR_" + k.upper()]
+               for k in ("pane_id", "workspace_id", "tab_id")):
+            raise HerdrError("HERDR_PANEL_MISMATCH")
+        proc = adapter.process_info(ids["pane_id"])
+        # Server-local pane IDs can coincide across sessions. Verify ancestry as well.
+        pid = os.getpid()
+        while pid > 1 and pid != proc["shell_pid"]:
+            pid = int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[1])
+        if pid <= 1 or proc["pane_id"] != ids["pane_id"]:
+            raise HerdrError("HERDR_PROCESS_MISMATCH")
+        return {"session": session, **ids}
+    except (OSError, KeyError, TypeError, IndexError, ValueError):
+        raise HerdrError("HERDR_PANEL_UNVERIFIED") from None
