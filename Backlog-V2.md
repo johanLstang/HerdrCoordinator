@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-70 klar i E-17.** Nästa kandidat är [F-71](#f-71).
+**Pågår · [F-71](#f-71)** i [E-17](#e-17). Leverera via intern integration till verifierad målbranch.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -496,9 +496,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat persistens före kvittens,
 <a id="f-71"></a>
 ### Task F-71 · Leverera via intern integration till verifierad målbranch
 
-**E-17 · Fas 17 · P0 · Planned** · TeamPlayer Task-ID `7de194b0-074d-4516-a1d5-2fa55f1b61f3`
+**E-17 · Fas 17 · P0 · Active** · TeamPlayer Task-ID `7de194b0-074d-4516-a1d5-2fa55f1b61f3`
 
-**Beroenden** · F-70. E-16 ska vara verifierad och mergad till main. F-70 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-70.
+**Beroenden** · F-70. E-16 ska vara verifierad och mergad till main. F-70 ska vara verifierad i epic-branchen. **Pågår** · `task/e17-f71` från `60df72e3`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-17 och F-71, §§2, 4–5. V1-arkitekturen §§8–10, 21, 24–28. Branch `task/e17-f71`.
 
@@ -511,6 +511,8 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat persistens före kvittens,
 Anslut Coordinatorns beslut till den interna tjänsten. Integrera godkänd task i epic och leverera via PR till projektets registrerade målbranch. Inventera fasta main-antaganden även i review, statusbevis och recovery.
 
 Lås integration per repo och bind godkännande till exakta käll- och målcommits. Spara faktisk merge före test och synk. Övergång till Done kräver verifierad leverans på respektive nivå.
+
+V2:s interna integration använder registrerad målbranch i MergeIntent, PR, slutreview, testbevis och återläsning. V1:s main-kontrakt kvarstår för V1. Kontrollera återtagning via operation och båda föräldrarna före synk. Se docs/runtime/F-71.md.
 
 **Verifiering** · Prov F i isolerat repo med main och alternativ målbranch. Ändra bas efter review, bryt efter merge och kontrollera Git-föräldrar, test-SHA och board.
 
@@ -1061,7 +1063,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Active | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Done | F-66, F-67, F-68 | — | 3/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
 | 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Done | F-69 | — | 3/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
-| 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Planned | F-70 | Nej | 0/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
+| 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Active | F-70 | Pågår | 0/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
 | 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Planned | E-17 | — | 0/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Planned | F-69, F-70, F-71 | Nej | 0/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Planned | F-72 | Nej | 0/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |

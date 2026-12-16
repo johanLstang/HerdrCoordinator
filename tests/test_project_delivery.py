@@ -28,6 +28,8 @@ class Board:
         if tool == "list_projects":
             return [dict(projectId=self.board, name="Test", access="Write")]
         assert args["projectId"] == self.board
+        if tool == "list_tasks":
+            return {"projectId": self.board, "tasks": [self.task]}
         if tool == "list_epics":
             return [dict(self.epic)]
         if args["taskId"] != self.task["taskId"]:
@@ -50,8 +52,8 @@ def pilot(team, monkeypatch):  # noqa: F811
     board = Board(owner.project.registration)
 
     @asynccontextmanager
-    async def connect(writable):
-        assert writable
+    async def connect(writable=False):
+        assert isinstance(writable, bool)
         yield board
 
     monkeypatch.setattr(delivery, "operator_connection", connect)
