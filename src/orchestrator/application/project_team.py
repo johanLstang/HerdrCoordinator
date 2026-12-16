@@ -11,6 +11,7 @@ from pydantic import Field
 from orchestrator.adapters import team_agent as transport
 from orchestrator.adapters.herdr import HerdrError
 from orchestrator.adapters.project_memory import MEMORY
+from orchestrator.adapters.team_turn import COORDINATOR, WORKER
 from orchestrator.application.assignment_authority import AssignmentAuthority
 from orchestrator.application.git_guide import save
 from orchestrator.application.project_slots import ProjectSlots
@@ -117,7 +118,8 @@ class ProjectTeam:
             save(path, value)
 
         channel, record = transport.launch(
-            host.herdr, workspace, name, host.root, self.policy, persist, []
+            host.herdr, workspace, name, host.root, self.policy, persist,
+            COORDINATOR if name == ROLES[0] else WORKER
         )
         try:
             for _, other, _ in self.members.values():

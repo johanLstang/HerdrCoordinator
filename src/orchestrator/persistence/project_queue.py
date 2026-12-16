@@ -1,5 +1,6 @@
 """Private V2 project database. Never migrate or adopt a V1 database."""
 
+import json
 import os
 from dataclasses import dataclass
 from uuid import UUID, uuid4
@@ -50,7 +51,7 @@ class ProjectQueue(StateStore):
                 db.execute("""CREATE INDEX outstanding ON events(seq) WHERE phase != 'acked'""")
                 db.execute(f"PRAGMA application_id = {APPLICATION}")
                 db.execute("PRAGMA user_version = 1")
-            elif app != APPLICATION or version not in {1, 2}:
+            elif app != APPLICATION or version not in {1, 2, 3}:
                 raise StoreError("UNKNOWN_PROJECT_DATABASE")
             if db.execute("SELECT identity FROM registration").fetchall() != [(self.identity,)]:
                 raise StoreError("PROJECT_DATABASE_MISMATCH")
@@ -79,6 +80,28 @@ class ProjectQueue(StateStore):
                 row[1] for row in db.execute("PRAGMA index_list(assignments)") if row[2] and row[4]
             }:
                 raise StoreError("ASSIGNMENT_INDEX_MISSING")
+
+            if version < 3:
+                db.execute("""CREATE TABLE work (
+                    task TEXT PRIMARY KEY NOT NULL, run TEXT NOT NULL UNIQUE
+                    REFERENCES assignments(run), state TEXT NOT NULL
+                )""")
+                db.execute("PRAGMA user_version=3")
+            db.execute("SELECT task,run,state FROM work LIMIT 0")
+
+    def work(self, task):
+        row = self.db.execute("SELECT state FROM work WHERE task=?", (str(task),)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def save_work(self, item, *, create=False):
+        with self.transaction() as db:
+            task, run = item["task"], item["run"]
+            raw = json.dumps(item, sort_keys=True)
+            if create:
+                db.execute("INSERT INTO work(task,run,state) VALUES (?,?,?)", (task, run, raw))
+            elif db.execute("UPDATE work SET state=? WHERE task=? AND run=?",
+                            (raw, task, run)).rowcount != 1:
+                raise StoreError("WORK_MISSING")
 
     def get(self, key):
         row = self.db.execute(
