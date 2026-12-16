@@ -6,6 +6,7 @@ import json
 import os
 import signal
 import sqlite3
+import sys
 from pathlib import Path
 
 from orchestrator.config import ConfigurationError, load_settings
@@ -33,6 +34,12 @@ async def serve(log: EventLog) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["start"]:
+        from orchestrator.application.project_start import start
+
+        argparse.ArgumentParser(prog="herdr-coordinator start").parse_args(argv[1:])
+        return start()
     parser = argparse.ArgumentParser(description="HerdrCoordinator local orchestrator")
     parser.add_argument("--config", type=Path, required=True, help="path to a TOML configuration")
     parser.add_argument("--check", action="store_true", help="validate configuration and exit")
