@@ -1,0 +1,124 @@
+
+"""An idle team belongs to a verified host, never to a user-provided role or pane."""
+
+import json
+from subprocess import TimeoutExpired
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import Field
+
+from orchestrator.adapters import team_agent as transport
+from orchestrator.adapters.herdr import HerdrError
+from orchestrator.adapters.project_memory import MEMORY
+from orchestrator.application.assignment_authority import AssignmentAuthority
+from orchestrator.application.git_guide import save
+from orchestrator.application.project_start import DiscoveryError, discover, private
+from orchestrator.domain.codex_execution import ExecutionPolicyError
+from orchestrator.domain.policy import Role
+from orchestrator.domain.worker_contracts import ID, Contract, ContractError, object_from_json
+
+ROLES = ("Coordinator", "Worker-1", "Worker-2", "Worker-3")
+
+
+class RuntimeBinding(Contract):
+    project_id: UUID
+    server: ID
+    role: ID
+    pane_id: ID
+    terminal_id: ID
+    workspace_id: ID
+    tab_id: ID
+    pid: Annotated[int, Field(gt=1)]
+    stamp: Annotated[str, Field(pattern=r"^[a-f0-9-]{36}/[0-9]+$")]
+    cwd: str
+    profile: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+    session: UUID | None
+
+
+class ProjectTeam:
+    def __init__(self, host):
+        self.host = host
+        self.members = {}
+        self.identity = str(host.project.registration.project_id)
+        self.authority = AssignmentAuthority(self.identity)
+        self.runtime = host.root / MEMORY / "runtime"
+        try:
+            self.policy = transport.profile(host.root)
+        except (OSError, ValueError, ExecutionPolicyError):
+            raise HerdrError("PRIVATE_CODEX_RUNTIME_REQUIRED") from None
+
+    def close_member(self, name):
+        channel, _, conn = self.members.pop(name)
+        self.authority.disconnect(conn)
+        channel.close()
+
+    def close(self):
+        for name in list(self.members):
+            self.close_member(name)
+
+    def ensure(self, name):
+        host = self.host
+        workspace = host.panel["workspace_id"]
+        private(self.runtime, directory=True)
+        path = self.runtime / (name + ".json")
+        if path.exists() or path.is_symlink():
+            private(path)
+            raw = path.read_text()
+            record = object_from_json(raw)
+            RuntimeBinding.model_validate_json(raw)
+            transport.require(record["project_id"] == self.identity and record["role"] == name)
+            if name in self.members:
+                channel, current, _ = self.members[name]
+                transport.require(current == record, "BINDING_CHANGED")
+            observed = transport.stamp(record["pid"])
+            if observed is not None:
+                transport.require(observed == record["stamp"], "PROCESS_CHANGED")
+                transport.require(name in self.members, "LIVE_AGENT_WITHOUT_TRANSPORT")
+                transport.verify(host.herdr, self.policy, record, channel)
+                return record
+            if name in self.members:
+                self.close_member(name)
+        else:
+            transport.require(name not in self.members, "REGISTRATION_MISSING")
+
+        def persist(value):
+            value.update(project_id=self.identity, version=1)
+            RuntimeBinding.model_validate_json(json.dumps(value))
+            save(path, value)
+
+        channel, record = transport.launch(
+            host.herdr, workspace, name, host.root, self.policy, persist, []
+        )
+        try:
+            for _, other, _ in self.members.values():
+                transport.require(all(record[k] != other[k] for k in
+                                      ("pid", "pane_id", "terminal_id", "session")))
+            role = Role.COORDINATOR if name == ROLES[0] else Role.WORKER
+            conn = self.authority.register(channel, record["session"], role)
+            self.members[name] = channel, record, conn
+        except BaseException:
+            channel.close()
+            raise
+        return record
+
+    def reconcile(self, stop):
+        self.host.owner.check()
+        if discover(self.host.project.directory) != self.host.project:
+            raise DiscoveryError("PROJECT_CHANGED")
+        results = []
+        for name in ROLES:
+            if stop.is_set():
+                break
+            try:
+                record = self.ensure(name)
+                results.append(dict(role=name, status="Ready" if name == ROLES[0] else "Idle",
+                                    pane=record["pane_id"], session=record["session"]))
+            except (OSError, KeyError, TypeError, ValueError, IndexError, HerdrError,
+                    TimeoutExpired, DiscoveryError, ContractError) as exc:
+                code = exc.code if isinstance(exc, HerdrError) else "AGENT_UNVERIFIED"
+                results.append(dict(role=name, status="Attention", reason=code))
+        complete = len(results) == 4 and all(r["status"] != "Attention" for r in results)
+        return dict(status="TEAM_READY" if complete else "TEAM_PARTIAL",
+                    server=self.host.panel["session"], workspace=self.host.panel["workspace_id"],
+                    coordinator_panel=self.host.panel["pane_id"], agents=results)

@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-66 klar i E-16.** Nästa kandidat är [F-67](#f-67).
+**Pågår · [F-67](#f-67)** i [E-16](#e-16). Starta och återanslut Coordinator och tre väntande Workers.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -339,9 +339,9 @@ Integration godkänner READY_FOR_REVIEW. Verifierat processlås per Git-identite
 <a id="f-67"></a>
 ### Task F-67 · Starta och återanslut Coordinator och tre väntande Workers
 
-**E-16 · Fas 16 · P0 · Planned** · TeamPlayer Task-ID `bcb95aef-f64b-47a9-9324-fc29dbd27ea7`
+**E-16 · Fas 16 · P0 · Active** · TeamPlayer Task-ID `bcb95aef-f64b-47a9-9324-fc29dbd27ea7`
 
-**Beroenden** · F-66. E-15 ska vara verifierad och mergad till main. F-66 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-66.
+**Beroenden** · F-66. E-15 ska vara verifierad och mergad till main. F-66 ska vara verifierad i epic-branchen. **Pågår** · `task/e16-f67` från `e7c27144`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-16 och F-67, §§2, 4–5. V1-arkitekturen §§7, 17, 19, 28. Branch `task/e16-f67`.
 
@@ -354,6 +354,8 @@ Integration godkänner READY_FOR_REVIEW. Verifierat processlås per Git-identite
 Använd F-60:s verifierade metod. Starta en Coordinator och tre särskiljbara Workers i vald arbetsyta. Spara server, arbetsyta, panel, PID med starttid, Codex-session och profil före användning.
 
 Vid dubbel start ska användaren hänvisas till befintlig Coordinator. Redovisa delvis startat team. Återförsök endast efter säker observation av att avsedd process saknas.
+
+Bindning v1 i AgentCoordinator/runtime per roll. Kontrollera server, arbetsyta, terminal, processens starttid och installerad läsprofil. Ofullständig start utan Codex-ID får endast ersättas efter verifierad processfrånvaro. Se docs/runtime/F-67.md.
 
 **Verifiering** · Prov B på Pi med två startpaneler, avbrott vid Worker 3 och en främmande panel med liknande namn. Kontrollera processlistan före och efter.
 
@@ -1030,7 +1032,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Done | F-64 | — | 3/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
 | 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Active | E-15 | — | 0/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Done | F-63, F-64, F-65 | — | 3/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
-| 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Planned | F-66 | Nej | 0/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
+| 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Active | F-66 | Pågår | 0/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
 | 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Planned | F-67 | Nej | 0/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
 | 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Planned | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Planned | F-66, F-67, F-68 | Nej | 0/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
