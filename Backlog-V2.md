@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-74](#f-74)** i [E-18](#e-18). Godkänd pilotplan `d0369942` för HerdrTests.
+**F-74 klar i E-18.** Samlad epicgranskning och main-integration återstår.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -531,7 +531,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad registrerad målbranch, V1:s r
 <a id="e-18"></a>
 ## Epic E-18 · Planera arbete från samtalet
 
-**Fas 18 · P0 · Active · 2/3** · TeamPlayer Epic-ID `103aa3b3-8e2d-4652-b380-a4483fe39075`
+**Fas 18 · P0 · Active · 3/3** · TeamPlayer Epic-ID `103aa3b3-8e2d-4652-b380-a4483fe39075`
 
 **Resultat.** Låt användaren revidera en plan i samtalet och starta den utan att manuellt skapa kort.
 
@@ -549,7 +549,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad registrerad målbranch, V1:s r
 
 - [x] **E-18.A1** Statusfråga och utkast har inga skrivande sidoeffekter. Körbeslutet gäller en bestämd planrevision.
 - [x] **E-18.A2** Befintliga kort återanvänds. Avbrott mellan två skapanden ger exakt den godkända uppsättningen kort och beroenden.
-- [ ] **E-18.A3** Första användarpiloten går från samtal till leverans. Analys har granskningsbevis utan tom commit.
+- [x] **E-18.A3** Första användarpiloten går från samtal till leverans. Analys har granskningsbevis utan tom commit.
 
 <a id="f-72"></a>
 ### Task F-72 · Skilj statusfrågor, planrevisioner och körbeslut i samtalet
@@ -620,9 +620,9 @@ Integration godkänner READY_FOR_REVIEW. Granskat separat MCP-kapacitet, version
 <a id="f-74"></a>
 ### Task F-74 · Gör en godkänd samtalsplan körbar och genomför första användarpiloten
 
-**E-18 · Fas 18 · P0 · Active** · TeamPlayer Task-ID `40b200be-9a50-4fb6-b46f-fc8e74075815`
+**E-18 · Fas 18 · P0 · Done** · TeamPlayer Task-ID `40b200be-9a50-4fb6-b46f-fc8e74075815`
 
-**Beroenden** · F-73. E-17 ska vara verifierad och mergad till main. F-73 ska vara verifierad i epic-branchen. **Pågår** · `task/e18-f74` från `1e6178b6`.
+**Beroenden** · F-73. E-17 ska vara verifierad och mergad till main. F-73 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-18 och F-74, §§2, 4–5. V1-arkitekturen §§13–15, 18–22. Branch `task/e18-f74`.
 
@@ -642,15 +642,19 @@ V2-schema 6 behålls. Arbetsposterna kopplar planrevision, källor och kriterier
 
 **Acceptanskriterier**
 
-- [ ] **F-74.A1** Användaren kan justera planen och beställa leverans utan manuell kortregistrering eller Python-ändring.
-- [ ] **F-74.A2** Kod, tester och dokumentation har verifierade commits. Analys utan diff har självständigt granskat resultat.
-- [ ] **F-74.A3** Otydligt scope blockerar berört uppdrag. Ett uttryckligt godkänt scope kan slutföras utan nya rutinbekräftelser.
+- [x] **F-74.A1** Användaren kan justera planen och beställa leverans utan manuell kortregistrering eller Python-ändring.
+- [x] **F-74.A2** Kod, tester och dokumentation har verifierade commits. Analys utan diff har självständigt granskat resultat.
+- [x] **F-74.A3** Otydligt scope blockerar berört uppdrag. Ett uttryckligt godkänt scope kan slutföras utan nya rutinbekräftelser.
 
 **Delverifiering 2026-12-16** · [Provunderlag och återstart](docs/runtime/F-74.md). 184 godkända tester på task-branchen, ruff, offlinebygge och konfigurationskontroll. Lokalt prov med fyra Codex-sessioner, riktiga Git-merger och simulerade externa tjänster gav tre commits för filändringar, fyra mergecommits och en granskad analys. Två upprepningar utan ny publicering.
 
 `uv run --locked pytest -q tests/test_conversation.py tests/test_project_delivery.py tests/test_project_review.py tests/test_project_slots.py tests/test_project_team.py tests/test_project_host.py tests/test_plan_cards.py tests/test_teamplayer_writer.py tests/test_teamplayer_reader.py tests/test_plan_execution.py tests/test_project_integration.py tests/test_assignment_authority.py`
 
 **Beställning** · Operatören beställde revision d0369942-f815-41e7-a0ae-304b6e9a71a0 i samtalet 2026-12-16. Prov C i johanLstang/HerdrTests på pilot/v2-e18-edgpq4 från bb407213. Fyra separata provkort i HerdrCoordinator för kod, tester, dokumentation och analys.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_conversation.py tests/test_project_delivery.py tests/test_project_review.py tests/test_project_slots.py tests/test_project_team.py tests/test_project_host.py tests/test_plan_cards.py tests/test_teamplayer_writer.py tests/test_teamplayer_reader.py tests/test_plan_execution.py tests/test_project_integration.py tests/test_assignment_authority.py`. 184 godkända prov före och efter merge. [Prov C](docs/runtime/F-74.md). Beställd revision d0369942, fyra riktiga TeamPlayer-kort och [HerdrTests PR #2](https://github.com/johanLstang/HerdrTests/pull/2) på f998b024. Inga dubbletter efter upprepning. Separat analys med fem kriteriesvar.
+
+Integration godkänner READY_FOR_REVIEW. Kontrollerat revisions- och projektbindning, Worker-behörigheter, hela commitkedjan, återläsning av kort och separat analysbeslut mot aktuell källrevision. Godkänd användarpilot i HerdrTests PR #2, identiskt resultat vid upprepning. Inga ändringar av HerdrTests main. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `9937ffefd7c57881572c5e68ecf84ca1cad4db18` mot `1e6178b6df35971f6b09c7ec1b93e58c9b3bbb93`. Merge `227117bb24a5dce044a16d9f305f48fc076ad22a`.
 
 <a id="e-19"></a>
 ## Epic E-19 · Fördela tre samtidiga uppdrag utan kollisioner
@@ -1090,10 +1094,10 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Done | F-66, F-67, F-68 | — | 3/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
 | 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Done | F-69 | — | 3/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
 | 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Done | F-70 | — | 3/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
-| 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Active | E-17 | — | 2/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
+| 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Active | E-17 | — | 3/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Done | F-69, F-70, F-71 | — | 3/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Done | F-72 | — | 3/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
-| 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Active | F-73 | Pågår | 0/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
+| 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Done | F-73 | — | 3/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
 | 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Planned | E-18 | — | 0/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Planned | F-72, F-73, F-74 | Nej | 0/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
 | 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Planned | F-75 | Nej | 0/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
