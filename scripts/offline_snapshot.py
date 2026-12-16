@@ -12,6 +12,7 @@ from contextlib import closing
 from pathlib import Path
 
 from orchestrator.adapters.git import GitAdapter
+from orchestrator.application.audit import pending_operations
 from orchestrator.config import load_settings
 from orchestrator.persistence.store import SCHEMA_VERSION
 
@@ -131,6 +132,31 @@ def verify(snapshot):
     return manifest
 
 
+def verify_upgrade(snapshot):
+    """Check a frozen V1 deployment before a separate V2 project is started."""
+    manifest = verify(snapshot)
+    path = snapshot / "files" / manifest["database"]
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        if db.execute("PRAGMA application_id").fetchone() != (0,):
+            raise ValueError("not a V1 deployment")
+        for table, field, terminal in (
+            ("coordinator_runs", "status", "STOPPED"),
+            ("epic_runs", "status", "DONE"),
+            ("task_runs", "internal_status", "DONE"),
+        ):
+            if db.execute(f"SELECT 1 FROM {table} WHERE completed_at IS NULL "
+                          f"OR {field} IS NOT ? "
+                          f"OR json_extract(payload,'$.{field}') IS NOT {field} "
+                          "OR json_extract(payload,'$.completed_at') IS NULL LIMIT 1",
+                          (terminal,)).fetchone():
+                raise ValueError("V1 run is not confirmed complete")
+        projects = db.execute("SELECT project_id FROM coordinator_runs "
+                              "UNION SELECT project_id FROM epic_runs").fetchall()
+        if any(pending_operations(db, project) for project, in projects):
+            raise ValueError("V1 operation needs reconciliation")
+
+
 def restore(root, snapshot):
     separate(root, snapshot)
     manifest = verify(snapshot)
@@ -154,10 +180,10 @@ def restore(root, snapshot):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("save", "verify", "restore"):
+    for name in ("save", "verify", "verify-upgrade", "restore"):
         cmd = commands.add_parser(name)
         cmd.add_argument("snapshot", type=Path)
-        if name != "verify":
+        if name in {"save", "restore"}:
             cmd.add_argument("root", type=Path)
         if name == "save":
             cmd.add_argument("config", type=Path)
@@ -166,7 +192,9 @@ if __name__ == "__main__":
     snapshot = args.snapshot.absolute()
     if snapshot != snapshot.resolve():
         parser.error("snapshot path must be canonical")
-    if args.command == "verify":
+    if args.command == "verify-upgrade":
+        verify_upgrade(snapshot)
+    elif args.command == "verify":
         verify(snapshot)
     else:
         root = args.root.absolute()
