@@ -59,6 +59,7 @@ class BoardEpic(BoardRecord):
     description: str
     status: Literal["Pending", "InProgress", "Done"]
     version: Annotated[int, Field(ge=1)]
+    is_archived: bool = Field(False, alias="isArchived")
     binding: LocalBoardBinding | None = None
 
     @property
@@ -86,6 +87,7 @@ class BoardTask(BoardRecord):
     execution_owner_kind: Literal["User", "Agent", "Unassigned"] = Field(alias="executionOwnerKind")
     responsible_user_id: ExternalID | None = Field(alias="responsibleUserId")
     responsible_agent_id: ExternalID | None = Field(alias="responsibleAgentId")
+    is_archived: bool = Field(False, alias="isArchived")
     binding: LocalBoardBinding | None = None
 
     @field_validator("status", "priority", mode="before")
@@ -131,6 +133,24 @@ class BoardSnapshot(BoardRecord):
     epics: tuple[BoardEpic, ...]
     tasks: tuple[BoardTask, ...]
     issues: tuple[BoardIssue, ...] = ()
+    archived_issues: tuple[BoardIssue, ...] = ()
+    archived_epics: tuple[BoardEpic, ...] = ()
+    archived_tasks: tuple[BoardTask, ...] = ()
+
+    @property
+    def proof_issues(self):
+        return self.issues + self.archived_issues
+
+    def dependency(self, task_id):
+        """For proof lookup only. Never return this row as a candidate."""
+        return self.task(task_id) or next((t for t in self.archived_tasks if t.id == task_id), None)
+
+    def dependency_epic(self, epic_id):
+        return self.epic(epic_id) or next((e for e in self.archived_epics if e.id == epic_id), None)
+
+    def delivery_scope(self, epic_id):
+        return tuple(t for t in (*self.tasks, *self.archived_tasks)
+                     if t.epic_id == epic_id and t.task_type != "Epic")
 
     def epic(self, epic_id):
         return next((e for e in self.epics if e.id == epic_id), None)
@@ -146,6 +166,10 @@ class BoardSnapshot(BoardRecord):
         task = self.task(task_id)
         return bool(
             task
+            and not task.is_archived
+            and self.epic(task.epic_id) is not None
+            and not self.epic(task.epic_id).is_archived
+            and all(self.task(d) is not None for d in task.dependencies)
             and task.status == BoardStatus.PENDING
             and task.task_type != "Epic"
             and not any(i.task_id == task_id for i in self.issues)

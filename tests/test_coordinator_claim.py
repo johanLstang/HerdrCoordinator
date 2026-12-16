@@ -456,3 +456,22 @@ def test_pending_epic_with_unowned_started_task_prevents_second_start(setup, sta
     assert result["status"] == "WAIT", result
     assert not natives and claims.store.get_runs() == []
     assert run(claims.overview(actor, "p"))["candidates"] == []
+
+
+@pytest.mark.parametrize("setup", ["done-without-proof"], indirect=True)
+def test_f61_hidden_epic_never_claimed_and_history_requires_merge(setup):
+    claims, actor, board, _, natives, _ = setup
+    for row in board.epics:
+        row["isArchived"] = row["id"] == E
+    for row in board.tasks:
+        row["isArchived"] = False
+    result = run(claims.claim(actor, "p", "archived"))
+    assert result["status"] == "WAIT" and not natives
+    assert result["blockers"] == [{"epic_id": "E-35", "code": "EPIC_DEPENDENCY_NOT_DONE"}]
+    board.epics[0]["status"] = "Done"
+    for row in board.tasks:
+        if row["epicId"] == E:
+            row["status"] = "Done"
+    result = run(claims.claim(actor, "p", "archived-done"))
+    assert result["blockers"] == [{"epic_id": "E-35", "code": "EPIC_DEPENDENCY_RUN_UNVERIFIED"}]
+    assert not natives and not claims.store.get_runs()

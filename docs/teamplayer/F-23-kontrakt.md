@@ -121,3 +121,9 @@ Integration-testoperatören, inte Worker. Rå respons och journal finns i ignore
 Statusavsikt sparas före skrivning och okänt svar återläses före omsändning.
 Ingen Herdr/Codex-session startas. Harnessen är ett operatörsprov; produktens
 TeamPlayer-transport/reader och beständig statussynk byggs först i F24/F25.
+
+## F-61 · Arkivering i V2
+
+Den äldre F-23-katalogen saknar arkivstöd. Vid anslutning verifierar adaptern den aktuella MCP-katalogens läsbehörigheter och schema. När `list_epics` erbjuder booleskt `includeArchived` används `true` för både synliga och arkiverade epics. `list_tasks` använder enbart projekt-ID. Båda radtyperna och `get_task` ska då ha strikt booleskt `isArchived`. En genomgående äldre läsning utan fält stöds med katalogen från F-23. Blandade eller otydliga värden stoppar läsningen.
+
+[Urval och leveranshistorik](F-24-lasning.md#f-61--arkiv-och-beroenden) beskriver hur F-61 filtrerar resultatet. 2026-12-16 verifierade vi två fullständiga, identiska MCP-läsningar i HerdrCoordinator. Vi fick 22 synliga epics och 86 synliga tasks, 39 arkiverade epics och 96 arkiverade tasks. Separat `get_task` för F-61 stämde med snapshoten. Inga provkort ändrades.

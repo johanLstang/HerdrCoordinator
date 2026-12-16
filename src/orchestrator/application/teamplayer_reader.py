@@ -46,7 +46,10 @@ class TeamPlayerReader:
 
     async def _rows(self):
         args = {"projectId": self.project_id}
-        epics = await self.adapter.read("list_epics", args)
+        epic_args = dict(args)
+        if getattr(self.adapter, "archive_contract", False) is True:
+            epic_args["includeArchived"] = True
+        epics = await self.adapter.read("list_epics", epic_args)
         result = await self.adapter.read("list_tasks", args)
         if not isinstance(epics, list) or not isinstance(result, dict):
             raise TeamPlayerError("TEAMPLAYER_LIST_INVALID")
@@ -65,6 +68,11 @@ class TeamPlayerReader:
 
     def _parse(self, epic_rows, task_rows):
         try:
+            rows = (*epic_rows, *task_rows)
+            if (getattr(self.adapter, "archive_contract", False) is True
+                    or any("isArchived" in r for r in rows)):
+                if any("isArchived" not in r for r in rows):
+                    raise TeamPlayerError("TEAMPLAYER_ARCHIVE_FIELD_MISSING")
             epics = tuple(BoardEpic.model_validate(row) for row in epic_rows)
             tasks = tuple(BoardTask.model_validate(row) for row in task_rows)
         except (ValidationError, TypeError, ValueError):
@@ -110,18 +118,24 @@ class TeamPlayerReader:
         issues = self._issues(epics, tasks)
         known = set(self.bindings) | observed
         if previous:
-            known.update(t.id for t in (*previous.tasks, *previous.epics))
+            known.update(t.id for t in (*previous.tasks, *previous.epics,
+                                       *previous.archived_tasks, *previous.archived_epics))
         existing = {e.id for e in epics} | {t.id for t in tasks}
         issues.extend(
             BoardIssue(code="MISSING_BOUND_OR_PREVIOUS_ITEM", task_id=k)
             for k in sorted(known - existing)
         )
+        hidden = {e.id for e in epics if e.is_archived}
+        archived = {t.id for t in tasks if t.is_archived or t.epic_id in hidden}
         return BoardSnapshot(
             project_id=self.project_id,
             authenticated_user_id=self.user_id,
-            epics=epics,
-            tasks=tasks,
-            issues=tuple(issues),
+            epics=tuple(e for e in epics if not e.is_archived),
+            tasks=tuple(t for t in tasks if t.id not in archived),
+            archived_epics=tuple(e for e in epics if e.is_archived),
+            archived_tasks=tuple(t for t in tasks if t.id in archived),
+            issues=tuple(i for i in issues if i.task_id not in archived),
+            archived_issues=tuple(i for i in issues if i.task_id in archived),
         )
 
     def _issues(self, epics, tasks):
@@ -163,6 +177,12 @@ class TeamPlayerReader:
                     issue("DEPENDENCY_NOT_EXECUTABLE", dependency)
                 elif index[dependency].status != BoardStatus.DONE:
                     issue("DEPENDENCY_NOT_DONE", dependency)
+                    dep = index[dependency]
+                    parent = epic_index.get(dep.epic_id)
+                    if dep.status == BoardStatus.CANCELLED:
+                        issue("DEPENDENCY_CANCELLED", dependency)
+                    if dep.is_archived or (parent and parent.is_archived):
+                        issue("DEPENDENCY_ARCHIVED", dependency)
         # Iterative reachability avoids recursion failure on a long valid graph.
         for task in tasks:
             seen, pending = set(), list(task.dependencies)
@@ -197,11 +217,12 @@ class TeamPlayerReader:
         await self._identity()
         try:
             external_id(task_id)
-            task = BoardTask.model_validate(
-                await self.adapter.read(
-                    "get_task", {"projectId": self.project_id, "taskId": task_id}
-                )
+            row = await self.adapter.read(
+                "get_task", {"projectId": self.project_id, "taskId": task_id}
             )
+            if getattr(self.adapter, "archive_contract", False) is True and "isArchived" not in row:
+                raise TeamPlayerError("TEAMPLAYER_ARCHIVE_FIELD_MISSING")
+            task = BoardTask.model_validate(row)
         except TeamPlayerError:
             raise
         except (ValidationError, TypeError, ValueError):

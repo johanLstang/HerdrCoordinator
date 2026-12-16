@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-60 klar i E-14.** Nästa kandidat är [F-61](#f-61).
+**Pågår · [F-61](#f-61)** i [E-14](#e-14). Filtrera arkiverade TeamPlayer-kort och pröva beroenden.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -99,9 +99,9 @@ Integration godkänner READY_FOR_REVIEW. 15 tester och Ruff godkända. Kontrolle
 <a id="f-61"></a>
 ### Task F-61 · Filtrera arkiverade TeamPlayer-kort och pröva beroenden
 
-**E-14 · Fas 14 · P0 · Planned** · TeamPlayer Task-ID `87df6b74-f4f8-4ae2-947f-2cd599140b99`
+**E-14 · Fas 14 · P0 · Active** · TeamPlayer Task-ID `87df6b74-f4f8-4ae2-947f-2cd599140b99`
 
-**Beroenden** · F-60. E-13 ska vara verifierad och mergad till main. F-60 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-60.
+**Beroenden** · F-60. E-13 ska vara verifierad och mergad till main. F-60 ska vara verifierad i epic-branchen. **Pågår** · `task/e14-f61` från `64668229`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-14 och F-61, §§2, 4–5. V1-arkitekturen §§6, 16, 18. Branch `task/e14-f61`.
 
@@ -990,7 +990,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | [E-14](#e-14) | Verifiera V2:s tekniska förutsättningar | — | P0 | Active | E-13 | — | 2/3 | 58e2c764-bc5c-42a2-97da-6ccb3da94a49 |
 | 2 | [F-60](#f-60) | Prova fyra Codex-agenter och säkert uppdragsbyte på Pi | E-14 | P0 | Done | F-59 | — | 3/3 | 5c1ea45a-027b-4c7a-9759-1192e1ff2095 |
-| 3 | [F-61](#f-61) | Filtrera arkiverade TeamPlayer-kort och pröva beroenden | E-14 | P0 | Planned | F-60 | Nej | 0/3 | 87df6b74-f4f8-4ae2-947f-2cd599140b99 |
+| 3 | [F-61](#f-61) | Filtrera arkiverade TeamPlayer-kort och pröva beroenden | E-14 | P0 | Active | F-60 | Pågår | 0/3 | 87df6b74-f4f8-4ae2-947f-2cd599140b99 |
 | 4 | [F-62](#f-62) | Fastställ behörigheter för Coordinator, intern integration och Workers | E-14 | P0 | Planned | F-61 | Nej | 0/3 | fbe84446-06f9-4823-aa89-f6ba52f51b46 |
 | 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Planned | E-14 | — | 0/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
 | 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Planned | F-60, F-61, F-62 | Nej | 0/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |

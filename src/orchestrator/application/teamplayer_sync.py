@@ -90,6 +90,7 @@ class TeamPlayerSyncService:
         return external_id(matches[0].external_id)
 
     async def _external(self, run, task, identity):
+        archive_contract = getattr(self.adapter, "archive_contract", False) is True
         if task:
             value = await self.adapter.read(
                 "get_task", {"projectId": self.external_project_id, "taskId": identity}
@@ -98,7 +99,9 @@ class TeamPlayerSyncService:
             epic = self.store.get_epic(run.epic_run_id)
             spec = self.evidence.spec(run)
             if (
-                node.id != identity
+                (archive_contract and "isArchived" not in value)
+                or node.is_archived
+                or node.id != identity
                 or node.project_id != self.external_project_id
                 or node.epic_id != self._reference(epic, False)
                 or node.execution_owner_kind != "User"
@@ -108,6 +111,9 @@ class TeamPlayerSyncService:
                 or node.acceptance_criteria != tuple(spec.acceptance_criteria)
             ):
                 raise TeamPlayerError("TEAMPLAYER_EXTERNAL_TASK_SCOPE_CHANGED")
+            if archive_contract or "isArchived" in value:
+                # A child can remain visible through get_task after its parent is archived.
+                await self._external(epic, False, node.epic_id)
             dependencies = []
             for dependency in spec.dependencies:
                 matches = [
@@ -131,7 +137,10 @@ class TeamPlayerSyncService:
         ]
         if len(matches) != 1 or type(matches[0].get("version")) is not int:
             raise TeamPlayerError("TEAMPLAYER_EXTERNAL_EPIC_UNVERIFIED")
-        BoardEpic.model_validate(matches[0])
+        if (archive_contract and "isArchived" not in matches[0]) or (
+            BoardEpic.model_validate(matches[0]).is_archived
+        ):
+            raise TeamPlayerError("TEAMPLAYER_EXTERNAL_EPIC_UNVERIFIED")
         return matches[0]
 
     async def bind_epic(self, actor, run_id, external_epic_id):

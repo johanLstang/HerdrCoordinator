@@ -91,3 +91,13 @@ callbacks inte registrerades i Server-konstruktorn (Method not found). Fixture
 rättades till SDK:s verkliga API; produktens kontroller och assertions försvagades
 inte. Slutresultatet113pass ovan avser rättad fixture och aktuellt produktunderlag.
 Integrationreview/Task→Epic-merge och verifiering på mergecommit återstår.
+
+## F-61 · Arkiv och beroenden
+
+Läs hela grafen två gånger och validera även arkivets identiteter, beroenden, projekt och versioner. Dela sedan upp den i synligt arbete och historik. Även en task med `isArchived=false` under en arkiverad epic ingår i historiken. `task`, `epic`, `epic_tasks` och `candidate` använder bara den synliga delen. `get_task` returnerar en enskild extern uppgift och räcker aldrig för val eller start.
+
+Historiken finns i `archived_epics`, `archived_tasks` och `archived_issues`. Vid bevisprövning används `dependency`, `dependency_epic`, `delivery_scope` och `proof_issues`. Ett arkiverat Done-kort kräver samma granskade körning, merge, verifiering och vid annan epic verifierad main-leverans som en synlig föregångare. Enbart boardfakta kan inte styrka detta. Saknad referens ger `DEPENDENCY_MISSING`, avbruten ger `DEPENDENCY_CANCELLED`, ofärdig arkiverad ger `DEPENDENCY_ARCHIVED` och saknat bevis för arkiverad Done ger `DEPENDENCY_ARCHIVED_UNVERIFIED` samt den konkreta bevisbristen.
+
+[Den frysta V1-bilden](../../tests/fixtures/f61_v1.json) bevarar status, arkivflagga, epic-index och beroendeindex från V1 och avgränsade prov vid läsningen 2026-12-16. ID:n, ägare, namn och texter ersätts i testet. Kör `uv run --locked pytest -q tests/test_teamplayer_reader.py tests/test_task_selection.py tests/test_coordinator_claim.py -k f61`. Testerna använder injicerad board och tillfälliga Git-/SQLite-resurser. Verklig MCP-läsning redovisas i [kontraktet](F-23-kontrakt.md).
+
+Före synk kontrollerar tjänsten det aktuella kortet och i arkivkontraktet även dess överordnade epic. Vid arkiverat mål eller oklar flagga förblir synken väntande. Prova detta med `uv run --locked pytest -q tests/test_teamplayer_sync.py -k f61`.
