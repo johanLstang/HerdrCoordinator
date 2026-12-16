@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-83 klar i E-21.** Samlad epicgranskning och main-integration återstår.
+**E-21 klar på main.** Nästa kandidat är [F-84](#f-84) i [E-22](#e-22).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -909,7 +909,9 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionsgräns i schema 8,
 <a id="e-21"></a>
 ## Epic E-21 · Återställ efter avbrott och uppgradera säkert
 
-**Fas 21 · P0 · Active · 3/3** · TeamPlayer Epic-ID `c96308cd-4322-4d99-9834-4962672b302d`
+**Fas 21 · P0 · Done · 3/3** · TeamPlayer Epic-ID `c96308cd-4322-4d99-9834-4962672b302d`
+
+[Slutverifiering](docs/reviews/E-21-final.md) · [PR #21](https://github.com/johanLstang/HerdrCoordinator/pull/21) · `caeb19e05f2f0d5648a51372b98bddaf5acfe3a8`.
 
 **Resultat.** Återställ projektet efter avbrott, bevara lokalt arbete och verifiera uppgradering och återgång.
 
@@ -1036,7 +1038,7 @@ Integration godkänner READY_FOR_REVIEW. Granskat avgränsning mot V1, läsande 
 
 **Resultat.** Leverera en installerbar V2, verifierad på Pi:n från första start till återställning i två oberoende projekt.
 
-**Förutsättningar och gräns.** E-21 ska vara verifierad på main. Två separata provprojekt, rena installationer och godkänt publiceringsmål. Slutlig publicering utförs av Coordinator efter main-merge.
+**Förutsättningar och gräns.** E-21 ska vara verifierad på main. Två separata provprojekt, rena installationer och godkänt publiceringsmål. Slutlig publicering utförs av Coordinator efter main-merge. Operatören godkände 2026-12-16 GitHub Releases i johanLstang/HerdrCoordinator för v2.0.0 efter slutverifiering och privata johanLstang/HerdrTestsV2 som andra provrepo vid sidan av HerdrTests.
 
 **Risk och åtgärd.** En utvecklingsmiljö kan maskera saknade paketfiler. Prova fristående installation och återläs publicerade paket.
 
@@ -1057,7 +1059,7 @@ Integration godkänner READY_FOR_REVIEW. Granskat avgränsning mot V1, läsande 
 
 **E-22 · Fas 22 · P0 · Planned** · TeamPlayer Task-ID `d0f4bab6-02d1-486b-a773-c000cb095619`
 
-**Beroenden** · F-81, F-82, F-83. E-21 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Nej, inväntar F-81, F-82, F-83.
+**Beroenden** · F-81, F-82, F-83. E-21 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Ja, efter avstämning av miljön.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-22 och F-84, §§2, 4–5. V1-arkitekturen §§34, 46, 49. Branch `task/e22-f84`.
 
@@ -1167,11 +1169,11 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Done | F-75, F-76, F-77 | — | 3/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
 | 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Done | F-78 | — | 3/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Done | F-79 | — | 3/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
-| 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Active | E-20 | — | 3/3 | c96308cd-4322-4d99-9834-4962672b302d |
+| 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Done | E-20 | — | 3/3 | c96308cd-4322-4d99-9834-4962672b302d |
 | 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Done | F-78, F-79, F-80 | — | 3/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
 | 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Done | F-81 | — | 3/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |
 | 32 | [F-83](#f-83) | Verifiera migrering, backup och återgång på Pi | E-21 | P0 | Done | F-82 | — | 3/3 | c0bc785d-c23f-4dc3-aa0a-5392a55d76d3 |
 | 33 | [E-22](#e-22) | Kör användarprov och leverera V2 | — | P0 | Planned | E-21 | — | 0/3 | 2b721c1d-aa61-4466-9e84-e6ac76c3994a |
-| 34 | [F-84](#f-84) | Bygg och installera en fristående V2-kandidat | E-22 | P0 | Planned | F-81, F-82, F-83 | Nej | 0/3 | d0f4bab6-02d1-486b-a773-c000cb095619 |
+| 34 | [F-84](#f-84) | Bygg och installera en fristående V2-kandidat | E-22 | P0 | Planned | F-81, F-82, F-83 | Kontrollera miljö | 0/3 | d0f4bab6-02d1-486b-a773-c000cb095619 |
 | 35 | [F-85](#f-85) | Kör hela användarprovet i två isolerade projekt och rätta avvikelser | E-22 | P0 | Planned | F-84 | Nej | 0/3 | 75e27bd3-946b-4bf4-b3bc-f6eef89e6597 |
 | 36 | [F-86](#f-86) | Verifiera releaseunderlag och publicera V2 efter main-merge | E-22 | P0 | Planned | F-85 | Nej | 0/3 | 8a987253-0e1b-44b3-9da8-89c94bf42871 |
