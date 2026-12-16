@@ -51,7 +51,7 @@ class ProjectQueue(StateStore):
                 db.execute("""CREATE INDEX outstanding ON events(seq) WHERE phase != 'acked'""")
                 db.execute(f"PRAGMA application_id = {APPLICATION}")
                 db.execute("PRAGMA user_version = 1")
-            elif app != APPLICATION or version not in {1, 2, 3, 4}:
+            elif app != APPLICATION or version not in {1, 2, 3, 4, 5}:
                 raise StoreError("UNKNOWN_PROJECT_DATABASE")
             if db.execute("SELECT identity FROM registration").fetchall() != [(self.identity,)]:
                 raise StoreError("PROJECT_DATABASE_MISMATCH")
@@ -96,6 +96,21 @@ class ProjectQueue(StateStore):
                 )""")
                 db.execute("PRAGMA user_version=4")
             db.execute("SELECT id,run,digest,payload FROM reports LIMIT 0")
+
+            if version < 5:
+                db.execute("""CREATE TABLE plans (
+                    number INTEGER PRIMARY KEY, revision TEXT NOT NULL UNIQUE,
+                    document TEXT NOT NULL, decision TEXT
+                )""")
+                db.execute("PRAGMA user_version=5")
+            db.execute("SELECT number,revision,document,decision FROM plans LIMIT 0")
+
+    def current_plan(self):
+        row = self.db.execute("""SELECT number,revision,document,decision FROM plans
+            ORDER BY number DESC LIMIT 1""").fetchone()
+        if row:
+            return dict(number=row[0], revision=row[1], **json.loads(row[2]),
+                        decision=json.loads(row[3]) if row[3] else None)
 
     def work(self, task):
         row = self.db.execute("SELECT state FROM work WHERE task=?", (str(task),)).fetchone()

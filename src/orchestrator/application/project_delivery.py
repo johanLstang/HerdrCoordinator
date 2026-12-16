@@ -201,7 +201,11 @@ def respond(host, line):
             require(len(parts) in (2, 4), "INVALID_REVIEW_REQUEST")
             correction = (int(parts[2]), parts[3]) if len(parts) == 4 else None
             return collect(host, str(UUID(parts[1])), correction)
-        return Delivery(host).start(line)
+        if line.startswith("kör ") and not line.casefold().startswith("kör planen"):
+            return Delivery(host).start(line)
+        from orchestrator.application.conversation import conversation
+
+        return conversation(host, line)
     except OrderError as exc:
         return dict(error=str(exc))
     except Exception as exc:
