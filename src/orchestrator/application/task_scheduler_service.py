@@ -253,7 +253,7 @@ class TaskSchedulerService:
                 "dependencies": row["dependencies"],
                 "epic_dependencies": result["epic_dependencies"],
                 "dependency_local_ids": [
-                    self._board.task(i).binding.local_id for i in row["dependencies"]
+                    self._board.dependency(i).binding.local_id for i in row["dependencies"]
                 ],
                 "external_prerequisites": row["external_prerequisites"],
             }

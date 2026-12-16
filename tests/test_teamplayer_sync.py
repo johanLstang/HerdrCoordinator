@@ -561,3 +561,14 @@ def test_sync_deadline_after_remote_write_observes_version_without_duplicate(set
     assert [tool for tool, _ in board.applied] == ["update_task_status", "update_task_details"]
     saved, = service.store.get_operations(actor.epic_run_id, kind=sync.KIND)
     assert not saved.result.get("failure")
+
+
+@pytest.mark.parametrize("target", ["task", "parent", "missing"])
+def test_f61_sync_refuses_archived_target_or_parent_before_writing(setup, target):
+    sync, board, _, actor, worker, _, _, _, _ = setup
+    board.archive_contract = True
+    board.epic["isArchived"] = target == "parent"
+    if target != "missing":
+        board.task["isArchived"] = target == "task"
+    result = run(sync.sync_task(actor, worker.task_run_id))
+    assert result["status"] == "PENDING" and not board.writes

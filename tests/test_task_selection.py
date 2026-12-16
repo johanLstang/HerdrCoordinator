@@ -520,3 +520,29 @@ def test_scoped_own_catalog_and_read_only_prior_specs_use_prior_review_context(
     assert (service.store.db.total_changes, service.git.head('main'),
             service.git.worktrees()) == before
     assert service.store.get_tasks(actor.epic_run_id) == []
+
+
+@pytest.mark.parametrize("verified", [True, False])
+def test_f61_archived_dependency_requires_actual_prior_delivery(ready, verified):
+    service, board, actor, identity = previous_epic(ready, final=verified)
+    for i, (epic, task) in enumerate(zip(board.epics, board.tasks, strict=True)):
+        epic["isArchived"] = task["isArchived"] = i == 0
+    advice = run(service.get_next(actor, actor.epic_run_id))
+    if verified:
+        assert advice["candidates"] == [identity]
+        assert advice["epic_dependencies"][E]["final_test_id"]
+    else:
+        assert not advice["candidates"]
+        assert "DEPENDENCY_ARCHIVED_UNVERIFIED" in codes(advice, identity)
+
+
+def test_f61_pending_task_removed_from_real_selector_on_archive(setup):
+    service, board, actor = setup
+    assert run(service.get_next(actor, actor.epic_run_id))["next_task_id"] == T2
+    for epic in board.epics:
+        epic["isArchived"] = False
+    for task in board.tasks:
+        task["isArchived"] = task["taskId"] == T2
+    advice = run(service.get_next(actor, actor.epic_run_id))
+    assert advice["candidates"] == [T1]
+    assert T2 not in {t["task_id"] for t in advice["tasks"]}

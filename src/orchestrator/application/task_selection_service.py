@@ -85,7 +85,7 @@ class TaskSelectionService:
                 raise ValueError
         except (ValidationError, ContractError, WorktreeError, TypeError, ValueError):
             raise TaskSelectionError("TASK_SPEC_INVALID") from None
-        dependencies = [board.task(identity) for identity in row.dependencies]
+        dependencies = [board.dependency(identity) for identity in row.dependencies]
         if any(d is None or d.binding is None for d in dependencies):
             raise TaskSelectionError("DEPENDENCY_BINDING_MISSING")
         if (
@@ -112,7 +112,7 @@ class TaskSelectionService:
             raise TaskSelectionError("DEPENDENCY_RUN_MISSING_OR_AMBIGUOUS")
         task = matches[0]
         epic = self.store.get_epic(task.epic_run_id)
-        native_epic = board.epic(row.epic_id)
+        native_epic = board.dependency_epic(row.epic_id)
         if (
             epic is None
             or native_epic is None
@@ -153,7 +153,7 @@ class TaskSelectionService:
         return epic, proof
 
     def _epic_proof(self, identity, board, current, actor):
-        native = board.epic(identity)
+        native = board.dependency_epic(identity)
         if native is None:
             raise TaskSelectionError("EPIC_DEPENDENCY_MISSING")
         if native.status != "Done":
@@ -178,13 +178,14 @@ class TaskSelectionService:
             or context.sqlite_path != self.settings.sqlite_path
         ):
             raise TaskSelectionError("EPIC_DEPENDENCY_PROOF_MISSING")
-        rows = board.epic_tasks(identity)
+        rows = board.delivery_scope(identity)
         expected = self.scopes.get(previous.id)
         if (
             not expected
             or any(t.status != BoardStatus.DONE or t.binding is None for t in rows)
             or tuple(sorted(t.binding.local_id for t in rows)) != tuple(sorted(expected))
-            or any(i.task_id in {identity, *(t.id for t in rows)} for i in board.issues)
+            or any(i.task_id in {identity, *(t.id for t in rows)}
+                   for i in board.proof_issues)
         ):
             raise TaskSelectionError("EPIC_DEPENDENCY_SCOPE_UNVERIFIED")
         for row in rows:
@@ -240,7 +241,9 @@ class TaskSelectionService:
         native = native[0]
         before = self.integration.worktrees.verify_owned_worktree(epic)
         main = self.git.inspect(self.settings.repository, "main", clean=False)
-        issues = tuple(board.issues) + tuple(self.reader._issues(board.epics, board.tasks))
+        issues = tuple(board.issues) + tuple(self.reader._issues(
+            (*board.epics, *board.archived_epics), (*board.tasks, *board.archived_tasks)
+        ))
         shared = []
         if epic.status != EpicState.ACTIVE or epic.completed_at or native.status != "InProgress":
             shared.append({"code": "EPIC_NOT_ACTIVE", "related_id": native.id})
@@ -270,6 +273,8 @@ class TaskSelectionService:
                 if entry not in blockers:
                     blockers.append(entry)
 
+            if row.is_archived or native.is_archived:
+                block("ARCHIVED")
             if row.status != BoardStatus.PENDING:
                 block("TASK_NOT_PLANNED")
             if row.execution_owner_kind != "User" or row.responsible_user_id != self.reader.user_id:
@@ -312,7 +317,7 @@ class TaskSelectionService:
                 if identity in visited:
                     continue
                 visited.add(identity)
-                dependency = board.task(identity)
+                dependency = board.dependency(identity)
                 if dependency is None:
                     block("DEPENDENCY_MISSING", identity)
                     continue
@@ -331,6 +336,8 @@ class TaskSelectionService:
                             )
                     dependencies[identity] = proof
                 except TaskSelectionError as error:
+                    if board.task(identity) is None:
+                        block("DEPENDENCY_ARCHIVED_UNVERIFIED", identity)
                     block(str(error), identity)
             if spec and spec.external_prerequisites:
                 try:
