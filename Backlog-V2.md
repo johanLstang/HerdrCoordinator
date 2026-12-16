@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-64](#f-64)** i [E-15](#e-15). Guida Git-anslutning utan att skriva över filer.
+**F-64 klar i E-15.** Nästa kandidat är [F-65](#f-65).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -217,9 +217,9 @@ Integration godkänner READY_FOR_REVIEW. Verifierat att start läser anropande p
 <a id="f-64"></a>
 ### Task F-64 · Guida Git-anslutning utan att skriva över filer
 
-**E-15 · Fas 15 · P0 · Active** · TeamPlayer Task-ID `e6609682-7d20-4376-a898-2e7aff926fe4`
+**E-15 · Fas 15 · P0 · Done** · TeamPlayer Task-ID `e6609682-7d20-4376-a898-2e7aff926fe4`
 
-**Beroenden** · F-63. E-14 ska vara verifierad och mergad till main. F-63 ska vara verifierad i epic-branchen. **Pågår** · `task/e15-f64` från `3f3b84a8`.
+**Beroenden** · F-63. E-14 ska vara verifierad och mergad till main. F-63 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-15 och F-64, §§2, 4–5. V1-arkitekturen §§8–10, 30. Branch `task/e15-f64`.
 
@@ -237,9 +237,13 @@ Spara och återläs val och genomfört steg. Kontrollera faktiskt Git-läge efte
 
 **Acceptanskriterier**
 
-- [ ] **F-64.A1** Befintligt repo återanvänds. Kloning och initiering sker endast enligt användarens val.
-- [ ] **F-64.A2** En fylld katalog, avbrutet val och tvetydig branch lämnar befintligt innehåll intakt.
-- [ ] **F-64.A3** Återstart efter utförd Git-operation ger ingen ny klon eller dubbel initiering. Saknad bas blockerar taskstart.
+- [x] **F-64.A1** Befintligt repo återanvänds. Kloning och initiering sker endast enligt användarens val.
+- [x] **F-64.A2** En fylld katalog, avbrutet val och tvetydig branch lämnar befintligt innehåll intakt.
+- [x] **F-64.A3** Återstart efter utförd Git-operation ger ingen ny klon eller dubbel initiering. Saknad bas blockerar taskstart.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_start.py tests/test_task_start_cli.py tests/test_task_changes_cli.py tests/test_task_review_cli.py tests/test_herdr_restart.py tests/test_git_guide.py`. 47 godkända prov före och efter merge. [Git-guide och avbrott](docs/runtime/F-64.md). Verkliga lokala Git-operationer med isolerade testdata, inga externa kloner. Ruff passerade.
+
+Integration godkänner READY_FOR_REVIEW. Kontrollerat Git-kommandon, vald katalog, skydd mot kloning i fylld katalog, privata kvitton och återläsning efter avbrott. Inga tvingade ändringar av refs eller användarfiler. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `ac112af3e7724cad913b0381602ca3c193217f6e` mot `3f3b84a8107cf73ce04c78dc3eb42a01a2ec35ff`. Merge `dfff2c85fcaaf595b600235a0343021e04912973`.
 
 <a id="f-65"></a>
 ### Task F-65 · Registrera TeamPlayer och skydda AgentCoordinator-katalogen
@@ -1008,7 +1012,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 4 | [F-62](#f-62) | Fastställ behörigheter för Coordinator, intern integration och Workers | E-14 | P0 | Done | F-61 | — | 3/3 | fbe84446-06f9-4823-aa89-f6ba52f51b46 |
 | 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Active | E-14 | — | 1/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
 | 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Done | F-60, F-61, F-62 | — | 3/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
-| 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Active | F-63 | Pågår | 0/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
+| 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Done | F-63 | — | 3/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
 | 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Planned | F-64 | Nej | 0/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
 | 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Planned | E-15 | — | 0/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Planned | F-63, F-64, F-65 | Nej | 0/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
