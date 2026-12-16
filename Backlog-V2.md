@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-80 klar i E-20.** Samlad epicgranskning och main-integration återstår.
+**E-20 är klar på main. Nästa kandidat är [F-81](#f-81) i [E-21](#e-21).**
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -785,7 +785,9 @@ Integration godkänner READY_FOR_REVIEW. Verifierat 135 tester samt separat Pi-p
 <a id="e-20"></a>
 ## Epic E-20 · Samla frågor, beslut och översikt
 
-**Fas 20 · P1 · Active · 3/3** · TeamPlayer Epic-ID `2c08d96a-aee5-43da-b9ed-bd5bea33b5d3`
+**Fas 20 · P1 · Done · 3/3** · TeamPlayer Epic-ID `2c08d96a-aee5-43da-b9ed-bd5bea33b5d3`
+
+[Slutverifiering](docs/reviews/E-20-final.md) · [PR #20](https://github.com/johanLstang/HerdrCoordinator/pull/20) · `183d8f931f3b174267238280e8367e5c9d574b26`.
 
 **Resultat.** Samla läge, beslut och Worker-frågor i Coordinatorns samtal även när andra uppdrag fortsätter.
 
@@ -932,7 +934,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionsgräns i schema 8,
 
 **E-21 · Fas 21 · P0 · Planned** · TeamPlayer Task-ID `09be2a35-5d81-4fe7-8baa-675fee2246e4`
 
-**Beroenden** · F-78, F-79, F-80. E-20 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Nej, inväntar F-78, F-79, F-80.
+**Beroenden** · F-78, F-79, F-80. E-20 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Nej, inväntar godkänt avbrottsfönster. Inför E-21 den 16 december 2026 har Coordinator verifierat en separat lokal kopia av V1-arkivet med SHA-256, Git fsck, SQLite integrity_check och foreign_key_check. Schema 3, en avslutad epic, tre avslutade tasks och stoppad Coordinator. Kopian ligger på samma disk. Operatören behöver ange ett godkänt avbrottsfönster för SSH-prov, omstart av separat Herdr-testserver och kontrollerad omstart av Pi:n enligt E-21.A1. Ingen omstart av Pi:n har gjorts. Coordinator stämmer av fönstret och provmiljön före start.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-21 och F-81, §§2, 4–5. V1-arkitekturen §§11–13, 28–30. Branch `task/e21-f81`.
 
@@ -1142,12 +1144,12 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Done | F-72, F-73, F-74 | — | 3/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
 | 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Done | F-75 | — | 3/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
 | 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Done | F-76 | — | 3/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
-| 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Active | E-19 | — | 3/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
+| 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Done | E-19 | — | 3/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Done | F-75, F-76, F-77 | — | 3/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
 | 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Done | F-78 | — | 3/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Done | F-79 | — | 3/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
 | 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Planned | E-20 | — | 0/3 | c96308cd-4322-4d99-9834-4962672b302d |
-| 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Planned | F-78, F-79, F-80 | Nej | 0/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
+| 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Planned | F-78, F-79, F-80 | Inväntar avbrottsfönster | 0/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
 | 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Planned | F-81 | Nej | 0/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |
 | 32 | [F-83](#f-83) | Verifiera migrering, backup och återgång på Pi | E-21 | P0 | Planned | F-82 | Nej | 0/3 | c0bc785d-c23f-4dc3-aa0a-5392a55d76d3 |
 | 33 | [E-22](#e-22) | Kör användarprov och leverera V2 | — | P0 | Planned | E-21 | — | 0/3 | 2b721c1d-aa61-4466-9e84-e6ac76c3994a |
