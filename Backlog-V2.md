@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-71 klar i E-17.** Samlad epicgranskning och main-integration återstår.
+**E-17 är klar på main. Nästa kandidat är [F-72](#f-72) i [E-18](#e-18).**
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -407,7 +407,9 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionell uppgradering av
 <a id="e-17"></a>
 ## Epic E-17 · Leverera en befintlig task via Coordinatorn
 
-**Fas 17 · P0 · Active · 3/3** · TeamPlayer Epic-ID `0c911319-e1bd-4c25-b6d6-4e26c7938875`
+**Fas 17 · P0 · Done · 3/3** · TeamPlayer Epic-ID `0c911319-e1bd-4c25-b6d6-4e26c7938875`
+
+[Slutverifiering](docs/reviews/E-17-final.md) · [PR #17](https://github.com/johanLstang/HerdrCoordinator/pull/17) · `64db7e063012599c4682e94f29098aa0d588ebd4`.
 
 **Resultat.** Leverera ett befintligt testkort från Coordinatorns samtal till verifierad målbranch med två Workers i vänteläge.
 
@@ -554,7 +556,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad registrerad målbranch, V1:s r
 
 **E-18 · Fas 18 · P0 · Planned** · TeamPlayer Task-ID `aee954c6-9c1e-4d8e-afc9-5d08197d76e6`
 
-**Beroenden** · F-69, F-70, F-71. E-17 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Nej, inväntar F-69, F-70, F-71.
+**Beroenden** · F-69, F-70, F-71. E-17 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Första kandidat efter kontroll av provmiljön.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-18 och F-72, §§2, 4–5. V1-arkitekturen §§4–5, 18, 31. Branch `task/e18-f72`.
 
@@ -1064,12 +1066,12 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Done | F-63, F-64, F-65 | — | 3/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
 | 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Done | F-66 | — | 3/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
 | 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Done | F-67 | — | 3/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
-| 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Active | E-16 | — | 3/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
+| 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Done | E-16 | — | 3/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Done | F-66, F-67, F-68 | — | 3/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
 | 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Done | F-69 | — | 3/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
 | 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Done | F-70 | — | 3/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
 | 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Planned | E-17 | — | 0/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
-| 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Planned | F-69, F-70, F-71 | Nej | 0/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
+| 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Planned | F-69, F-70, F-71 | Kontrollera miljö | 0/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Planned | F-72 | Nej | 0/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
 | 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Planned | F-73 | Nej | 0/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
 | 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Planned | E-18 | — | 0/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
