@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-65](#f-65)** i [E-15](#e-15). Registrera TeamPlayer och skydda AgentCoordinator-katalogen.
+**F-65 klar i E-15.** Samlad epicgranskning och main-integration återstår.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -165,7 +165,7 @@ Integration godkänner READY_FOR_REVIEW. Granskade rollgränser, lås vid återk
 <a id="e-15"></a>
 ## Epic E-15 · Starta och registrera valfritt projekt
 
-**Fas 15 · P0 · Active · 1/3** · TeamPlayer Epic-ID `d711ff1f-be6e-4181-b5ff-6e4fb1ff396c`
+**Fas 15 · P0 · Active · 3/3** · TeamPlayer Epic-ID `d711ff1f-be6e-4181-b5ff-6e4fb1ff396c`
 
 **Resultat.** Starta från den aktuella panelen och koppla en katalog till rätt Git-repo, målbranch och TeamPlayer-projekt utan pilotskript.
 
@@ -182,8 +182,8 @@ Integration godkänner READY_FOR_REVIEW. Granskade rollgränser, lås vid återk
 ### Epicacceptans
 
 - [x] **E-15.A1** Ny katalog, befintligt repo och registrerat worktree hittar rätt projekt utan ingrepp i andra paneler.
-- [ ] **E-15.A2** Två separata projekt delar installation utan att dela registrering. Avbruten guide återupptas utan dataförlust.
-- [ ] **E-15.A3** Fel konto, länk eller spårad katalog stoppar skrivning. Projektminne och credentials hamnar inte i Git.
+- [x] **E-15.A2** Två separata projekt delar installation utan att dela registrering. Avbruten guide återupptas utan dataförlust.
+- [x] **E-15.A3** Fel konto, länk eller spårad katalog stoppar skrivning. Projektminne och credentials hamnar inte i Git.
 
 <a id="f-63"></a>
 ### Task F-63 · Hitta rätt Herdr-panel, Git-rot och registrering
@@ -250,9 +250,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat Git-kommandon, vald katalo
 <a id="f-65"></a>
 ### Task F-65 · Registrera TeamPlayer och skydda AgentCoordinator-katalogen
 
-**E-15 · Fas 15 · P0 · Active** · TeamPlayer Task-ID `dcdb8186-3a55-465f-b14c-54cfd960eec9`
+**E-15 · Fas 15 · P0 · Done** · TeamPlayer Task-ID `dcdb8186-3a55-465f-b14c-54cfd960eec9`
 
-**Beroenden** · F-64. E-14 ska vara verifierad och mergad till main. F-64 ska vara verifierad i epic-branchen. **Pågår** · `task/e15-f65` från `3130704d`.
+**Beroenden** · F-64. E-14 ska vara verifierad och mergad till main. F-64 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-15 och F-65, §§2, 4–5. V1-arkitekturen §§6, 11, 29–30. Branch `task/e15-f65`.
 
@@ -270,9 +270,13 @@ Lås projektet och skriv registreringen atomiskt. Kontrollera befintligt innehå
 
 **Acceptanskriterier**
 
-- [ ] **F-65.A1** Två projekt kan registreras oberoende med samma installation. Återstart bevarar verifierade val.
-- [ ] **F-65.A2** Otillräcklig åtkomst, ändrad repoidentitet eller osäker katalog stoppar skrivning utan att ersätta data.
-- [ ] **F-65.A3** Registrering, kördata och hemligheter hamnar inte i Git. Worker och testprocess nekas åtkomst till privat projektminne.
+- [x] **F-65.A1** Två projekt kan registreras oberoende med samma installation. Återstart bevarar verifierade val.
+- [x] **F-65.A2** Otillräcklig åtkomst, ändrad repoidentitet eller osäker katalog stoppar skrivning utan att ersätta data.
+- [x] **F-65.A3** Registrering, kördata och hemligheter hamnar inte i Git. Worker och testprocess nekas åtkomst till privat projektminne.
+
+**Verifierat 2026-12-16** · `F65_READ_PROFILE=/tmp/hc-f60-eDGpQ4JM/runtime/read.json uv run --locked pytest -q tests/test_project_start.py tests/test_task_start_cli.py tests/test_task_changes_cli.py tests/test_task_review_cli.py tests/test_herdr_restart.py tests/test_git_guide.py tests/test_registration.py`. 60 godkända prov före och efter merge. [Registrering och isolering](docs/runtime/F-65.md). Två kloner på samma board, verklig MCP, Herdr och Linux-sandbox. Ruff passerade.
+
+Integration godkänner READY_FOR_REVIEW. Verifierat omval av konto och Write, säker publicering utan överskrivning, Git-undantag samt isolerad verifiering. Samma board tillåts med olika lokala projektidentiteter. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `a73fe87c3c1189ec06ebccafee4bc1eda580954d` mot `3130704d0e0bca176e3b2319284ea8e8864df0d0`. Merge `d84cf2d2a08f0130a60aaf243bd3afdaa779b196`.
 
 <a id="e-16"></a>
 ## Epic E-16 · Starta projektvärd och fyra agenter
@@ -1012,10 +1016,10 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 2 | [F-60](#f-60) | Prova fyra Codex-agenter och säkert uppdragsbyte på Pi | E-14 | P0 | Done | F-59 | — | 3/3 | 5c1ea45a-027b-4c7a-9759-1192e1ff2095 |
 | 3 | [F-61](#f-61) | Filtrera arkiverade TeamPlayer-kort och pröva beroenden | E-14 | P0 | Done | F-60 | — | 3/3 | 87df6b74-f4f8-4ae2-947f-2cd599140b99 |
 | 4 | [F-62](#f-62) | Fastställ behörigheter för Coordinator, intern integration och Workers | E-14 | P0 | Done | F-61 | — | 3/3 | fbe84446-06f9-4823-aa89-f6ba52f51b46 |
-| 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Active | E-14 | — | 1/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
+| 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Active | E-14 | — | 3/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
 | 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Done | F-60, F-61, F-62 | — | 3/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
 | 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Done | F-63 | — | 3/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
-| 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Active | F-64 | Pågår | 0/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
+| 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Done | F-64 | — | 3/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
 | 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Planned | E-15 | — | 0/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Planned | F-63, F-64, F-65 | Nej | 0/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
 | 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Planned | F-66 | Nej | 0/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
