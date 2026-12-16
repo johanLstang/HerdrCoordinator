@@ -160,7 +160,7 @@ ID:n fortsätter efter E-13 och F-59. [Backlog-V2.md](Backlog-V2.md) innehåller
 
 ## 5. Prov på Pi:n
 
-Använd en ny avgränsad prov-epic i en separat klon av HerdrTests och ett andra tillfälligt projekt med egen boardkoppling. Använd nya ID:n. Bevara V1-piloten och de arkiverade korten. Skilj adaptertester från prov med verkliga Herdr-paneler, Codex-sessioner och TeamPlayer-ändringar.
+Enligt operatörens beslut 2026-12-16 används TeamPlayer-projektet HerdrCoordinator. Använd en separat klon av HerdrTests och ett andra tillfälligt projekt med varsin ny prov-epic och skilda task-ID:n. Kontrollera lokalt projekt, tillåtna kort och ägare före varje skrivning. Använd nya ID:n. Bevara V1-piloten och de arkiverade korten. Skilj adaptertester från prov med verkliga Herdr-paneler, Codex-sessioner och TeamPlayer-ändringar.
 
 | Prov | Genomförande | Bevis som krävs |
 | --- | --- | --- |
