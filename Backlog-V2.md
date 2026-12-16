@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-78 klar i E-20.** Nästa kandidat är [F-79](#f-79).
+**Pågår · [F-79](#f-79)** i [E-20](#e-20). Förmedla frågor och ordagranna svar till rätt Worker-session.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -841,9 +841,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat läsande översikt och att
 <a id="f-79"></a>
 ### Task F-79 · Förmedla frågor och ordagranna svar till rätt Worker-session
 
-**E-20 · Fas 20 · P1 · Planned** · TeamPlayer Task-ID `ad15b506-631c-47c6-80a9-a3e9ccb053f0`
+**E-20 · Fas 20 · P1 · Active** · TeamPlayer Task-ID `ad15b506-631c-47c6-80a9-a3e9ccb053f0`
 
-**Beroenden** · F-78. E-19 ska vara verifierad och mergad till main. F-78 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-78.
+**Beroenden** · F-78. E-19 ska vara verifierad och mergad till main. F-78 ska vara verifierad i epic-branchen. **Pågår** · `task/e20-f79` från `5c7d0015`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-20 och F-79, §§2, 4–5. V1-arkitekturen §§20, 22–23, 30. Branch `task/e20-f79`.
 
@@ -856,6 +856,8 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat läsande översikt och att
 Knyt fråga till projekt, task-run, uppdrag, originalsession och fråge-ID. Visa sammanhang och efterfrågat beslut i Coordinatorns samtal. Be om precisering när flera mottagare är möjliga.
 
 Spara ordagrant svar och unik svarshändelse före sändning. Kontrollera kvittens från rätt session och inkludera den i review. Stäm av okänt utfall före omsändning.
+
+Worker använder NEEDS_INPUT och aktuellt rapport-ID. Kommandot svara <fråge-ID> <svar> sparar exakt text och en unik händelse i arbetsposten. Kvittensen styrks med trådhistorik före fortsättning och ingår i review. Ingen automatisk omsändning vid osäkert utfall. Se docs/runtime/F-79.md.
 
 **Verifiering** · Prov E med två samtidiga frågor, texten 007, upprepat svar och avbrott före kvittens. Kontrollera mottagare och levererat resultat.
 
@@ -1132,7 +1134,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Done | F-76 | — | 3/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
 | 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Active | E-19 | — | 1/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Done | F-75, F-76, F-77 | — | 3/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
-| 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Planned | F-78 | Nej | 0/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
+| 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Active | F-78 | Pågår | 0/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Planned | F-79 | Nej | 0/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
 | 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Planned | E-20 | — | 0/3 | c96308cd-4322-4d99-9834-4962672b302d |
 | 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Planned | F-78, F-79, F-80 | Nej | 0/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |

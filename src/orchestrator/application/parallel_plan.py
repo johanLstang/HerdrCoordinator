@@ -100,6 +100,16 @@ def run_plan(host, plan, cards, outline, repo):
             else:
                 active.append(task)
         if active:
+            from orchestrator.application.project_input import open_question, resume
+
+            for task in active:
+                item = host.queue.work(task)
+                if item["phase"] == "ANSWERED":
+                    resume(host, item)
+            questions = [dict(task=t, worker=i["worker"], **open_question(i))
+                         for t in active if (i := host.queue.work(t))["phase"] == "NEEDS_INPUT"]
+            if questions:
+                return dict(phase="NEEDS_INPUT", questions=questions)
             review_batch(host, active)
             for task in active:
                 item = host.queue.work(task)

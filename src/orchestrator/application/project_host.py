@@ -132,6 +132,7 @@ class ProjectHost:
                     self.team = ProjectTeam(self)
                     emit(self.team.reconcile(stop))
                     emit({"samtal": "status, planera <mål>, ändra <krav>, kör planen <revision>"})
+                    emit({"frågor": "status, svara <fråge-ID> <svar>"})
                     emit({"beställ": "kör <epic-ID> <task-ID> <version> <bas-SHA> <filer...>",
                           "leverans": "leverera <task-ID> <GitHub-ägare/repo>",
                           "rapport": "granska <task-ID> [kriterium återkoppling]"})
@@ -143,7 +144,8 @@ class ProjectHost:
                         if not line:
                             stop.set()
                             break
-                        emit(respond(self, line.strip()))
+                        emit(respond(self, line.rstrip("\r\n") if line.casefold().startswith(
+                            "svara ") else line.strip()))
                     try:
                         event = self.step(stop)
                     except Exception as exc:

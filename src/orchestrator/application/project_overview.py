@@ -156,7 +156,10 @@ def overview(host, board_scope):
             continue
         row.update(phase=w["phase"], worker=w["worker"], updated_at=w.get("updated_at"))
         if w["phase"] in {"NEEDS_INPUT", "BLOCKED"}:
-            questions.append(dict(task=task, worker=w["worker"], status=w["phase"]))
+            from orchestrator.application.project_input import open_question
+
+            details = open_question(w) if w.get("questions") and w["phase"] == "NEEDS_INPUT" else {}
+            questions.append(dict(task=task, worker=w["worker"], status=w["phase"], **details))
         if (w["phase"] in {"CLAIMING", "COMMITTING"}
                 or ("merge_operation" in w and w["phase"] not in FINISHED)
                 or ("delivery_operation" in w and w["phase"] != "DONE")
