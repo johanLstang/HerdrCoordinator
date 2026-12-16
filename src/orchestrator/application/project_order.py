@@ -67,10 +67,15 @@ async def read_order(board, registration, order, queue, git, *, claimed=False):
     for dep in task["dependencyTaskIds"]:
         previous = await board.read("get_task", dict(projectId=project, taskId=dep))
         proof = queue.work(dep)
+        source = proof.get("merge") if proof else None
+        if proof and proof.get("analysis"):
+            from orchestrator.application.plan_analysis import validate_proof
+
+            source = validate_proof(proof, git)
         require(previous["isArchived"] is False and previous["status"] == "Done"
                 and previous["taskId"] == dep and previous["projectId"] == project
-                and proof and proof.get("merge")
-                and git.contains_commit("feature/epic-"+order.epic, proof["merge"]),
+                and source
+                and git.contains_commit("feature/epic-"+order.epic, source),
                 "DEPENDENCY_UNVERIFIED")
     return epic, task
 

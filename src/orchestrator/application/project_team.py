@@ -114,6 +114,7 @@ class ProjectTeam:
             if slot and slot.run:
                 work = host.queue.work(slot.task)
                 transport.require(work and record and work["phase"] in {
+                    "ANALYSIS_REPORTED", "ANALYSIS_APPROVED",
                     "COMMITTED", "REPORTED", "APPROVED", "CHANGES_REQUESTED",
                 } and work["worker"] == name and work["run"] == str(slot.run)
                     and work["session"] == record["session"] == str(slot.session)

@@ -329,3 +329,30 @@ class TeamPlayerMCPWriter(TeamPlayerMCPAdapter):
             raise TeamPlayerError("TEAMPLAYER_WRITE_OPERATION_DENIED")
         self.verify_write_catalog()
         return await self._invoke(name, arguments, writing=True)
+
+    async def create_plan_card(self, name, arguments):
+        """Separate V2 capability. Do not extend the status writer's allowlist."""
+        schemas = {
+            "create_epic": {"projectId", "name", "description", "idempotencyKey"},
+            "create_task": {"request", "idempotencyKey"},
+        }
+        if name not in schemas:
+            raise TeamPlayerError("TEAMPLAYER_WRITE_OPERATION_DENIED")
+        for operation, required in schemas.items():
+            tool = getattr(self, "_catalog", {}).get(operation)
+            if not tool or not tool.annotations or tool.annotations.read_only_hint is not False:
+                raise TeamPlayerError("TEAMPLAYER_WRITE_TOOLS_UNVERIFIED")
+            schema = tool.input_schema
+            fields = schema.get("properties", {})
+            if (set(schema.get("required", [])) != required
+                    or fields.get("idempotencyKey", {}).get("type") != "string"):
+                raise TeamPlayerError("TEAMPLAYER_WRITE_SCHEMA_CHANGED")
+            if operation == "create_task":
+                request = fields.get("request", {})
+                if (set(request.get("required", [])) != {
+                    "projectId", "name", "description", "taskType", "priority",
+                    "acceptanceCriteria", "executionOwnerKind", "validationOwnerKind",
+                } or not {"responsibleUserId", "validationUserId", "epicId", "dependsOnTaskIds"}
+                        <= request.get("properties", {}).keys()):
+                    raise TeamPlayerError("TEAMPLAYER_WRITE_SCHEMA_CHANGED")
+        return await self._invoke(name, arguments, writing=True)

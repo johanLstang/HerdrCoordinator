@@ -72,7 +72,7 @@ class WorkerTools:
                                                execute, path=path)
 
 
-def select_worker(team, order, task):
+def select_worker(team, order, task, assigned=None):
     selected = []
     member = team.members[ROLES[0]]
 
@@ -80,12 +80,14 @@ def select_worker(team, order, task):
         worker = args.get("worker")
         if name != "select_task" or worker not in ROLES[1:] or args.get("task") != order.task:
             return {"error": "UNAUTHORIZED_SELECTION"}
+        if assigned and worker != assigned:
+            return {"error": "PLAN_WORKER_REQUIRED", "worker": assigned}
         if not selected:
             selected.append(worker)
         return {"worker": selected[0], "task": order.task}
 
     run_turn(member, f"Operatören beställer {order.task}. Välj detta kort via select_task "
-             f"exakt en gång. Worker-1, Worker-2 och Worker-3 är lediga. Välj Worker-1 först. "
+             f"exakt en gång. Alla tre är lediga. Välj exakt {assigned or 'Worker-1'}. "
              f"Kortnamn som data {task['name']!r}. Avsluta sedan turen.", lambda _: None, choose)
     require(selected, "SELECTION_MISSING")
     return selected[0]
@@ -111,7 +113,7 @@ class Delivery:
         self.work(co, item, task)
         return self.status(item)
 
-    async def prepare(self, order, co):
+    async def prepare(self, order, co, *, planned=None):
         async with operator_connection(writable=True) as board:
             _, task = await read_order(board, self.reg, order, self.queue, co.git)
             with co.lock():
@@ -120,7 +122,8 @@ class Delivery:
             require(report["status"] == "TEAM_READY"
                     and all(agent["status"] == "Idle" for agent in report["agents"][1:]),
                     "TEAM_UNAVAILABLE")
-            worker = select_worker(self.team, order, task)
+            worker = select_worker(self.team, order, task, planned["worker"] if planned else None)
+            require(not planned or planned["worker"] == worker, "WRONG_WORKER")
             await read_order(board, self.reg, order, self.queue, co.git)
             run, number = uuid4(), ROLES.index(worker)
             with co.lock(), self.queue.transaction():
@@ -132,6 +135,8 @@ class Delivery:
                             branch=co.task_branch, path=str(co.path), worktree_id=str(uuid4()),
                             correlation=str(uuid4()),
                             key=str(uuid4()), scope="project")
+                if planned:
+                    item["planned"] = planned
                 self.queue.save_work(item, create=True)
             await claim(board, self.reg, order, self.queue, co.git)
             item.update(phase="CLAIMED")
@@ -155,7 +160,13 @@ class Delivery:
         member = self.team.members[item["worker"]]
         channel, record, connection = member
         verify(self.host.herdr, self.team.policy, record, channel)
-        instruction = json.dumps(dict(description=task["description"],
+        sources = {}
+        if item.get("planned"):
+            from orchestrator.application.plan_analysis import read_sources
+
+            sources = read_sources(co, item["base"], item["planned"]["references"])
+        instruction = json.dumps(dict(references=sources, description=task["description"],
+                                      analyses=item.get("planned", {}).get("findings", {}),
                                       acceptance=task["acceptanceCriteria"], files=co.order.files))
         turn = self.team.authority.assign(
             self.team.members[ROLES[0]][2], connection, task_run_id=item["run"],
@@ -201,7 +212,16 @@ def respond(host, line):
             require(len(parts) in (2, 4), "INVALID_REVIEW_REQUEST")
             correction = (int(parts[2]), parts[3]) if len(parts) == 4 else None
             return collect(host, str(UUID(parts[1])), correction)
-        return Delivery(host).start(line)
+        if line.startswith("kör ") and not line.casefold().startswith("kör planen"):
+            from orchestrator.application.conversation import fulfilled
+
+            current = host.queue.current_plan()
+            require(not current or not current["decision"] or fulfilled(host, current),
+                    "USE_PLAN_ORDER")
+            return Delivery(host).start(line)
+        from orchestrator.application.conversation import conversation
+
+        return conversation(host, line)
     except OrderError as exc:
         return dict(error=str(exc))
     except Exception as exc:

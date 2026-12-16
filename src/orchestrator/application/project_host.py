@@ -108,6 +108,7 @@ class ProjectHost:
                 if team:
                     self.team = ProjectTeam(self)
                     emit(self.team.reconcile(stop))
+                    emit({"samtal": "status, planera <mål>, ändra <krav>, kör planen <revision>"})
                     emit({"beställ": "kör <epic-ID> <task-ID> <version> <bas-SHA> <filer...>",
                           "leverans": "leverera <task-ID> <GitHub-ägare/repo>",
                           "rapport": "granska <task-ID> [kriterium återkoppling]"})
