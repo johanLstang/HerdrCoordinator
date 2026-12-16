@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-83](#f-83)** i [E-21](#e-21). Kontrollerar återstart efter Pi-omstart.
+**F-83 klar i E-21.** Samlad epicgranskning och main-integration återstår.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -909,7 +909,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionsgräns i schema 8,
 <a id="e-21"></a>
 ## Epic E-21 · Återställ efter avbrott och uppgradera säkert
 
-**Fas 21 · P0 · Active · 2/3** · TeamPlayer Epic-ID `c96308cd-4322-4d99-9834-4962672b302d`
+**Fas 21 · P0 · Active · 3/3** · TeamPlayer Epic-ID `c96308cd-4322-4d99-9834-4962672b302d`
 
 **Resultat.** Återställ projektet efter avbrott, bevara lokalt arbete och verifiera uppgradering och återgång.
 
@@ -925,7 +925,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionsgräns i schema 8,
 
 ### Epicacceptans
 
-- [ ] **E-21.A1** SSH-avbrott, Herdr-omstart och kontrollerad omstart av Pi:n återger rätt projekt, beslut och högst tre Workers.
+- [x] **E-21.A1** SSH-avbrott, Herdr-omstart och kontrollerad omstart av Pi:n återger rätt projekt, beslut och högst tre Workers.
 - [x] **E-21.A2** Saknad session eller avvikande Git-läge stoppar berört arbete utan att ocommittade filer eller öppna frågor går förlorade.
 - [x] **E-21.A3** Uppgradering och återgång har provats på kopior. V1-originalet är oförändrat och ingen V1-run adopteras.
 
@@ -997,9 +997,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat versionsvillkor, ägare oc
 <a id="f-83"></a>
 ### Task F-83 · Verifiera migrering, backup och återgång på Pi
 
-**E-21 · Fas 21 · P0 · Active** · TeamPlayer Task-ID `c0bc785d-c23f-4dc3-aa0a-5392a55d76d3`
+**E-21 · Fas 21 · P0 · Done** · TeamPlayer Task-ID `c0bc785d-c23f-4dc3-aa0a-5392a55d76d3`
 
-**Beroenden** · F-82. E-20 ska vara verifierad och mergad till main. F-82 ska vara verifierad i epic-branchen. **Pågår** · `task/e21-f83` från `cd775f8f`.
+**Beroenden** · F-82. E-20 ska vara verifierad och mergad till main. F-82 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-21 och F-83, §§2, 4–5. V1-arkitekturen §§11, 28, 32–33. Branch `task/e21-f83`.
 
@@ -1023,7 +1023,11 @@ Behåll originalet orört. Avvisa okända scheman och pågående V1-körningar. 
 
 - [x] **F-83.A1** Backup kan återläsas med bevarade beslut, frågor, refs och verifierbara kontrollsummor. V1-originalets hash är oförändrad.
 - [x] **F-83.A2** Okänt schema eller profilfel stoppar start. Inga V1-körningar övertas och återgången kan följas från driftguiden.
-- [ ] **F-83.A3** Efter Pi-omstart verifieras en projektägare, högst tre Workers och inga dubbla effekter.
+- [x] **F-83.A3** Efter Pi-omstart verifieras en projektägare, högst tre Workers och inga dubbla effekter.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_upgrade.py tests/test_offline_delivery.py tests/test_coordinator_persistence.py tests/test_project_host.py tests/test_project_slots.py tests/test_session_recovery_profiles.py tests/test_pin_codex.py tests/test_project_inventory.py tests/test_project_team.py`. 71 tester passerade före och efter merge. Pi-omstart 2026-12-16 verifierad med ändrat boot-ID. Samma projektägare och fyra originalsessioner, två återanslutningar utan dubbla processer, tre Worker-platser, bevarat utkast och fråga, två rapporter och oförändrade Git-refs. V1-originalet oförändrat efter verifierad återgång. Herdr, Codex, SQLite och Git var verkliga, planförslag, TeamPlayer och PR i provet var lokala adaptrar. Se [prov H](docs/runtime/F-83.md).
+
+Integration godkänner READY_FOR_REVIEW. Granskat avgränsning mot V1, läsande kontroll av terminalstatus och journal, avbruten SQLite-migrering, profilfel, återgång och verifierade sessioner efter Pi-omstart. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `47e3e140a16ff6d6d8ab39327894feef84e71b34` mot `cd775f8fb60ebc5406ccf88bb049545b78e31dfa`. Merge `3c7221e1f6eaaac27e36854d74eba257bce172b5`.
 
 <a id="e-22"></a>
 ## Epic E-22 · Kör användarprov och leverera V2
@@ -1163,10 +1167,10 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Done | F-75, F-76, F-77 | — | 3/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
 | 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Done | F-78 | — | 3/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Done | F-79 | — | 3/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
-| 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Active | E-20 | — | 2/3 | c96308cd-4322-4d99-9834-4962672b302d |
+| 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Active | E-20 | — | 3/3 | c96308cd-4322-4d99-9834-4962672b302d |
 | 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Done | F-78, F-79, F-80 | — | 3/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
 | 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Done | F-81 | — | 3/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |
-| 32 | [F-83](#f-83) | Verifiera migrering, backup och återgång på Pi | E-21 | P0 | Active | F-82 | Pågår | 2/3 | c0bc785d-c23f-4dc3-aa0a-5392a55d76d3 |
+| 32 | [F-83](#f-83) | Verifiera migrering, backup och återgång på Pi | E-21 | P0 | Done | F-82 | — | 3/3 | c0bc785d-c23f-4dc3-aa0a-5392a55d76d3 |
 | 33 | [E-22](#e-22) | Kör användarprov och leverera V2 | — | P0 | Planned | E-21 | — | 0/3 | 2b721c1d-aa61-4466-9e84-e6ac76c3994a |
 | 34 | [F-84](#f-84) | Bygg och installera en fristående V2-kandidat | E-22 | P0 | Planned | F-81, F-82, F-83 | Nej | 0/3 | d0f4bab6-02d1-486b-a773-c000cb095619 |
 | 35 | [F-85](#f-85) | Kör hela användarprovet i två isolerade projekt och rätta avvikelser | E-22 | P0 | Planned | F-84 | Nej | 0/3 | 75e27bd3-946b-4bf4-b3bc-f6eef89e6597 |
