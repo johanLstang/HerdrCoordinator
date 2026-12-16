@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**E-14 är klar på main. Nästa kandidat är [F-63](#f-63) i [E-15](#e-15).**
+**F-65 klar i E-15.** Samlad epicgranskning och main-integration återstår.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -23,6 +23,8 @@ Följ [V2-planen](Implementationsplan-V2.md) §§1–5, [Herdr-arbetsflödet](He
 5. Coordinator gör samlad build, acceptans, slutreview, PR och verifierad merge till main. Registrera PR, merge-SHA och slutprov. Synka status och epicbeskrivning med färsk version och återläsning. Epicens verifieringsantal räknas från dess tre egna kriterier.
 
 Verifiera med versionslåset och [README](README.md), exempelvis `uv run --locked pytest`, `uv run --locked ruff check .` och `uv build --offline` när respektive kontroll är relevant. Använd separata provrepon och kort. Skydda hemligheter, användarens lokala arbete och V1-arkivet. Registrera schemaändringar och återställningsprov i samma feature som inför ändringen.
+
+**Beslut 2026-12-16** · V2-proven använder TeamPlayer-projektet HerdrCoordinator. Reservera egna prov-epics och nya kort per lokalt projekt. Verifiera lokalt projekt-ID, tillåtna epic- och task-ID:n före skrivning. Ändra inga produktkort eller historiska prov i en provkörning.
 
 ## Prioriterad leveransplan
 
@@ -163,7 +165,7 @@ Integration godkänner READY_FOR_REVIEW. Granskade rollgränser, lås vid återk
 <a id="e-15"></a>
 ## Epic E-15 · Starta och registrera valfritt projekt
 
-**Fas 15 · P0 · Planned · 0/3** · TeamPlayer Epic-ID `d711ff1f-be6e-4181-b5ff-6e4fb1ff396c`
+**Fas 15 · P0 · Active · 3/3** · TeamPlayer Epic-ID `d711ff1f-be6e-4181-b5ff-6e4fb1ff396c`
 
 **Resultat.** Starta från den aktuella panelen och koppla en katalog till rätt Git-repo, målbranch och TeamPlayer-projekt utan pilotskript.
 
@@ -179,16 +181,16 @@ Integration godkänner READY_FOR_REVIEW. Granskade rollgränser, lås vid återk
 
 ### Epicacceptans
 
-- [ ] **E-15.A1** Ny katalog, befintligt repo och registrerat worktree hittar rätt projekt utan ingrepp i andra paneler.
-- [ ] **E-15.A2** Två separata projekt delar installation utan att dela registrering. Avbruten guide återupptas utan dataförlust.
-- [ ] **E-15.A3** Fel konto, länk eller spårad katalog stoppar skrivning. Projektminne och credentials hamnar inte i Git.
+- [x] **E-15.A1** Ny katalog, befintligt repo och registrerat worktree hittar rätt projekt utan ingrepp i andra paneler.
+- [x] **E-15.A2** Två separata projekt delar installation utan att dela registrering. Avbruten guide återupptas utan dataförlust.
+- [x] **E-15.A3** Fel konto, länk eller spårad katalog stoppar skrivning. Projektminne och credentials hamnar inte i Git.
 
 <a id="f-63"></a>
 ### Task F-63 · Hitta rätt Herdr-panel, Git-rot och registrering
 
-**E-15 · Fas 15 · P0 · Planned** · TeamPlayer Task-ID `cee0fec7-f22d-42bf-8b8a-4c9128439b24`
+**E-15 · Fas 15 · P0 · Done** · TeamPlayer Task-ID `cee0fec7-f22d-42bf-8b8a-4c9128439b24`
 
-**Beroenden** · F-60, F-61, F-62. E-14 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Första kandidat efter kontroll av provmiljön.
+**Beroenden** · F-60, F-61, F-62. E-14 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-15 och F-63, §§2, 4–5. V1-arkitekturen §§7–10, 28. Branch `task/e15-f63`.
 
@@ -206,16 +208,20 @@ Returnera hittat projekt, behov av guide eller konkret avstämningsfel. Skapa in
 
 **Acceptanskriterier**
 
-- [ ] **F-63.A1** Start från rot, underkatalog och registrerat worktree identifierar samma projekt.
-- [ ] **F-63.A2** Separata kloner förväxlas inte. Saknat repo leder till guide och tvetydig registrering stoppar automatisk anslutning.
-- [ ] **F-63.A3** Start utanför Herdr visar en användbar instruktion. Inga främmande paneler eller filer påverkas.
+- [x] **F-63.A1** Start från rot, underkatalog och registrerat worktree identifierar samma projekt.
+- [x] **F-63.A2** Separata kloner förväxlas inte. Saknat repo leder till guide och tvetydig registrering stoppar automatisk anslutning.
+- [x] **F-63.A3** Start utanför Herdr visar en användbar instruktion. Inga främmande paneler eller filer påverkas.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_start.py tests/test_task_start_cli.py tests/test_task_changes_cli.py tests/test_task_review_cli.py tests/test_herdr_restart.py`. 37 godkända prov före och efter merge. [Verklig ny och befintlig panel, worktree och CLI](docs/runtime/F-63.md). Ruff passerade.
+
+Integration godkänner READY_FOR_REVIEW. Verifierat att start läser anropande panel, att Git- och registreringsidentitet stämmer samt att fel stoppar upptäckt utan att skapa resurser. V1:s explicita flaggor är kvar. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `6646777e594f9c9902427e4a8ac054be4de03651` mot `636764c8c9007cb60c259d88ee9c18951a00b989`. Merge `787b1e041c45d57d047f4e7d9f8f1b0e2b77a904`.
 
 <a id="f-64"></a>
 ### Task F-64 · Guida Git-anslutning utan att skriva över filer
 
-**E-15 · Fas 15 · P0 · Planned** · TeamPlayer Task-ID `e6609682-7d20-4376-a898-2e7aff926fe4`
+**E-15 · Fas 15 · P0 · Done** · TeamPlayer Task-ID `e6609682-7d20-4376-a898-2e7aff926fe4`
 
-**Beroenden** · F-63. E-14 ska vara verifierad och mergad till main. F-63 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-63.
+**Beroenden** · F-63. E-14 ska vara verifierad och mergad till main. F-63 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-15 och F-64, §§2, 4–5. V1-arkitekturen §§8–10, 30. Branch `task/e15-f64`.
 
@@ -233,16 +239,20 @@ Spara och återläs val och genomfört steg. Kontrollera faktiskt Git-läge efte
 
 **Acceptanskriterier**
 
-- [ ] **F-64.A1** Befintligt repo återanvänds. Kloning och initiering sker endast enligt användarens val.
-- [ ] **F-64.A2** En fylld katalog, avbrutet val och tvetydig branch lämnar befintligt innehåll intakt.
-- [ ] **F-64.A3** Återstart efter utförd Git-operation ger ingen ny klon eller dubbel initiering. Saknad bas blockerar taskstart.
+- [x] **F-64.A1** Befintligt repo återanvänds. Kloning och initiering sker endast enligt användarens val.
+- [x] **F-64.A2** En fylld katalog, avbrutet val och tvetydig branch lämnar befintligt innehåll intakt.
+- [x] **F-64.A3** Återstart efter utförd Git-operation ger ingen ny klon eller dubbel initiering. Saknad bas blockerar taskstart.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_start.py tests/test_task_start_cli.py tests/test_task_changes_cli.py tests/test_task_review_cli.py tests/test_herdr_restart.py tests/test_git_guide.py`. 47 godkända prov före och efter merge. [Git-guide och avbrott](docs/runtime/F-64.md). Verkliga lokala Git-operationer med isolerade testdata, inga externa kloner. Ruff passerade.
+
+Integration godkänner READY_FOR_REVIEW. Kontrollerat Git-kommandon, vald katalog, skydd mot kloning i fylld katalog, privata kvitton och återläsning efter avbrott. Inga tvingade ändringar av refs eller användarfiler. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `ac112af3e7724cad913b0381602ca3c193217f6e` mot `3f3b84a8107cf73ce04c78dc3eb42a01a2ec35ff`. Merge `dfff2c85fcaaf595b600235a0343021e04912973`.
 
 <a id="f-65"></a>
 ### Task F-65 · Registrera TeamPlayer och skydda AgentCoordinator-katalogen
 
-**E-15 · Fas 15 · P0 · Planned** · TeamPlayer Task-ID `dcdb8186-3a55-465f-b14c-54cfd960eec9`
+**E-15 · Fas 15 · P0 · Done** · TeamPlayer Task-ID `dcdb8186-3a55-465f-b14c-54cfd960eec9`
 
-**Beroenden** · F-64. E-14 ska vara verifierad och mergad till main. F-64 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-64.
+**Beroenden** · F-64. E-14 ska vara verifierad och mergad till main. F-64 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-15 och F-65, §§2, 4–5. V1-arkitekturen §§6, 11, 29–30. Branch `task/e15-f65`.
 
@@ -260,9 +270,13 @@ Lås projektet och skriv registreringen atomiskt. Kontrollera befintligt innehå
 
 **Acceptanskriterier**
 
-- [ ] **F-65.A1** Två projekt kan registreras oberoende med samma installation. Återstart bevarar verifierade val.
-- [ ] **F-65.A2** Otillräcklig åtkomst, ändrad repoidentitet eller osäker katalog stoppar skrivning utan att ersätta data.
-- [ ] **F-65.A3** Registrering, kördata och hemligheter hamnar inte i Git. Worker och testprocess nekas åtkomst till privat projektminne.
+- [x] **F-65.A1** Två projekt kan registreras oberoende med samma installation. Återstart bevarar verifierade val.
+- [x] **F-65.A2** Otillräcklig åtkomst, ändrad repoidentitet eller osäker katalog stoppar skrivning utan att ersätta data.
+- [x] **F-65.A3** Registrering, kördata och hemligheter hamnar inte i Git. Worker och testprocess nekas åtkomst till privat projektminne.
+
+**Verifierat 2026-12-16** · `F65_READ_PROFILE=/tmp/hc-f60-eDGpQ4JM/runtime/read.json uv run --locked pytest -q tests/test_project_start.py tests/test_task_start_cli.py tests/test_task_changes_cli.py tests/test_task_review_cli.py tests/test_herdr_restart.py tests/test_git_guide.py tests/test_registration.py`. 60 godkända prov före och efter merge. [Registrering och isolering](docs/runtime/F-65.md). Två kloner på samma board, verklig MCP, Herdr och Linux-sandbox. Ruff passerade.
+
+Integration godkänner READY_FOR_REVIEW. Verifierat omval av konto och Write, säker publicering utan överskrivning, Git-undantag samt isolerad verifiering. Samma board tillåts med olika lokala projektidentiteter. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `a73fe87c3c1189ec06ebccafee4bc1eda580954d` mot `3130704d0e0bca176e3b2319284ea8e8864df0d0`. Merge `d84cf2d2a08f0130a60aaf243bd3afdaa779b196`.
 
 <a id="e-16"></a>
 ## Epic E-16 · Starta projektvärd och fyra agenter
@@ -479,7 +493,7 @@ Lås integration per repo och bind godkännande till exakta käll- och målcommi
 
 **Resultat.** Låt användaren revidera en plan i samtalet och starta den utan att manuellt skapa kort.
 
-**Förutsättningar och gräns.** E-17 ska vara verifierad på main. Ett separat TeamPlayer-projekt för skrivprov och en versionsmärkt plan. Högst ett aktivt uppdrag.
+**Förutsättningar och gräns.** E-17 ska vara verifierad på main. En egen prov-epic med nya kort i TeamPlayer-projektet HerdrCoordinator för skrivprov och en versionsmärkt plan. Högst ett aktivt uppdrag.
 
 **Risk och åtgärd.** Timeout kan inträffa efter att ett kort skapats. Bevara skapandenyckel och läs tillbaka före återförsök.
 
@@ -953,7 +967,7 @@ Kör första start och återanslutning för ny och befintlig katalog. Verifiera 
 
 **Arbetsinstruktion för Codex**
 
-Kör A–H enligt Implementationsplan-V2.md §5 på Pi med samma installerade kandidat i två isolerade projekt med skilda boardkopplingar. Bevara V1-piloten och använd egna prov-ID:n. Låt användaren ge uppdrag och svara i Coordinatorns samtal.
+Kör A–H enligt Implementationsplan-V2.md §5 på Pi med samma installerade kandidat i två isolerade lokala projekt med varsin prov-epic och skilda task-ID:n i TeamPlayer-projektet HerdrCoordinator. Bevara V1-piloten och använd egna prov-ID:n. Låt användaren ge uppdrag och svara i Coordinatorns samtal.
 
 Spara sanerade provprotokoll, kandidatens hash, tidslinjer, resursmått, commits och operatörens bedömning. Rätta avvikelser inom scope, bygg ny kandidat vid kodändring och kör om berörda fall i båda projekten.
 
@@ -1002,10 +1016,10 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 2 | [F-60](#f-60) | Prova fyra Codex-agenter och säkert uppdragsbyte på Pi | E-14 | P0 | Done | F-59 | — | 3/3 | 5c1ea45a-027b-4c7a-9759-1192e1ff2095 |
 | 3 | [F-61](#f-61) | Filtrera arkiverade TeamPlayer-kort och pröva beroenden | E-14 | P0 | Done | F-60 | — | 3/3 | 87df6b74-f4f8-4ae2-947f-2cd599140b99 |
 | 4 | [F-62](#f-62) | Fastställ behörigheter för Coordinator, intern integration och Workers | E-14 | P0 | Done | F-61 | — | 3/3 | fbe84446-06f9-4823-aa89-f6ba52f51b46 |
-| 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Planned | E-14 | — | 0/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
-| 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Planned | F-60, F-61, F-62 | Kontrollera miljö | 0/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
-| 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Planned | F-63 | Nej | 0/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
-| 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Planned | F-64 | Nej | 0/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
+| 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Active | E-14 | — | 3/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
+| 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Done | F-60, F-61, F-62 | — | 3/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
+| 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Done | F-63 | — | 3/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
+| 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Done | F-64 | — | 3/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
 | 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Planned | E-15 | — | 0/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Planned | F-63, F-64, F-65 | Nej | 0/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
 | 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Planned | F-66 | Nej | 0/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
