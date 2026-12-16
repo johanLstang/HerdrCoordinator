@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-66](#f-66)** i [E-16](#e-16). Installera en ensam projektvärd med beständig händelsekö.
+**F-66 klar i E-16.** Nästa kandidat är [F-67](#f-67).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -306,9 +306,9 @@ Integration godkänner READY_FOR_REVIEW. Verifierat omval av konto och Write, s�
 <a id="f-66"></a>
 ### Task F-66 · Installera en ensam projektvärd med beständig händelsekö
 
-**E-16 · Fas 16 · P0 · Active** · TeamPlayer Task-ID `fd257b13-a217-4d03-a3c1-0d59f407987e`
+**E-16 · Fas 16 · P0 · Done** · TeamPlayer Task-ID `fd257b13-a217-4d03-a3c1-0d59f407987e`
 
-**Beroenden** · F-63, F-64, F-65. E-15 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Pågår** · `task/e16-f66` från `20646e5f`.
+**Beroenden** · F-63, F-64, F-65. E-15 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-16 och F-66, §§2, 4–5. V1-arkitekturen §§3–5, 11, 29–30. Branch `task/e16-f66`.
 
@@ -328,9 +328,13 @@ V2-databasen har eget application_id 0x48435632 och user_version 1. Verifiera re
 
 **Acceptanskriterier**
 
-- [ ] **F-66.A1** Endast en aktiv projektvärd kan äga samma projekt. Ett separat projekt blockeras inte.
-- [ ] **F-66.A2** En händelse behandlas utan ny användarprompt. En dubblett ger samma resultat över omstart.
-- [ ] **F-66.A3** Kontrollerat stopp bevarar oavslutat arbete. Det installerade paketet fungerar utan utvecklingscheckout.
+- [x] **F-66.A1** Endast en aktiv projektvärd kan äga samma projekt. Ett separat projekt blockeras inte.
+- [x] **F-66.A2** En händelse behandlas utan ny användarprompt. En dubblett ger samma resultat över omstart.
+- [x] **F-66.A3** Kontrollerat stopp bevarar oavslutat arbete. Det installerade paketet fungerar utan utvecklingscheckout.
+
+**Verifierat 2026-12-16** · `F65_READ_PROFILE=/tmp/hc-f60-eDGpQ4JM/runtime/read.json uv run --locked pytest -q tests/test_project_host.py tests/test_registration.py tests/test_project_start.py tests/test_persistence.py tests/test_process_ownership.py`. 41 godkända prov före och efter merge. [Projektvärd, kö och återtagning](docs/runtime/F-66.md). Ruff och wheel passerade. Tre Pi-starter gav två oberoende värdar, omstart gav identisk kvittens.
+
+Integration godkänner READY_FOR_REVIEW. Verifierat processlås per Git-identitet, registreringsbunden SQLite utan V1-migrering, omstart med sparat resultat och avvisad okänd operation. Enbart observationer har tillåtits. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `ff93879c4418534750f0b217886ec2cce2c83885` mot `20646e5f6fef158c7a6f3d4081a58f1a281a3b26`. Merge `d79d7a91a47a3508a02df30d7ee5722d07d0848d`.
 
 <a id="f-67"></a>
 ### Task F-67 · Starta och återanslut Coordinator och tre väntande Workers
@@ -1025,7 +1029,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Done | F-63 | — | 3/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
 | 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Done | F-64 | — | 3/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
 | 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Active | E-15 | — | 0/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
-| 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Active | F-63, F-64, F-65 | Pågår | 0/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
+| 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Done | F-63, F-64, F-65 | — | 3/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
 | 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Planned | F-66 | Nej | 0/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
 | 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Planned | F-67 | Nej | 0/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
 | 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Planned | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
