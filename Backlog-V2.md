@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Inväntar användarbeställning · [F-74](#f-74)** i [E-18](#e-18). Pilotplan `d0369942` för HerdrTests.
+**Pågår · [F-74](#f-74)** i [E-18](#e-18). Godkänd pilotplan `d0369942` för HerdrTests.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -620,9 +620,9 @@ Integration godkänner READY_FOR_REVIEW. Granskat separat MCP-kapacitet, version
 <a id="f-74"></a>
 ### Task F-74 · Gör en godkänd samtalsplan körbar och genomför första användarpiloten
 
-**E-18 · Fas 18 · P0 · Attention** · TeamPlayer Task-ID `40b200be-9a50-4fb6-b46f-fc8e74075815`
+**E-18 · Fas 18 · P0 · Active** · TeamPlayer Task-ID `40b200be-9a50-4fb6-b46f-fc8e74075815`
 
-**Beroenden** · F-73. E-17 ska vara verifierad och mergad till main. F-73 ska vara verifierad i epic-branchen. **Inväntar beställning** · `task/e18-f74` från `1e6178b6`.
+**Beroenden** · F-73. E-17 ska vara verifierad och mergad till main. F-73 ska vara verifierad i epic-branchen. **Pågår** · `task/e18-f74` från `1e6178b6`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-18 och F-74, §§2, 4–5. V1-arkitekturen §§13–15, 18–22. Branch `task/e18-f74`.
 
@@ -650,7 +650,7 @@ V2-schema 6 behålls. Arbetsposterna kopplar planrevision, källor och kriterier
 
 `uv run --locked pytest -q tests/test_conversation.py tests/test_project_delivery.py tests/test_project_review.py tests/test_project_slots.py tests/test_project_team.py tests/test_project_host.py tests/test_plan_cards.py tests/test_teamplayer_writer.py tests/test_teamplayer_reader.py tests/test_plan_execution.py tests/test_project_integration.py tests/test_assignment_authority.py`
 
-**NeedsInput** · Inväntar användarens beställning av revision d0369942-f815-41e7-a0ae-304b6e9a71a0 eller önskad ändring enligt V2-planen §2 och prov C. Statusrapport för Pending, InProgress och Done i HerdrTests på pilot/v2-e18-edgpq4. Pilotens fyra kort i HerdrCoordinator är ännu inte skapade. Efter besked verifierar Coordinatorn basen bb407213, förbereder provbranchen och kör kod, tester, dokumentation och analys i turordning till verifierad PR. E-18 förblir Active och E-19–E-22 inväntar integration enligt beroendena.
+**Beställning** · Operatören beställde revision d0369942-f815-41e7-a0ae-304b6e9a71a0 i samtalet 2026-12-16. Prov C i johanLstang/HerdrTests på pilot/v2-e18-edgpq4 från bb407213. Fyra separata provkort i HerdrCoordinator för kod, tester, dokumentation och analys.
 
 <a id="e-19"></a>
 ## Epic E-19 · Fördela tre samtidiga uppdrag utan kollisioner
@@ -1093,7 +1093,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Active | E-17 | — | 2/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Done | F-69, F-70, F-71 | — | 3/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Done | F-72 | — | 3/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
-| 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Attention | F-73 | NeedsInput | 0/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
+| 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Active | F-73 | Pågår | 0/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
 | 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Planned | E-18 | — | 0/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Planned | F-72, F-73, F-74 | Nej | 0/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
 | 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Planned | F-75 | Nej | 0/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
