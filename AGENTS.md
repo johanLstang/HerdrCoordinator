@@ -2,9 +2,9 @@
 
 ## Arbetsmodell och källor
 
-Utveckla HerdrCoordinator en feature/task i taget. TeamPlayer styr aktuell status och tilldelning; [Backlog.md](Backlog.md) styr scope, ordning, beroenden och acceptanskriterier. Följ [Utvecklingsprocess.md](Utvecklingsprocess.md) för hela arbetsgången.
+Utveckla HerdrCoordinator en feature/task i taget. TeamPlayer styr aktuell status och tilldelning. [Backlog.md](Backlog.md) är ingången till backloggen och bevarar V1. [Backlog-V2.md](Backlog-V2.md) styr scope, ordning, beroenden, acceptanskriterier och Kanban för E-14–E-22. Följ [Utvecklingsprocess.md](Utvecklingsprocess.md) för hela arbetsgången.
 
-Läs dessutom [Epic och Feature Guide](Epic%26Feature%20Guide.md), [Herdr_Workflow.md](Herdr_Workflow.md) och relevanta avsnitt i [arkitekturplanen](Arkitektur%20och%20implementationsplan%20%E2%80%93%20Herdr%20-Codex%20Multi-Agent%20Workflow.md). Den manuella utvecklingsprocessen här bygger produkten som senare ska kunna köra två Workers. Produktens samtidighet är ett krav att implementera och verifiera; starta inte parallella implementationstasks för att efterlikna den.
+Läs dessutom [Epic och Feature Guide](Epic%26Feature%20Guide.md), [Herdr_Workflow.md](Herdr_Workflow.md) och relevanta avsnitt i [arkitekturplanen](Arkitektur%20och%20implementationsplan%20%E2%80%93%20Herdr%20-Codex%20Multi-Agent%20Workflow.md). Läs [Implementationsplan-V2.md](Implementationsplan-V2.md) för V2. V1 använder separat Integration-agent och högst två Workers. V2:s mål är en Coordinator, tre Workers och en intern integrationstjänst. Behåll utvecklingsrollerna nedan. Prova samtidighet i avgränsade produktkörningar och starta inga parallella implementationstasks.
 
 Läs närmaste underordnade AGENTS.md innan filer där ändras: [src/AGENTS.md](src/AGENTS.md), [tests/AGENTS.md](tests/AGENTS.md) och [prompts/AGENTS.md](prompts/AGENTS.md). Användarens aktuella instruktioner styr uppdraget; dokumentera nödvändiga förändringar av projektregler så att underlagen stämmer överens.
 
@@ -12,8 +12,8 @@ Läs närmaste underordnade AGENTS.md innan filer där ändras: [src/AGENTS.md](
 
 - Projekt: **HerdrCoordinator**, projekt-ID `d2ee4c75-7b80-465f-83ac-1750854a8e80`.
 - Utförare: **blitterbot@gmail.com**, verifierat användar-ID `105f26a7-0648-438d-94fd-3260ac3af4ee`.
-- Lokala epic-ID:n är `E-01`–`E-13`; feature/task-ID:n är `F-01`–`F-59`. Använd UUID från Backlog.md i MCP-anrop.
-- Första kandidaten är **F-01**, task-ID `9bc95f85-f05d-4842-b517-c1f8132c49ab`, under E-01.
+- V1 omfattar E-01–E-13 och F-01–F-59. V2 omfattar E-14–E-22 och F-60–F-86. Använd UUID från respektive backlogg i MCP-anrop. Filtrera arkiverade epics och tasks före urval. Även `list_tasks` kan returnera arkiverade kort.
+- Första V2-kandidat är **F-60**, task-ID `5c1ea45a-027b-4c7a-9759-1192e1ff2095`, under E-14, epic-ID `58e2c764-bc5c-42a2-97da-6ccb3da94a49`.
 
 Vid start av implementationsarbete: kör `list_projects` och `get_me`, verifiera projektets namn, ID och Write-åtkomst samt autentiserat konto. Läs sedan `list_epics` och `list_tasks` för detta projekt. Kontrollera `executionOwnerKind=User` och `responsibleUserId=get_me.userId` för vald task; ett äldre `responsibleAgentId` är inte bevis för aktuell utförartilldelning.
 
@@ -21,13 +21,13 @@ Board epics har `status` och `version` i `list_epics`, men saknar eget utförarf
 
 ## Välj och plocka en task
 
-1. Stäm av TeamPlayer mot backloggens Kanban. Återuppta först redan pågående eget arbete om det finns. Välj annars nästa Planned-task i backloggens ordning och implementationsfas 1–13, inom användaruppdragets omfattning.
+1. Stäm av TeamPlayer mot backloggens Kanban. Återuppta först redan pågående eget arbete om det finns. Välj annars nästa Planned-task i backloggens ordning och implementationsfas 1–22, inom användaruppdragets omfattning.
 2. Läs taskbeskrivning, arbetsinstruktion, acceptans, källor och externa villkor. Beroenden inom epicen ska vara granskade och mergade till epic-branchen. Föregående epic ska vara verifierad och mergad till main.
 3. Dokumentera blockerare och skäl till ändrad ordning i backloggen och TeamPlayers tasktext innan en senare oberoende task väljs. Åsidosätt inte beroenden med en statusändring.
 4. Förbered rätt branch/worktree. Hämta sedan `get_task` med aktuell version och kontrollera tilldelning och beroenden igen.
 5. Före kodändring: uppdatera `Pending` till `InProgress` via `update_task_status` med aktuell version och konkret statusReason. Kontrollera svaret och sätt feature- och Kanbanstatus till `Active` i backloggen. Vid versionskonflikt: läs om tasken och bedöm förändringen innan nytt försök.
 
-En begäran om dokumentation, planering eller instruktioner börjar inte automatiskt F-01 eller någon annan implementationsfeature. Ändra taskstatus först när motsvarande implementationsarbete verkligen startar.
+En begäran om dokumentation, planering eller instruktioner startar ingen implementationsfeature. Ändra taskstatus först när motsvarande implementationsarbete verkligen startar.
 
 ## Branches worktrees och roller
 
@@ -79,7 +79,7 @@ Vid hinder: ange orsak, vad som provats, behövd input/åtgärd, berörda resurs
 
 Worker lämnar `READY_FOR_REVIEW` med task-ID, branch, commit, tester och begränsningar. Integration-rollen kontrollerar senaste epicbas, genomför review, integrerar godkänd task och kör relevanta integrationstester. Först därefter får tasken sättas till `Done` med färsk TeamPlayer-version.
 
-Uppdatera taskens kriterier, featurestatus, Kanbanrad och verifieringsunderlag i Backlog.md. Registrera testkommando/resultat, granskad task/epic-SHA och merge-SHA. Epicens antal verifierade kriterier räknas från dess egen acceptans, inte antalet avslutade tasks. Stäm av status innan nästa task väljs.
+Uppdatera taskens kriterier, featurestatus, Kanbanrad och verifieringsunderlag i den aktuella backloggen (Backlog-V2.md för V2). Registrera testkommando/resultat, granskad task/epic-SHA och merge-SHA. Epicens antal verifierade kriterier räknas från dess egen acceptans, inte antalet avslutade tasks. Stäm av status innan nästa task väljs.
 
 När alla tasks är Done: kör samlad build/test/epicacceptans, öppna PR mot main, granska diff, kontrakt, schema/migrationer, rollkontroll, recovery och dokumentation. Verifiera mot aktuell main och gör om berörda kontroller vid ändrad bas eller konflikter. Coordinator integrerar efter godkänd slutreview. Epicen blir Done efter main-merge och slutverifiering, med PR-referens och mergecommit i backloggen.
 

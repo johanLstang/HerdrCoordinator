@@ -1,8 +1,8 @@
 # Utvecklingsprocess för HerdrCoordinator
 
-Arbetet med HerdrCoordinator sker **en feature/task i taget**. TeamPlayer är källa för aktuell status och tilldelning. [Backlog.md](Backlog.md) styr scope, leveransordning, beroenden och acceptanskriterier. [AGENTS.md](AGENTS.md) gör processen till projektinstruktion för Codex.
+Arbetet med HerdrCoordinator sker **en feature/task i taget**. TeamPlayer styr status och tilldelning. [Backlog.md](Backlog.md) är ingång och V1-historik. [Backlog-V2.md](Backlog-V2.md) styr V2:s scope, ordning, beroenden, acceptans, verifiering och Kanban. Se [AGENTS.md](AGENTS.md).
 
-Processen gäller när projektets egna features byggs. Produkten ska enligt [arkitekturplanen](Arkitektur%20och%20implementationsplan%20%E2%80%93%20Herdr%20-Codex%20Multi-Agent%20Workflow.md) kunna driva två Workers parallellt; det verifieras i produktens testscenarier. [Herdr_Workflow.md](Herdr_Workflow.md) styr agentroller, task-worktrees och integration. Planeringsformatet följer [Epic och Feature Guide](Epic%26Feature%20Guide.md).
+Den manuella processen gäller när vi bygger produkten. [V1-arkitekturen](Arkitektur%20och%20implementationsplan%20%E2%80%93%20Herdr%20-Codex%20Multi-Agent%20Workflow.md) omfattar två Workers. [V2-planen](Implementationsplan-V2.md) beskriver hur tre Workers, en Coordinator och intern integration ska verifieras i separata prov. [Herdr_Workflow.md](Herdr_Workflow.md) och [Epic och Feature Guide](Epic%26Feature%20Guide.md) beskriver arbetsflöde och planeringsformat.
 
 ## Projekt och identitet
 
@@ -12,11 +12,11 @@ Processen gäller när projektets egna features byggs. Produkten ska enligt [ark
 | Projekt-ID | `d2ee4c75-7b80-465f-83ac-1750854a8e80` |
 | Utförare | `blitterbot@gmail.com` |
 | Verifierat användar-ID | `105f26a7-0648-438d-94fd-3260ac3af4ee` |
-| Första kandidat | F-01 Starta ett konfigurerbart Python-projekt |
-| F-01 task-ID | `9bc95f85-f05d-4842-b517-c1f8132c49ab` |
-| E-01 epic-ID | `0da5c7c4-6e29-475e-aeb6-ce887f3864db` |
+| Första V2-kandidat | F-60 Prova fyra Codex-agenter och säkert uppdragsbyte på Pi |
+| F-60 task-ID | `5c1ea45a-027b-4c7a-9759-1192e1ff2095` |
+| E-14 epic-ID | `58e2c764-bc5c-42a2-97da-6ccb3da94a49` |
 
-Produktbackloggen innehåller 13 epics och 59 tasks. Avgränsade prov kan ha ytterligare tydligt märkta boardobjekt; utvecklingsordning och identiteter följer alltid backloggens egna UUID:n. Använd lokala E-/F-ID:n i dokumentationen och verifierade UUID:n i MCP-anrop. Epics är organiserande boardobjekt med status/version men utan eget utförarfält. Coordinator håller deras status i TeamPlayer och backloggen överens med verkligt arbete och leveransunderlag.
+Produktbackloggen omfattar 22 epics och 86 tasks. V1 omfattar 13 epics och 59 tasks. V2 omfattar 9 epics och 27 tasks. Använd bara produktkort med verifierade UUID:n. Uteslut arkiverade kort och provkort. Ett borttaget eller oklart beroende räknas aldrig automatiskt som uppfyllt.
 
 ## Epicstatus: Planned, Active och Done
 
@@ -30,7 +30,7 @@ Coordinator sätter Active när epicen startas och senast när första tasken pl
 
 Läs aktuell epic/version med `list_epics`. Skriv med `update_epic_status(projectId, epicId, version, status)` och kontrollera mutationssvaret samt återläs epicen. Vid versionskonflikt eller okänt nätutfall hämtas epicen på nytt före nytt försök. Verktyget är verifierat i TeamPlayers aktuella MCP-katalog; om sessionens lista är äldre ska katalogen uppdateras eller samma autentiserade MCP-anslutning användas direkt. Statusskrivning går till board-epicens UUID, inte `update_task_status` med ett epic-ID.
 
-Synka epicbeskrivningen med `update_epic_details(projectId, epicId, version, description)` och färsk version från `list_epics`. Verktyget är verifierat genom skrivning och återläsning av projektets 12 epics. Statusfält och beskrivning ändras i separata anrop, så läs aktuell version före varje skrivning. Om textsynk misslyckas, dokumentera avvikelsen och nästa ansvariga roll. Använd statusfältet för aktuell status och backloggen för scope och verifieringsunderlag.
+Synka epicbeskrivningen med `update_epic_details(projectId, epicId, version, description)` och färsk version från `list_epics`. Statusfält och beskrivning ändras i separata anrop, så läs aktuell version före varje skrivning. Om textsynk misslyckas, dokumentera avvikelsen och nästa ansvariga roll. Använd statusfältet för aktuell status och backloggen för scope och verifieringsunderlag.
 
 Stäm av epicstatus efter varje task, vid hinder och vid review/integration. Intern EpicRun-state PLANNED motsvarar Planned; ACTIVE, READY_FOR_REVIEW, REVIEWING, CHANGES_REQUESTED, APPROVED och MERGING motsvarar Active; verifierad DONE motsvarar Done. Interna faser är inte extra boardstatusar. En dokumentuppdatering startar ingen ny implementationsepic. Nytt arbete i en Done-epic kräver dokumenterat återöppningsbeslut, Active och ny leveransverifiering.
 
@@ -44,9 +44,9 @@ Om uppgifterna inte stämmer: dokumentera avvikelsen och rätta kopplingen inom 
 
 ## Välj nästa genomförbara task
 
-Återuppta först redan plockat eget arbete om det finns. Välj annars första Planned-task som är körbar enligt backloggens ordning och arkitekturplanens faser 1–13. F-01 är första kandidaten i den ursprungliga boarden; vid senare tillfällen avgör aktuell status vilket arbete som återstår.
+Återuppta först redan plockat eget arbete. Välj annars första genomförbara Planned-task i den aktuella backloggens ordning. V1 omfattar fas 1–13. V2 fortsätter med fas 14–22 i implementationsplanens §3. Beroenden gäller även när ett senare kort har högre prioritet.
 
-Ett beroende inom epicen är uppfyllt efter granskad Task → Epic-merge och godkänd integration. En föregående epic ska vara verifierad och mergad till main. TeamPlayers 227 taskberoenden spärrar start efter föregående tasks, men de bevisar inte att föregående epic är integrerad i main.
+Inom en epic krävs granskad Task → Epic-merge och godkänd integration av föregående task. Kontrollera även föregående epics verifierade main-merge. V2 har 43 registrerade taskberoenden, inklusive F-60:s beroende på F-59. TeamPlayers beroenden är bara en del av den kontrollen.
 
 Om en tidigare task är blockerad: dokumentera orsaken, berörda beroenden och varför en senare task kan köras självständigt. Uppdatera backloggens nästa steg och TeamPlayers berörda tasktext innan den ändrade ordningen används. Välj aldrig en senare task vars beroende fortfarande är ofärdigt.
 

@@ -236,6 +236,10 @@ class TeamPlayerMCPAdapter:
                 raise TeamPlayerError("TEAMPLAYER_CATALOG_PAGE_LIMIT")
             if not READ_TOOLS <= names:
                 raise TeamPlayerError("TEAMPLAYER_READ_TOOLS_MISSING")
+            flags = catalog["list_epics"].input_schema.get("properties", {})
+            if "includeArchived" in flags and flags["includeArchived"].get("type") != "boolean":
+                raise TeamPlayerError("TEAMPLAYER_ARCHIVE_CONTRACT_CHANGED")
+            self.archive_contract = "includeArchived" in flags
             self._catalog = catalog
         except TeamPlayerError:
             raise

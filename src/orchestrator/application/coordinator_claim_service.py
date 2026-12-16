@@ -95,7 +95,7 @@ class CoordinatorClaimService:
         self.runtime.connection_principal(actor)
 
     def _effective(self, configured, board):
-        native = board.epic(configured.native_epic_id)
+        native = board.dependency_epic(configured.native_epic_id)
         if native is None or native.status != "Done" or self.completed_plan is None:
             return configured
         effective = self.completed_plan(configured)
@@ -111,21 +111,23 @@ class CoordinatorClaimService:
             raise CoordinatorError("EPIC_COMPLETED_PLAN_CHANGED")
         return effective
 
-    def _board_spec(self, configured, board):
+    def _board_spec(self, configured, board, *, for_proof=False):
         configured = self._effective(configured, board)
-        native = board.epic(configured.native_epic_id)
+        native = (board.dependency_epic if for_proof else board.epic)(configured.native_epic_id)
+        if native is None and board.dependency_epic(configured.native_epic_id):
+            raise CoordinatorError("EPIC_ARCHIVED")
         if native is None or native.binding is None or (
             native.binding.local_id != configured.spec.epic_id
             or native.name != configured.spec.title
             or native.project_id != self.spec.native_project_id
         ):
             raise CoordinatorError("EPIC_SPEC_BOARD_MISMATCH")
-        rows = board.epic_tasks(native.id)
+        rows = (board.delivery_scope if for_proof else board.epic_tasks)(native.id)
         if {r.id for r in rows} != set(configured.native_task_ids):
             raise CoordinatorError("EPIC_TASK_SCOPE_CHANGED")
         for identity, entry in zip(configured.native_task_ids, configured.spec.tasks, strict=True):
-            task = board.task(identity)
-            dependencies = [board.task(d) for d in task.dependencies]
+            task = board.dependency(identity) if for_proof else board.task(identity)
+            dependencies = [board.dependency(d) for d in task.dependencies]
             if task.binding is None or any(d is None or d.binding is None for d in dependencies):
                 raise CoordinatorError("TASK_BINDING_MISSING")
             if task.execution_owner_kind != "User" or (
@@ -144,15 +146,18 @@ class CoordinatorClaimService:
             i.task_id in {native.id, *configured.native_task_ids}
             and not (i.code == "DEPENDENCY_NOT_DONE"
                      and i.related_id in configured.native_task_ids)
-            for i in board.issues
+            for i in board.proof_issues
         ):
             raise CoordinatorError("EPIC_BOARD_ISSUES")
         return native, rows
 
     def _dependency(self, local_id, board, actor, main):
         configured = next(e for e in self.spec.epics if e.spec.epic_id == local_id)
+        dependency = board.dependency_epic(configured.native_epic_id)
+        if dependency and dependency.status != "Done":
+            raise CoordinatorError("EPIC_DEPENDENCY_NOT_DONE")
+        native, rows = self._board_spec(configured, board, for_proof=True)
         configured = self._effective(configured, board)
-        native, rows = self._board_spec(configured, board)
         if native.status != "Done" or any(r.status != BoardStatus.DONE for r in rows):
             raise CoordinatorError("EPIC_DEPENDENCY_NOT_DONE")
         runs = [r for r in self.store.get_runs() if isinstance(r, EpicRun)
@@ -208,6 +213,10 @@ class CoordinatorClaimService:
             raise CoordinatorError("COORDINATOR_BOARD_SCOPE_MISMATCH")
         candidates, blockers = [], []
         for index, configured in enumerate(self.spec.epics):
+            if board.epic(configured.native_epic_id) is None and board.dependency_epic(
+                configured.native_epic_id
+            ):
+                continue
             try:
                 native, rows = self._board_spec(configured, board)
                 if native.status == "Done":

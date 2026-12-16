@@ -60,7 +60,7 @@ class CoordinatorReviewSubject:
             raise CorrectionPlanError("COORDINATOR_REVIEW_BOARD_EPIC_MISSING")
         row = BoardEpic.model_validate(matches[0])
         if row.project_id != self.policy.native_project_id or row.status != "InProgress" or (
-            row.name != self.policy.original.title
+            row.is_archived or row.name != self.policy.original.title
         ):
             raise CorrectionPlanError("COORDINATOR_REVIEW_BOARD_EPIC_CHANGED")
         return (digest(canonical_json(row.model_dump(mode="json"))),

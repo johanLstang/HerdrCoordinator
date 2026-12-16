@@ -1,0 +1,14 @@
+{"event": "start", "seconds": 0.342, "server": "hc-f60-a7943e172398", "binary": "33a9518a5c8a23bb9e6706f57dae81db0dd48c2f7defd024edb3e060411806f7", "host": "a3b6ddf0fd15f6d67ece389ff59d3f68813f7bb6d699c76c99cf9e297d6f7f03", "neutral_errno": 30}
+{"event": "ready", "seconds": 7.001, "workspace": "w1", "agents": [{"pane": "w1:p1", "pid": 3983890, "session": "01a27c4d-c8e5-7710-8b82-1f5aab6dd31d", "rss_kib": 191632}, {"pane": "w1:p2", "pid": 3983901, "session": "01a27c4d-cd2d-7431-8edf-6908948ba1b2", "rss_kib": 192672}, {"pane": "w1:p3", "pid": 3983908, "session": "01a27c4d-d0e6-7f22-8cd0-483d4bd7f9f1", "rss_kib": 183488}, {"pane": "w1:p4", "pid": 3983915, "session": "01a27c4d-d458-75e0-9c9f-6a97fe2ed02a", "rss_kib": 142224}]}
+{"event": "question", "seconds": 12.015, "session": "01a27c4d-d0e6-7f22-8cd0-483d4bd7f9f1", "turn": "01a27c4d-d61f-74b3-acc9-ffdc4a3e6d79"}
+{"event": "report", "seconds": 16.577, "task": "A", "session": "01a27c4d-cd2d-7431-8edf-6908948ba1b2", "turn": "01a27c4d-e9b6-72f0-8341-b7c0017d1fb3"}
+{"event": "ack", "seconds": 40.01, "task": "A", "session": "01a27c4d-c8e5-7710-8b82-1f5aab6dd31d", "turn": "01a27c4d-fb87-79b1-9ca0-463daf598fd3"}
+{"event": "denied", "seconds": 45.468, "old_turn": "01a27c4d-e9b6-72f0-8341-b7c0017d1fb3", "active": "01a27c4e-5710-7703-9f95-9e3fecb28a9d", "new_target": "B", "sandbox_errno": 2}
+{"event": "report", "seconds": 45.469, "task": "B", "session": "01a27c4d-cd2d-7431-8edf-6908948ba1b2", "turn": "01a27c4e-5710-7703-9f95-9e3fecb28a9d"}
+{"event": "ack", "seconds": 56.12, "task": "B", "session": "01a27c4d-c8e5-7710-8b82-1f5aab6dd31d", "turn": "01a27c4e-6c62-7891-a6c4-f9b8c9c1bbcc"}
+{"event": "denied", "seconds": 60.687, "old_turn": "01a27c4e-5710-7703-9f95-9e3fecb28a9d", "active": "01a27c4e-95fe-7181-8bf2-ca08871febb8", "new_target": "A", "sandbox_errno": 2}
+{"event": "report", "seconds": 60.688, "task": "A", "session": "01a27c4d-cd2d-7431-8edf-6908948ba1b2", "turn": "01a27c4e-95fe-7181-8bf2-ca08871febb8"}
+{"event": "ack", "seconds": 73.047, "task": "A", "session": "01a27c4d-c8e5-7710-8b82-1f5aab6dd31d", "turn": "01a27c4e-a7d7-7f50-9b54-c4681667266d"}
+{"event": "question_open", "seconds": 73.052, "session": "01a27c4d-d0e6-7f22-8cd0-483d4bd7f9f1", "turn": "01a27c4d-d61f-74b3-acc9-ffdc4a3e6d79"}
+{"event": "after", "seconds": 73.062, "workspace": "w1", "agents": [{"pane": "w1:p1", "pid": 3983890, "session": "01a27c4d-c8e5-7710-8b82-1f5aab6dd31d", "rss_kib": 204592}, {"pane": "w1:p2", "pid": 3983901, "session": "01a27c4d-cd2d-7431-8edf-6908948ba1b2", "rss_kib": 205248}, {"pane": "w1:p3", "pid": 3983908, "session": "01a27c4d-d0e6-7f22-8cd0-483d4bd7f9f1", "rss_kib": 202000}, {"pane": "w1:p4", "pid": 3983915, "session": "01a27c4d-d458-75e0-9c9f-6a97fe2ed02a", "rss_kib": 177424}]}
+{"event": "stopped", "seconds": 73.127}

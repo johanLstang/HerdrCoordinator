@@ -442,3 +442,93 @@ def test_done_epic_with_unfinished_task_requires_reopening_decision_not_candidat
     snapshot = read(FakeBoard([task()], epics=[e]))
     assert "UNFINISHED_TASK_IN_DONE_EPIC" in codes(snapshot, T1)
     assert not snapshot.candidate(T1)
+
+
+def test_f61_anonymous_v1_graph_separates_history_before_candidate_selection():
+    fixture = json.loads((Path(__file__).parent / "fixtures/f61_v1.json").read_text())
+    ids = [str(UUID(int=1000+i)) for i in range(len(fixture["tasks"]))]
+    epics = [epic() | dict(id=str(UUID(int=100+i)), status=status, isArchived=hidden)
+             for i, (status, hidden) in enumerate(fixture["epics"])]
+    tasks = [
+        task(ids[i], epicId=epics[parent]["id"], status=status, isArchived=hidden,
+             dependencyTaskIds=[ids[k] for k in deps])
+        for i, (parent, status, hidden, deps) in enumerate(fixture["tasks"])
+    ]
+    board = FakeBoard(tasks, epics)
+    board.archive_contract = True
+    snap = read(board)
+    assert not snap.issues and snap.archived_issues
+    assert len(snap.tasks) == 59 and len(snap.archived_tasks) == 96
+    assert len(snap.epics) == 13 and len(snap.archived_epics) == 39
+    assert all(t.status == "Done" for t in snap.tasks)
+    assert not any(snap.candidate(t) for t in ids)
+    assert all(args["includeArchived"] for name, args in board.calls if name == "list_epics")
+    assert all("includeArchived" not in args for name, args in board.calls if name == "list_tasks")
+
+
+@pytest.mark.parametrize("parent", [False, True])
+def test_f61_archive_during_read_is_rechecked_and_excluded(parent):
+    board = FakeBoard([task(isArchived=False)], [epic() | {"isArchived": False}])
+    old = read(board)
+    assert old.candidate(T1)
+    if parent:
+        board.epics[0]["isArchived"] = True
+    else:
+        board.snapshots = [copy.deepcopy(board.tasks)]
+        board.tasks[0]["isArchived"] = True
+    current = asyncio.run(reader(board).read_project(previous=old))
+    assert not current.tasks and not current.epic_tasks(E) and current.task(T1) is None
+    assert current.dependency(T1).id == T1
+    assert not current.candidate(T1) and not codes(current, T1)
+    assert (current.epic(E) is None) == parent
+
+
+@pytest.mark.parametrize("bad", [None, "false", 0, 1, [], {}])
+def test_f61_archive_fields_are_strict_even_on_history(bad):
+    board = FakeBoard([task(isArchived=bad)], [epic() | {"isArchived": True}])
+    with pytest.raises(TeamPlayerError, match="TEAMPLAYER_BOARD_INVALID"):
+        read(board)
+
+
+def test_f61_missing_field_fail_closed_for_new_catalog_and_mixed_rows():
+    board = FakeBoard()
+    assert read(board).candidate(T1)
+    board.archive_contract = True
+    with pytest.raises(TeamPlayerError, match="ARCHIVE_FIELD_MISSING"):
+        read(board)
+    with pytest.raises(TeamPlayerError, match="ARCHIVE_FIELD_MISSING"):
+        asyncio.run(reader(board).get_task(T1))
+    board.archive_contract = False
+    board.tasks[0]["isArchived"] = False
+    with pytest.raises(TeamPlayerError, match="ARCHIVE_FIELD_MISSING"):
+        read(board)
+
+
+def test_f61_dependencies_distinguish_missing_archived_cancelled():
+    board = FakeBoard([
+        task(isArchived=True),
+        task(T2, isArchived=True, status="Cancelled"),
+        task(T3, isArchived=False, dependencyTaskIds=[T1, T2, OTHER]),
+    ], [epic() | {"isArchived": False}])
+    snap = read(board)
+    assert not snap.candidate(T3)
+    assert {(i.code, i.related_id) for i in snap.issues if i.task_id == T3} >= {
+        ("DEPENDENCY_MISSING", OTHER), ("DEPENDENCY_ARCHIVED", T1),
+        ("DEPENDENCY_CANCELLED", T2), ("DEPENDENCY_ARCHIVED", T2),
+    }
+
+
+@pytest.mark.parametrize("kind", ["boolean", "string"])
+def test_f61_archive_capability_comes_from_verified_tool_catalog(kind):
+    tools = native_tools()
+    schema = next(t for t in tools if t.name == "list_epics").input_schema
+    schema["properties"]["includeArchived"] = {"type": kind}
+    client = Mock()
+    client.list_tools = AsyncMock(return_value=SimpleNamespace(tools=tools, next_cursor=None))
+    adapter = TeamPlayerMCPAdapter(client)
+    if kind == "boolean":
+        asyncio.run(adapter.verify_catalog())
+        assert adapter.archive_contract is True
+    else:
+        with pytest.raises(TeamPlayerError, match="ARCHIVE_CONTRACT_CHANGED"):
+            asyncio.run(adapter.verify_catalog())
