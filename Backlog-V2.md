@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-68](#f-68)** i [E-16](#e-16). Skilj tre V2-platser från körningar och bevara V1-gränsen.
+**F-68 klar i E-16.** Samlad epicgranskning och main-integration återstår.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -283,7 +283,7 @@ Integration godkänner READY_FOR_REVIEW. Verifierat omval av konto och Write, s�
 <a id="e-16"></a>
 ## Epic E-16 · Starta projektvärd och fyra agenter
 
-**Fas 16 · P0 · Active · 2/3** · TeamPlayer Epic-ID `c44a838f-fd2c-4f60-a17b-01ca6b70a859`
+**Fas 16 · P0 · Active · 3/3** · TeamPlayer Epic-ID `c44a838f-fd2c-4f60-a17b-01ca6b70a859`
 
 **Resultat.** Starta en projektvärd med en Coordinator och tre lediga Workers. Gör samtidiga starter säkra.
 
@@ -301,7 +301,7 @@ Integration godkänner READY_FOR_REVIEW. Verifierat omval av konto och Write, s�
 
 - [x] **E-16.A1** Två startanrop i samma projekt ger en värd, en Coordinator och tre unika Workers.
 - [x] **E-16.A2** Vid avbrott i tredje Worker-starten bevaras de andra. Enbart verifierat saknad del får startas om.
-- [ ] **E-16.A3** Lediga Workers saknar skrivrätt och uppdrag. V1:s kapacitetsgräns består vid läsning av V1-profiler.
+- [x] **E-16.A3** Lediga Workers saknar skrivrätt och uppdrag. V1:s kapacitetsgräns består vid läsning av V1-profiler.
 
 <a id="f-66"></a>
 ### Task F-66 · Installera en ensam projektvärd med beständig händelsekö
@@ -372,9 +372,9 @@ Integration godkänner READY_FOR_REVIEW. Identiteter kontrollerade mot Linux, He
 <a id="f-68"></a>
 ### Task F-68 · Skilj tre V2-platser från körningar och bevara V1-gränsen
 
-**E-16 · Fas 16 · P0 · Active** · TeamPlayer Task-ID `9b9ba336-c741-4072-b183-b3c5c9686521`
+**E-16 · Fas 16 · P0 · Done** · TeamPlayer Task-ID `9b9ba336-c741-4072-b183-b3c5c9686521`
 
-**Beroenden** · F-67. E-15 ska vara verifierad och mergad till main. F-67 ska vara verifierad i epic-branchen. **Pågår** · `task/e16-f68` från `7347ce40`.
+**Beroenden** · F-67. E-15 ska vara verifierad och mergad till main. F-67 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-16 och F-68, §§2, 4–5. V1-arkitekturen §§11–13, 17, 29. Branch `task/e16-f68`.
 
@@ -394,9 +394,13 @@ V2Capacity version 2 låser pilotens tre Worker-platser till en aktiv tilldelnin
 
 **Acceptanskriterier**
 
-- [ ] **F-68.A1** V2 kan registrera tre lediga platser utan att skapa task-runs. V1 accepterar fortfarande högst två.
-- [ ] **F-68.A2** En task har högst en aktiv ägare och en Worker högst en aktiv task även vid parallella anrop.
-- [ ] **F-68.A3** Omstart återskapar rätt bindningar. Ogiltig plats, gammal revision eller osäker inaktivitet ger ingen frisläppning.
+- [x] **F-68.A1** V2 kan registrera tre lediga platser utan att skapa task-runs. V1 accepterar fortfarande högst två.
+- [x] **F-68.A2** En task har högst en aktiv ägare och en Worker högst en aktiv task även vid parallella anrop.
+- [x] **F-68.A3** Omstart återskapar rätt bindningar. Ogiltig plats, gammal revision eller osäker inaktivitet ger ingen frisläppning.
+
+**Verifierat 2026-12-16** · `F65_READ_PROFILE=/tmp/hc-f60-eDGpQ4JM/runtime/read.json uv run --locked pytest -q tests/test_project_host.py tests/test_registration.py tests/test_project_start.py tests/test_persistence.py tests/test_process_ownership.py tests/test_project_team.py tests/test_assignment_authority.py tests/test_herdr_restart.py tests/test_project_slots.py tests/test_worker_slots.py tests/test_startup.py`. 133 godkända prov före och efter merge. [Tre Worker-platser och schema 2](docs/runtime/F-68.md). Ruff passerade. Verklig uppgradering, dubbel start och omstart, oförändrade Worker-ID:n och noll uppdrag. Samtidiga anspråk i SQLite med kontrollerade adaptersvar.
+
+Integration godkänner READY_FOR_REVIEW. Granskad transaktionell uppgradering av V2, tre stabila identiteter och en aktiv pilottilldelning. Kontrollerat unika aktiva ägare, nekad fjärde plats, stale release och återöppning. V1:s tvåplatsgräns oförändrad. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `23027006848054d9b232d185a52402f008763f3e` mot `7347ce40f5db6441d861d3e86c8335f87784aa5c`. Merge `60d4ccc7fb98f3f8c23a092bedb71abed1792075`.
 
 <a id="e-17"></a>
 ## Epic E-17 · Leverera en befintlig task via Coordinatorn
@@ -1036,10 +1040,10 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Done | F-60, F-61, F-62 | — | 3/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
 | 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Done | F-63 | — | 3/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
 | 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Done | F-64 | — | 3/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
-| 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Active | E-15 | — | 2/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
+| 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Active | E-15 | — | 3/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Done | F-63, F-64, F-65 | — | 3/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
 | 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Done | F-66 | — | 3/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
-| 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Active | F-67 | Pågår | 0/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
+| 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Done | F-67 | — | 3/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
 | 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Planned | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Planned | F-66, F-67, F-68 | Nej | 0/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
 | 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Planned | F-69 | Nej | 0/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
