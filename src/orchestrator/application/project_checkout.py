@@ -132,15 +132,53 @@ class Checkout:
         author = [self.git.run("config", "user."+k).strip() for k in ("name", "email")]
         require(all(v and "\n" not in v for v in author), "AUTHOR_UNKNOWN")
         timestamp = datetime.now(UTC).isoformat(timespec="seconds")
-        sha = self.git.worker_commit_object(self.path, tree, parent,
-            "Implement "+self.order.task, item["key"], author, timestamp)
-        item.update(candidate=sha, parent=parent, tree=tree, phase="COMMITTING",
+        item.update(parent=parent, tree=tree, phase="COMMITTING",
+                    commit_intent=dict(author=author, timestamp=timestamp, key=item["key"],
+                                       paths=sorted(files)),
                     test_digest=hashlib.sha256(verified["output"].encode()).hexdigest())
+        item.pop("candidate", None)
         self.host.queue.save_work(item)
-        self.git.worker_update_ref(self.path, self.task_branch, sha, parent)
-        self.git.worker_sync_index(self.path, sha)
-        require(self.git.inspect(self.path, self.task_branch, clean=True) == sha
-                and self.git.parents(sha) == (parent,), "COMMIT_UNVERIFIED")
-        item.update(commit=sha, phase="COMMITTED")
+        return self.complete_commit(item)
+
+    def complete_commit(self, item):
+        """Under the repo lock, settle only the saved object, ref and index."""
+        g = self.git
+        parent, tree = item["parent"], item["tree"]
+        intent = item.get("commit_intent")
+        require(item["phase"] == "COMMITTING" and intent and intent["key"] == item["key"]
+                and self.host.queue.work(item["task"]) == item
+                and parent == (item.get("commit") or item["base"])
+                and g.head(self.branch) == item.get("isolated_head", item["base"])
+                and g.owner(self.branch) == self.order.project, "COMMIT_INTENT_CHANGED")
+        candidate = item.get("candidate")
+        head = g.head(self.task_branch)
+        require(head == parent or candidate and head == candidate, "COMMIT_REF_CHANGED")
+        self.guard(dict(item, commit=head))
+        paths = intent["paths"]
+        self.verify_scope(item, paths)
+        require(paths and all(c.path in paths and not c.original_path
+                for c in g.working_changes(self.path)), "FILES_CHANGED")
+        files = {f: WorkerCommitService._read_file(self.path, f) for f in paths}
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+            actual = g.worker_tree(self.path, parent, files, Path(tmp)/"index")
+        require(actual == tree, "FILES_CHANGED")
+        previous = g.run("rev-parse", parent+"^{tree}").strip()
+        index = g.run("write-tree", cwd=self.path, writing=True).strip()
+        require(index == previous or head == candidate and index == tree, "INDEX_CHANGED")
+        if not candidate:
+            candidate = g.worker_commit_object(self.path, tree, parent,
+                "Implement "+self.order.task, intent["key"], intent["author"], intent["timestamp"])
+            item.update(candidate=candidate)
+            self.host.queue.save_work(item)
+        require(g.parents(candidate) == (parent,) and
+                g.run("rev-parse", candidate+"^{tree}").strip() == tree and
+                "herdr-worker-commit:"+intent["key"] in g.run(
+                    "show", "-s", "--format=%B", candidate).splitlines(), "COMMIT_UNVERIFIED")
+        if head == parent:
+            g.worker_update_ref(self.path, self.task_branch, candidate, parent)
+        if index != tree:
+            g.worker_sync_index(self.path, candidate)
+        self.guard(dict(item, commit=candidate), clean=True)
+        item.update(commit=candidate, phase="COMMITTED")
         self.host.queue.save_work(item)
-        return {"commit": sha}
+        return {"commit": candidate}

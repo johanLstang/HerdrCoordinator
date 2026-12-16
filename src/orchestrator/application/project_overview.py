@@ -160,7 +160,7 @@ def overview(host, board_scope):
 
             details = open_question(w) if w.get("questions") and w["phase"] == "NEEDS_INPUT" else {}
             questions.append(dict(task=task, worker=w["worker"], status=w["phase"], **details))
-        if (w["phase"] in {"CLAIMING", "COMMITTING"}
+        if (w["phase"] in {"CLAIMING", "DISPATCHING", "COMMITTING"}
                 or ("merge_operation" in w and w["phase"] not in FINISHED)
                 or ("delivery_operation" in w and w["phase"] != "DONE")
                 or ("sync" in w and w["base"] != w["sync"]["source"])):

@@ -1,6 +1,7 @@
 """Run one explicitly authorized pilot order with the registered four-agent team."""
 
 import asyncio
+import hashlib
 import json
 from contextlib import contextmanager
 from uuid import UUID, uuid4
@@ -117,6 +118,9 @@ class Delivery:
         prior = self.queue.work(order.task)
         if prior:
             require(prior["order"] == order.fields(), "ORDER_CHANGED")
+            from orchestrator.application.project_recovery import recover
+
+            recover(self.host, prior)
             if prior["phase"] == "COMMITTED":
                 co.guard(prior, clean=True)
             return self.status(prior)
@@ -135,9 +139,13 @@ class Delivery:
             require(report["status"] == "TEAM_READY"
                     and (scope or all(a["status"] == "Idle" for a in report["agents"][1:])),
                     "TEAM_UNAVAILABLE")
+            from orchestrator.application.project_inventory import inspect
+
             worker = select_worker(self.team, order, task, planned["worker"] if planned else None)
             require(not planned or planned["worker"] == worker, "WRONG_WORKER")
             await read_order(board, self.reg, order, self.queue, co.git)
+            inventory = await inspect(self.host, board)
+            require(inventory["status"] == "VERIFIED", "CHECK_INVENTORY")
             run, number = uuid4(), ROLES.index(worker)
             with co.lock(), self.queue.transaction():
                 require(not self.host.stop.is_set() and co.check_base() == target, "BASE_CHANGED")
@@ -146,6 +154,7 @@ class Delivery:
                 item = dict(order=order.fields(), task=order.task, run=str(run), worker=worker,
                             slot=number, revision=slot.revision, session=str(slot.session),
                             phase="CLAIMING", target_sha=target, base=order.base,
+                            pending_start=True,
                             branch=co.task_branch, path=str(co.path), worktree_id=str(uuid4()),
                             correlation=str(uuid4()),
                             key=str(uuid4()), scope=scope.fields() if scope else "project")
@@ -154,7 +163,7 @@ class Delivery:
                     item["optional"] = planned.get("optional", [])
                 self.queue.save_work(item, create=True)
             await claim(board, self.reg, order, self.queue, co.git)
-            item.update(phase="CLAIMED")
+            item.update(phase="CLAIMED", claim_version=order.version)
             self.queue.save_work(item)
         return item, task
 
@@ -208,6 +217,10 @@ class Delivery:
             prompt += (" Use request_extension before any optional file access. Allowed paths: "
                        +json.dumps(item["optional"]))
         try:
+            item.update(phase="DISPATCHING", pending_start=False,
+                        instruction_digest=hashlib.sha256(prompt.encode()).hexdigest())
+            item.pop("turn", None)
+            self.queue.save_work(item)
             yield member, prompt, tools
         finally:
             self.team.authority.revoke(self.team.members[ROLES[0]][2], tools.turn)

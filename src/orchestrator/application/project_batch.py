@@ -109,12 +109,14 @@ def run_batch(host, batch):
     service = Delivery(host)
     calls = Queue()
     with ExitStack() as stack:
-        assignments = []
+        assignments, validated = [], []
         for co, item, _ in batch:
             require(item["phase"] == "CLAIMED" and item["planned"]["kind"] != "analysis"
                     and host.queue.work(item["task"]) == item, "ASSIGNMENT_CHANGED")
             card = asyncio.run(fresh_task(host, co))
             co.guard(item, clean=True)
+            validated.append((co, item, card))
+        for co, item, card in validated:
             assignments.append(stack.enter_context(service.assignment(co, item, card)))
         require(not host.stop.is_set(), "STOPPING")
         with ThreadPoolExecutor(max_workers=3) as pool:

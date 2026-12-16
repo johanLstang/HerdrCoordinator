@@ -109,6 +109,9 @@ class ProjectTeam:
         else:
             transport.require(name not in self.members, "REGISTRATION_MISSING")
 
+        if record and record["session"] and (name == ROLES[0] or
+                self.slots.get(ROLES.index(name))):
+            options = {"resume": record}
         if name != ROLES[0]:
             slot = self.slots.get(ROLES.index(name))
             if slot and slot.run:
@@ -117,6 +120,7 @@ class ProjectTeam:
                     "ANALYSIS_REPORTED", "ANALYSIS_APPROVED",
                     "COMMITTED", "REPORTED", "APPROVED", "CHANGES_REQUESTED",
                     "NEEDS_INPUT", "ANSWERED", "PAUSED", "RESUMING",
+                    "CLAIMING", "CLAIMED", "DISPATCHING", "STARTING", "WORKING", "COMMITTING",
                 } and work["worker"] == name and work["run"] == str(slot.run)
                     and work["session"] == record["session"] == str(slot.session)
                     and work["revision"] == slot.revision, "BOUND_WORKER_REQUIRES_RECOVERY")
@@ -147,11 +151,16 @@ class ProjectTeam:
         self.host.owner.check()
         if discover(self.host.project.directory) != self.host.project:
             raise DiscoveryError("PROJECT_CHANGED")
+        from orchestrator.application.project_inventory import bindings
+
+        _, problems = bindings(self)
         results = []
         for name in ROLES:
             if stop.is_set():
                 break
             try:
+                if name in problems:
+                    raise HerdrError(problems[name])
                 record = self.ensure(name)
                 item = dict(role=name, status="Ready", pane=record["pane_id"],
                             session=record["session"])
@@ -163,7 +172,8 @@ class ProjectTeam:
             except (OSError, KeyError, TypeError, ValueError, IndexError, HerdrError,
                     TimeoutExpired, DiscoveryError, ContractError, SlotError) as exc:
                 code = exc.code if isinstance(exc, HerdrError) else "AGENT_UNVERIFIED"
-                results.append(dict(role=name, status="Attention", reason=code))
+                results.append(dict(role=name, status="Attention", reason=code,
+                                    next="Verifiera originalsession och privat runtimefil."))
         complete = len(results) == 4 and all(r["status"] != "Attention" for r in results)
         return dict(status="TEAM_READY" if complete else "TEAM_PARTIAL",
                     server=self.host.panel["session"], workspace=self.host.panel["workspace_id"],
