@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-81 klar i E-21.** Nästa kandidat är [F-82](#f-82).
+**Pågår · [F-82](#f-82)** i [E-21](#e-21). Återhämta avbrutna operationer med samma nyckel och bevis.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -965,9 +965,9 @@ Integration godkänner READY_FOR_REVIEW. Granskad projektidentitet, avstämning 
 <a id="f-82"></a>
 ### Task F-82 · Återhämta avbrutna operationer med samma nyckel och bevis
 
-**E-21 · Fas 21 · P0 · Planned** · TeamPlayer Task-ID `d709fe06-ca45-4430-b4be-7e9b1f164eb7`
+**E-21 · Fas 21 · P0 · Active** · TeamPlayer Task-ID `d709fe06-ca45-4430-b4be-7e9b1f164eb7`
 
-**Beroenden** · F-81. E-20 ska vara verifierad och mergad till main. F-81 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-81.
+**Beroenden** · F-81. E-20 ska vara verifierad och mergad till main. F-81 ska vara verifierad i epic-branchen. **Pågår** · `task/e21-f82` från `c0092879`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-21 och F-82, §§2, 4–5. V1-arkitekturen §§27–30, 33. Branch `task/e21-f82`.
 
@@ -980,6 +980,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad projektidentitet, avstämning 
 Bygg en avbrottsmatris före och efter start, kvittens, kortskapande, commit, rapportsvar, merge och statussynk. Spara avsikt före effekt, verifiera verkligt resultat och fortsätt från första saknade steg.
 
 Spela upp återhämtningen två gånger. Jämför ursprungliga nycklar, commits, kortversioner och svar. Okänt utfall får inte antas vara lyckat eller ge nytt uppdrag.
+Avbrottsmatris och driftsteg finns i docs/runtime/F-82.md. work.state sparar kortversion, startavsikt, instruktionshash och commitunderlag. Osäker start behåller reservationen. Kontrollerad SSH och Herdr-omstart på Pi med lokala board- och PR-adaptrar.
 
 **Verifiering** · Prov F och H med injicerade fel på båda sidor om varje effekt samt kontrollerat SSH-avbrott och Herdr-omstart i disponibel miljö.
 
@@ -1156,7 +1157,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Done | F-79 | — | 3/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
 | 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Active | E-20 | — | 1/3 | c96308cd-4322-4d99-9834-4962672b302d |
 | 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Done | F-78, F-79, F-80 | — | 3/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
-| 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Planned | F-81 | Nej | 0/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |
+| 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Active | F-81 | Pågår | 0/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |
 | 32 | [F-83](#f-83) | Verifiera migrering, backup och återgång på Pi | E-21 | P0 | Planned | F-82 | Nej | 0/3 | c0bc785d-c23f-4dc3-aa0a-5392a55d76d3 |
 | 33 | [E-22](#e-22) | Kör användarprov och leverera V2 | — | P0 | Planned | E-21 | — | 0/3 | 2b721c1d-aa61-4466-9e84-e6ac76c3994a |
 | 34 | [F-84](#f-84) | Bygg och installera en fristående V2-kandidat | E-22 | P0 | Planned | F-81, F-82, F-83 | Nej | 0/3 | d0f4bab6-02d1-486b-a773-c000cb095619 |

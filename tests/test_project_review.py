@@ -114,3 +114,24 @@ def test_change_during_review_never_gets_approval(ready, monkeypatch):
     with pytest.raises(OrderError, match="STALE_EPIC"):
         review.review(owner, owner.queue.next_event(), pytest.fail)
     assert owner.queue.work(item["task"])["phase"] == "REPORTED"
+
+
+def test_report_failure_before_receipt_rolls_back_event(ready, monkeypatch):
+    owner, _, item, member, report = ready
+    queue = owner.queue
+
+    def fail(_):
+        raise ConnectionError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(queue, "save_work", fail)
+        with pytest.raises(ConnectionError):
+            review.accept(owner, item, member, item["turn"], report)
+    assert queue.next_event() is None
+    assert queue.db.execute("SELECT COUNT(*) FROM reports").fetchone() == (0,)
+    fresh = queue.work(item["task"])
+    assert fresh["phase"] == "COMMITTED"
+    receipt = review.accept(owner, fresh, member, fresh["turn"], report)
+    assert review.accept(owner, fresh, member, fresh["turn"], report) == receipt
+    assert queue.next_event().key == receipt["id"]
+    assert queue.db.execute("SELECT COUNT(*) FROM reports").fetchone() == (1,)

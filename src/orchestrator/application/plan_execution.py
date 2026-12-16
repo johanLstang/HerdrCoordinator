@@ -133,6 +133,12 @@ def execute(host, plan, cards):
     outline = validate_decision(plan, host.project.registration)
     repo = plan["decision"]["repository"]
     require(repo == repository(host), "REMOTE_CHANGED")
+    from orchestrator.application.project_recovery import recover
+
+    for _, task in scheduled(host.queue, outline, cards):
+        item = host.queue.work(task)
+        require(item["planned"]["revision"] == plan["revision"], "ORDER_CHANGED")
+        recover(host, item)
     if any("resources" in task for task in plan["outline"]["tasks"]):
         from orchestrator.application.parallel_plan import run_plan
 

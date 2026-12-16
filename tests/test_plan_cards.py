@@ -141,3 +141,25 @@ def test_v2_creation_requires_verified_schema():
     with pytest.raises(TeamPlayerError, match="UNVERIFIED"):
         asyncio.run(adapter.create_plan_card("create_task", {}))
     client.call_tool.assert_not_called()
+
+
+@pytest.mark.parametrize("index", [0, 1, 2])
+def test_retry_before_creation_uses_original_key(scenario, index, monkeypatch):
+    h, board, _ = scenario
+    command = order(h)
+    attempted = []
+    create = board.create_plan_card
+
+    async def cut(name, args):
+        attempted.append(args["idempotencyKey"])
+        if len(attempted) == index + 1:
+            raise TimeoutError
+        return await create(name, args)
+
+    monkeypatch.setattr(board, "create_plan_card", cut)
+    assert respond(h, command)["error"] == "TimeoutError"
+    assert len(board.operations) == index
+    result = respond(h, command)
+    assert "cards" in result and respond(h, command) == result
+    assert len(board.operations) == 3 and attempted[index] == board.operations[index]
+    assert len(board.epics) == 1 and len(board.tasks) == 2
