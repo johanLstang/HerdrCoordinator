@@ -135,9 +135,13 @@ class Delivery:
             require(report["status"] == "TEAM_READY"
                     and (scope or all(a["status"] == "Idle" for a in report["agents"][1:])),
                     "TEAM_UNAVAILABLE")
+            from orchestrator.application.project_inventory import inspect
+
             worker = select_worker(self.team, order, task, planned["worker"] if planned else None)
             require(not planned or planned["worker"] == worker, "WRONG_WORKER")
             await read_order(board, self.reg, order, self.queue, co.git)
+            inventory = await inspect(self.host, board)
+            require(inventory["status"] == "VERIFIED", "CHECK_INVENTORY")
             run, number = uuid4(), ROLES.index(worker)
             with co.lock(), self.queue.transaction():
                 require(not self.host.stop.is_set() and co.check_base() == target, "BASE_CHANGED")

@@ -133,7 +133,11 @@ class ProjectHost:
 
                     self.team = ProjectTeam(self)
                     export(self)
+                    from orchestrator.application.project_inventory import audit
+
                     emit(self.team.reconcile(stop))
+                    emit(audit(self))
+                    emit({"inventering": "stäm av"})
                     emit({"samtal": "status, planera <mål>, ändra <krav>, kör planen <revision>"})
                     emit({"frågor": "status, svara <fråge-ID> <svar>"})
                     emit({"beställ": "kör <epic-ID> <task-ID> <version> <bas-SHA> <filer...>",

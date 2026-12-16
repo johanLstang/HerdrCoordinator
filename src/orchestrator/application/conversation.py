@@ -191,6 +191,10 @@ def is_overview(line):
 
 
 def conversation(host, line):
+    if line.casefold() == "stäm av":
+        from orchestrator.application.project_inventory import audit
+
+        return audit(host)
     intent, _, body = line.partition(" ")
     if intent.casefold() in {"pausa", "återuppta", "omplanera", "beslutslogg"}:
         from orchestrator.application.project_control import control
