@@ -1,8 +1,8 @@
 # HerdrCoordinator · Backlogg V2
 
-**Första kandidaten är [F-60](#f-60)** i [E-14](#e-14). Prova fyra Codex-agenter på Pi:n och visa att en Worker kan byta uppdrag utan att behålla gamla rättigheter. Kontrollera provmiljön före start. Ingen implementation är plockad.
+**Pågår · [F-60](#f-60)** i [E-14](#e-14). Prova fyra Codex-agenter på Pi:n och visa att en Worker kan byta uppdrag utan att behålla gamla rättigheter. Separat Pi-prov på `task/e14-f60` från `feature/epic-e14` vid `e24962e`.
 
-**Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. Samtliga kort är planerade. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
+**Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
 **TeamPlayer** · HerdrCoordinator · `d2ee4c75-7b80-465f-83ac-1750854a8e80` · utförare och valideringsansvarig `blitterbot@gmail.com` · verifierat användar-ID `105f26a7-0648-438d-94fd-3260ac3af4ee`. Boardens epics saknar eget utförarfält. ID:n, ordning, tilldelning, beroenden, beskrivningar, acceptans och status avstämda 2026-12-15.
 
@@ -45,7 +45,7 @@ Verifiera med versionslåset och [README](README.md), exempelvis `uv run --locke
 <a id="e-14"></a>
 ## Epic E-14 · Verifiera V2:s tekniska förutsättningar
 
-**Fas 14 · P0 · Planned · 0/3** · TeamPlayer Epic-ID `58e2c764-bc5c-42a2-97da-6ccb3da94a49`
+**Fas 14 · P0 · Active · 0/3** · TeamPlayer Epic-ID `58e2c764-bc5c-42a2-97da-6ccb3da94a49`
 
 **Resultat.** Prova att tre lediga Workers kan ta emot och lämna tillbaka uppdrag i samma Herdr-arbetsyta. Dokumentera den metod som projektvärden ska använda.
 
@@ -68,9 +68,9 @@ Verifiera med versionslåset och [README](README.md), exempelvis `uv run --locke
 <a id="f-60"></a>
 ### Task F-60 · Prova fyra Codex-agenter och säkert uppdragsbyte på Pi
 
-**E-14 · Fas 14 · P0 · Planned** · TeamPlayer Task-ID `5c1ea45a-027b-4c7a-9759-1192e1ff2095`
+**E-14 · Fas 14 · P0 · Active** · TeamPlayer Task-ID `5c1ea45a-027b-4c7a-9759-1192e1ff2095`
 
-**Beroenden** · F-59. E-13 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Första kandidat efter kontroll av Pi, Herdr, privat Codex och disponibel arbetsyta.
+**Beroenden** · F-59. E-13 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Pågår** · Miljökontroll och avgränsat prov i separat Herdr-session.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-14 och F-60, §§2, 4–5. V1-arkitekturen §§7, 17, 19–20. Branch `task/e14-f60`.
 
@@ -984,8 +984,8 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 
 | Ordning | ID | Namn | Epic | Prio | Status | Beroende | Körbar | Verifierat | TeamPlayer-ID |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [E-14](#e-14) | Verifiera V2:s tekniska förutsättningar | — | P0 | Planned | E-13 | — | 0/3 | 58e2c764-bc5c-42a2-97da-6ccb3da94a49 |
-| 2 | [F-60](#f-60) | Prova fyra Codex-agenter och säkert uppdragsbyte på Pi | E-14 | P0 | Planned | F-59 | Kontrollera Pi | 0/3 | 5c1ea45a-027b-4c7a-9759-1192e1ff2095 |
+| 1 | [E-14](#e-14) | Verifiera V2:s tekniska förutsättningar | — | P0 | Active | E-13 | — | 0/3 | 58e2c764-bc5c-42a2-97da-6ccb3da94a49 |
+| 2 | [F-60](#f-60) | Prova fyra Codex-agenter och säkert uppdragsbyte på Pi | E-14 | P0 | Active | F-59 | Pågår | 0/3 | 5c1ea45a-027b-4c7a-9759-1192e1ff2095 |
 | 3 | [F-61](#f-61) | Filtrera arkiverade TeamPlayer-kort och pröva beroenden | E-14 | P0 | Planned | F-60 | Nej | 0/3 | 87df6b74-f4f8-4ae2-947f-2cd599140b99 |
 | 4 | [F-62](#f-62) | Fastställ behörigheter för Coordinator, intern integration och Workers | E-14 | P0 | Planned | F-61 | Nej | 0/3 | fbe84446-06f9-4823-aa89-f6ba52f51b46 |
 | 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Planned | E-14 | — | 0/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
