@@ -1,9 +1,12 @@
 """Internal calls only. Runtime observations come from the owning team."""
 
+import json
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from orchestrator.application.worker_slots import SlotError
 from orchestrator.config import V2Capacity
+from orchestrator.domain.project_resources import Claim, Scope
 from orchestrator.domain.project_slots import Slot
 
 
@@ -60,13 +63,37 @@ class ProjectSlots:
                 )
             return self.get(number)
 
-    def reserve(self, slot, task, run):
+    def blockers(self, scope, *, skip=None):
+        require(isinstance(scope, Scope) and scope.claims, "SCOPE_REQUIRED")
+        require(scope.project == getattr(self.team, "identity", scope.project), "FOREIGN_SCOPE")
+        rows = self.queue.db.execute("""
+            SELECT a.task,a.run,r.scope,r.ended FROM assignments a
+            LEFT JOIN reservations r ON a.run=r.run WHERE a.released=0 ORDER BY a.rowid""")
+        for task, run, raw, ended in rows:
+            if run == skip:
+                continue
+            if raw is None:
+                return dict(resource="project:*", owner=task)
+            doc = json.loads(raw)
+            require(doc["project"] == scope.project and doc["claims"] and not ended,
+                    "RESERVATION_CHANGED")
+            held = Scope(doc["project"], tuple(Claim(**row) for row in doc["claims"]))
+            conflict = scope.conflict(held)
+            if conflict:
+                return dict(resource=conflict, owner=task)
+        return None
+
+    def reserve(self, slot, task, run, *, scope=None):
         require(isinstance(slot, Slot) and isinstance(task, UUID) and isinstance(run, UUID))
         with self.queue.transaction() as db:
             current = self.get(slot.number)
             require(current and (current.worker, current.session) == (slot.worker, slot.session))
             if current.run == run and current.task == task:
                 require(current.revision in {slot.revision, slot.revision + 1})
+                saved = db.execute("SELECT scope FROM reservations WHERE run=?",
+                                   (str(run),)).fetchone()
+                require((not saved and scope is None) or (
+                    scope and saved and json.loads(saved[0]) == scope.fields()), "SCOPE_CHANGED")
                 return current
             require(current == slot and current.run is None, "WORKER_OCCUPIED_OR_STALE")
             require(
@@ -77,7 +104,11 @@ class ProjectSlots:
                 "DUPLICATE_ASSIGNMENT",
             )
             active = db.execute("SELECT COUNT(*) FROM assignments WHERE released=0").fetchone()[0]
-            require(active < self.config.active_limit, "PILOT_LIMIT")
+            if scope is None:
+                require(active < self.config.active_limit, "PILOT_LIMIT")
+            else:
+                require(not self.blockers(scope), "RESOURCE_BUSY")
+                require(active < self.config.scoped_limit, "WORKER_LIMIT")
             require(self.team.available(current), "SESSION_NOT_IDLE")
             db.execute("UPDATE workers SET revision=revision+1 WHERE slot=?", (slot.number,))
             db.execute(
@@ -85,6 +116,11 @@ class ProjectSlots:
                 VALUES (?,?,?,?,?)""",
                 (str(run), str(task), str(slot.worker), str(slot.session), slot.revision + 1),
             )
+            if scope is not None:
+                db.execute("INSERT INTO reservations VALUES (?,?,?,NULL)",
+                           (str(run), json.dumps(scope.fields(), sort_keys=True),
+                            datetime.now(UTC).isoformat()))
+            db.execute("DELETE FROM scheduling WHERE task=?", (str(task),))
             return self.get(slot.number)
 
     def release(self, binding):
@@ -109,6 +145,10 @@ class ProjectSlots:
                     ).fetchone()
                 )
                 return current
+            work = self.queue.work(binding.task)
+            if work and work["run"] == str(binding.run):
+                require(work["phase"] in {"APPROVED", "ANALYSIS_APPROVED"},
+                        "RECONCILIATION_REQUIRED")
             require(self.team.confirm_inactive(binding), "INACTIVITY_UNVERIFIED")
             require(
                 db.execute(
@@ -117,4 +157,6 @@ class ProjectSlots:
                 ).rowcount
                 == 1
             )
+            db.execute("UPDATE reservations SET ended=? WHERE run=? AND ended IS NULL",
+                       (datetime.now(UTC).isoformat(), str(binding.run)))
             return self.get(binding.number)

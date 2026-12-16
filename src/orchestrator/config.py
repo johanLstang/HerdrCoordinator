@@ -39,12 +39,13 @@ def _writable_parent(path: Path) -> bool:
 
 
 class V2Capacity(BaseModel):
-    """Three persistent sessions, one concurrent pilot assignment until E-19."""
+    """Legacy work is exclusive. Only checked scopes allow three active assignments."""
 
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     version: int = Field(default=2, ge=2, le=2)
     workers: int = Field(default=3, ge=3, le=3)
     active_limit: int = Field(default=1, ge=1, le=1)
+    scoped_limit: int = Field(default=3, ge=3, le=3)
 
 
 class Settings(BaseModel):

@@ -202,6 +202,7 @@ def conversation(host, line):
     if line.casefold().rstrip("?") in {"status", "vad pågår", "vad är status", "visa planen"}:
         plan = host.queue.current_plan()
         return dict(plan=display(plan) if plan else None, progress=progress(host.queue, plan),
+                    waiting=host.queue.waiting(plan["revision"]) if plan else {},
                     board=asyncio.run(board_scope(host.project.registration)),
                     workers=[s.model_dump(mode="json") if s else None
                              for s in host.team.slots.overview()])
