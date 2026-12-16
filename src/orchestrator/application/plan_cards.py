@@ -55,8 +55,10 @@ def request(reg, outline, spec, marker, cards):
     prefix = f"Projekt {reg.project_id} · {marker}\n"
     if spec is outline:
         return dict(**common, description=prefix+outline.goal, status="Pending")
+    optional = [r.name for r in spec.resources if r.access == "extend"]
+    extra = "\nValfritt efter reservation: "+", ".join(optional) if optional else ""
     return dict(request=dict(
-        **common, description=(prefix+spec.result+"\nOmråde: "+", ".join(spec.files)
+        **common, description=(prefix+spec.result+"\nOmråde: "+", ".join(spec.files)+extra
                                +"\nVerifiering: "+spec.verification),
         epicId=cards[EPIC]["remote"], priority=spec.priority, taskType="Task",
         acceptanceCriteria=list(spec.acceptance), executionOwnerKind="User",

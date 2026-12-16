@@ -74,6 +74,9 @@ def scope(project, task, aliases, *, references=()):
     for name in references:
         path(name, False)
     for resource in task.resources:
+        if resource.access == "extend":
+            aliases(resource.name)
+            continue
         if resource.kind == "path":
             path(resource.name, resource.access != "read")
             if resource.destination:

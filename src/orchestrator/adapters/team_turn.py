@@ -23,6 +23,7 @@ WORKER = [
          "id", "status", "summary", "commit", "files", "tests"),
     tool("working", "Acknowledge this assignment with the exact correlation.", "correlation"),
     tool("read_file", "Read one assigned file.", "path"),
+    tool("request_extension", "Reserve an explicitly approved optional file.", "path"),
     tool("write_file", "Replace one assigned UTF-8 file.", "path", "content"),
     tool("verify_work", "Run the project's registered tests."),
     tool("request_commit", "Commit verified work. Use the same key on retry.", "key"),

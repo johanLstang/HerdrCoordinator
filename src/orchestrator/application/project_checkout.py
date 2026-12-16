@@ -89,10 +89,21 @@ class Checkout:
         os.replace(out.name, path)
         return {"written": name}
 
-    def snapshot(self):
+    def allowed(self, item):
+        return (*self.order.files, *item.get("extra", []))
+
+    def verify_scope(self, item, paths):
+        require(all(p in self.allowed(item) for p in paths), "OUT_OF_SCOPE_OR_EMPTY")
+        if isinstance(item.get("scope"), dict):
+            from orchestrator.application.project_guard import check_scope
+
+            check_scope(self, item)
+
+    def snapshot(self, item):
         changes = self.git.working_changes(self.path)
-        require(changes and all(c.path in self.order.files and not c.original_path
+        require(changes and all(not c.original_path
                 and c.index_status in {" ", "?"} for c in changes), "OUT_OF_SCOPE_OR_EMPTY")
+        self.verify_scope(item, [c.path for c in changes])
         entries = {c.path: WorkerCommitService._read_file(self.path, c.path) for c in changes}
         require(all(len(data) <= 131072 for _, data in entries.values()), "FILE_SIZE_LIMIT")
         return entries
@@ -110,11 +121,11 @@ class Checkout:
     def commit(self, item):
         parent = self.guard(item)
         require(self.git.head(self.branch) == item["base"], "STALE_EPIC")
-        files = self.snapshot()
+        files = self.snapshot(item)
         verified = self.test(self.path)
         if verified["exit_code"] != 0:
             return dict(error="TEST_FAILED", **verified)
-        require(self.snapshot() == files and self.guard(item) == parent, "FILES_CHANGED")
+        require(self.snapshot(item) == files and self.guard(item) == parent, "FILES_CHANGED")
         with tempfile.TemporaryDirectory(dir=self.root) as tmp:
             tree = self.git.worker_tree(self.path, parent, files, Path(tmp)/"index")
         author = [self.git.run("config", "user."+k).strip() for k in ("name", "email")]
