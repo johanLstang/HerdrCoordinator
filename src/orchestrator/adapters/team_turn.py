@@ -1,5 +1,6 @@
 """Bound each app-server tool request to the actual issuing turn."""
 
+import json
 import time
 from uuid import UUID
 
@@ -18,6 +19,8 @@ COORDINATOR = [
          "task", "worker"),
 ]
 WORKER = [
+    tool("worker_report", "Persist progress, blocker or completion and obtain a receipt.",
+         "id", "status", "summary", "commit", "files", "tests"),
     tool("working", "Acknowledge this assignment with the exact correlation.", "correlation"),
     tool("read_file", "Read one assigned file.", "path"),
     tool("write_file", "Replace one assigned UTF-8 file.", "path", "content"),
@@ -26,11 +29,13 @@ WORKER = [
 ]
 
 
-def run_turn(member, instruction, bind, invoke, *, seconds=240):
+def run_turn(member, instruction, bind, invoke, *, seconds=240, schema=None):
     channel, record, _ = member
     session = record["session"]
     deadline = time.monotonic() + seconds
+    output = None
     response = channel.call("turn/start", {
+        **({"outputSchema": schema} if schema else {}),
         "threadId": session, "input": [{"type": "text", "text": instruction}],
     })
     turn = str(UUID(response["turn"]["id"]))
@@ -50,9 +55,16 @@ def run_turn(member, instruction, bind, invoke, *, seconds=240):
                 channel.send({"id": message["id"], "result": {
                     "success": "error" not in result, "structuredContent": result,
                 }})
+            elif schema and message.get("method") == "item/completed":
+                if body["item"]["type"] == "agentMessage":
+                    require(body["threadId"] == session and body["turnId"] == turn)
+                    output = body["item"]["text"]
             elif message.get("method") == "turn/completed":
                 require(body["threadId"] == session and body["turn"]["id"] == turn
                         and body["turn"]["status"] == "completed", "TURN_INCOMPLETE")
+                if schema:
+                    require(output is not None, "MISSING_STRUCTURED_RESULT")
+                    return json.loads(output)
                 return turn
     finally:
         channel.socket.settimeout(15)

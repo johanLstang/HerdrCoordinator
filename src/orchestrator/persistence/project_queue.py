@@ -51,7 +51,7 @@ class ProjectQueue(StateStore):
                 db.execute("""CREATE INDEX outstanding ON events(seq) WHERE phase != 'acked'""")
                 db.execute(f"PRAGMA application_id = {APPLICATION}")
                 db.execute("PRAGMA user_version = 1")
-            elif app != APPLICATION or version not in {1, 2, 3}:
+            elif app != APPLICATION or version not in {1, 2, 3, 4}:
                 raise StoreError("UNKNOWN_PROJECT_DATABASE")
             if db.execute("SELECT identity FROM registration").fetchall() != [(self.identity,)]:
                 raise StoreError("PROJECT_DATABASE_MISMATCH")
@@ -89,6 +89,14 @@ class ProjectQueue(StateStore):
                 db.execute("PRAGMA user_version=3")
             db.execute("SELECT task,run,state FROM work LIMIT 0")
 
+            if version < 4:
+                db.execute("""CREATE TABLE reports (
+                    id TEXT PRIMARY KEY NOT NULL, run TEXT NOT NULL REFERENCES work(run),
+                    digest TEXT NOT NULL, payload TEXT NOT NULL
+                )""")
+                db.execute("PRAGMA user_version=4")
+            db.execute("SELECT id,run,digest,payload FROM reports LIMIT 0")
+
     def work(self, task):
         row = self.db.execute("SELECT state FROM work WHERE task=?", (str(task),)).fetchone()
         return json.loads(row[0]) if row else None
@@ -110,7 +118,7 @@ class ProjectQueue(StateStore):
         return Event(*row) if row else None
 
     def enqueue(self, key: UUID, kind: str):
-        if not isinstance(key, UUID) or kind not in {"observe", "team"}:
+        if not isinstance(key, UUID) or kind not in {"observe", "team", "review"}:
             raise StoreError("UNKNOWN_EVENT")
         with self.transaction() as db:
             db.execute("""INSERT INTO events(key,operation,kind,phase) VALUES (?,?,?,'pending')

@@ -15,7 +15,8 @@ from uuid import uuid4
 
 from orchestrator.adapters.herdr import HerdrAdapter
 from orchestrator.adapters.project_memory import MEMORY, ensure_untracked
-from orchestrator.application.project_delivery import respond
+from orchestrator.application.project_delivery import Delivery, respond
+from orchestrator.application.project_review import review
 from orchestrator.application.project_start import DiscoveryError, discover
 from orchestrator.application.project_team import ProjectTeam
 from orchestrator.application.registration import _validate_tree
@@ -80,6 +81,8 @@ class ProjectHost:
         # A read has no external effect. Unknown writes must have their own reconciler.
         if event.kind == "observe" and event.phase in {"pending", "running"}:
             return self.observe()
+        if event.kind == "review" and self.team:
+            return json.dumps(review(self, event, Delivery(self).correct))
         if event.kind == "team":
             if self.team is None:
                 return json.dumps({"status": "HOST_ONLY"})
@@ -105,7 +108,8 @@ class ProjectHost:
                 if team:
                     self.team = ProjectTeam(self)
                     emit(self.team.reconcile(stop))
-                    emit({"kommando": "kör <epic-ID> <task-ID> <version> <bas-SHA> <filer...>"})
+                    emit({"beställ": "kör <epic-ID> <task-ID> <version> <bas-SHA> <filer...>",
+                          "rapport": "granska <task-ID> [kriterium återkoppling]"})
                 emit(dict(status="HOST_READY", project_id=str(self.project.registration.project_id),
                           pid=os.getpid(), panel=self.panel))
                 while not stop.is_set():
@@ -115,7 +119,12 @@ class ProjectHost:
                             stop.set()
                             break
                         emit(respond(self, line.strip()))
-                    event = self.step(stop)
+                    try:
+                        event = self.step(stop)
+                    except Exception as exc:
+                        # Keep the durable entry unacknowledged, never loop a failed effect.
+                        emit(dict(status="RECONCILIATION_REQUIRED", error=type(exc).__name__))
+                        return False
                     if event:
                         emit(asdict(event))
                     else:
@@ -140,7 +149,7 @@ def reconnect(project):
 
 def execute(project, panel, key, *, team=False):
     def emit(message):
-        print(json.dumps(message), flush=True)
+        print(json.dumps(message, ensure_ascii=False), flush=True)
 
     if key is not None:
         with database(project) as queue:
@@ -148,7 +157,8 @@ def execute(project, panel, key, *, team=False):
     else:
         with stopping() as stop:
             try:
-                ProjectHost(project, panel).run(stop, emit, team=team)
+                if ProjectHost(project, panel).run(stop, emit, team=team) is False:
+                    return 2
             except DiscoveryError as exc:
                 if not team or str(exc) != "HOST_ACTIVE":
                     raise
