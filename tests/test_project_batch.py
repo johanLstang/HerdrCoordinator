@@ -8,6 +8,7 @@ from test_conversation import host, planning, repo, team  # noqa: F401
 from test_plan_cards import scenario  # noqa: F401
 from test_plan_execution import program  # noqa: F401
 from test_project_slots import Probe
+from test_project_start import git
 
 from orchestrator.application import project_batch as batch
 from orchestrator.application.project_delivery import respond
@@ -66,9 +67,15 @@ def test_competing_processes_atomic_scope_after_reopen(tmp_path, collision):
 @pytest.fixture
 def prepared(program, monkeypatch):  # noqa: F811
     h, board, draft, remote = program
+    (h.root/"kept.py").write_text("unchanged = True\n")
+    git(h.root, "add", "kept.py")
+    git(h.root, "commit", "-m", "Seed a file outside reservations")
+    remote.target = git(h.root, "rev-parse", "HEAD").stdout.strip()
     for i, t in enumerate(draft["tasks"]):
         t.update(kind="code", files=["abc"[i%3]+".py"], depends_on=[],
                  exclusive=False, resources=[])
+    draft["tasks"][0]["resources"] = [dict(kind="path", name=name, access="extend",
+                                          destination="") for name in ("extra.py", "b.py")]
     monkeypatch.setattr("orchestrator.application.plan_execution.execute", lambda *a: None)
     monkeypatch.setattr(batch, "repository", lambda _: "org/test")
     monkeypatch.setattr(batch, "PullRequest", lambda *_: remote)

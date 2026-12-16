@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-76 klar i E-19.** Nästa kandidat är [F-77](#f-77).
+**Pågår · [F-77](#f-77)** i [E-19](#e-19). Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -750,9 +750,9 @@ Integration godkänner READY_FOR_REVIEW. Verifierat migrationssteg 7, transaktio
 <a id="f-77"></a>
 ### Task F-77 · Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt
 
-**E-19 · Fas 19 · P0 · Planned** · TeamPlayer Task-ID `b067ed3f-517b-44c3-8428-f25f03bdff8d`
+**E-19 · Fas 19 · P0 · Active** · TeamPlayer Task-ID `b067ed3f-517b-44c3-8428-f25f03bdff8d`
 
-**Beroenden** · F-76. E-18 ska vara verifierad och mergad till main. F-76 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-76.
+**Beroenden** · F-76. E-18 ska vara verifierad och mergad till main. F-76 ska vara verifierad i epic-branchen. **Pågår** · `task/e19-f77` från `4ebfb140`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-19 och F-77, §§2, 4–5. V1-arkitekturen §§17, 20–21, 29. Branch `task/e19-f77`.
 
@@ -765,6 +765,8 @@ Integration godkänner READY_FOR_REVIEW. Verifierat migrationssteg 7, transaktio
 Jämför verkliga filändringar mot reservationen före commit och integration. Låt Worker begära en utökning innan området växer. Kontrollera hela området igen vid ändrad bas.
 
 Efter godkänd leverans ska gamla verktygsrättigheter återkallas och inaktivitet styrkas före frisläppning. Väck kön, kontrollera ny epicbas och tilldela nästa genomförbara task. Serialisera integrationer.
+
+Resursplaner använder högst tre samtidiga Worker-sessioner och seriell integration. Valfria filer kräver path/extend i godkänd plan och request_extension före åtkomst. Granska om efter varje bassynk. Håll reservationen vid oklar inaktivitet. Se docs/runtime/F-77.md.
 
 **Verifiering** · Prov D och G på Pi med samtidiga färdigrapporter, otillåtet namnbyte och fördröjd processavslutning. Kontrollera tider för start och release.
 
@@ -1115,7 +1117,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Active | E-18 | — | 2/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Done | F-72, F-73, F-74 | — | 3/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
 | 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Done | F-75 | — | 3/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
-| 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Planned | F-76 | Nej | 0/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
+| 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Active | F-76 | Pågår | 0/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
 | 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Planned | E-19 | — | 0/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Planned | F-75, F-76, F-77 | Nej | 0/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
 | 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Planned | F-78 | Nej | 0/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |

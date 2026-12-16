@@ -14,7 +14,7 @@ class Proposal(BaseModel):
 
 class Resource(Proposal):
     kind: Literal["path", "api", "schema", "build", "test"]
-    access: Literal["read", "write", "rename", "delete", "generate"]
+    access: Literal["read", "write", "rename", "delete", "generate", "extend"]
     name: str
     destination: str
 
@@ -24,6 +24,11 @@ class Resource(Proposal):
             raise ValueError("file operation on named resource")
         if (self.access == "rename") != bool(self.destination):
             raise ValueError("rename requires two paths")
+        if self.access == "extend":
+            checked_path(self.name)
+            if (not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_./-]{0,199}", self.name)
+                    or any(p.startswith(".") for p in self.name.split("/"))):
+                raise ValueError("invalid optional path")
         if not self.name.strip() or max(len(self.name), len(self.destination)) > 240:
             raise ValueError("invalid resource name")
         return self

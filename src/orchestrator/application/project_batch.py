@@ -78,7 +78,8 @@ def prepare_batch(host, plan, cards, base):
             else:
                 sources.update(work["order"]["files"])
         planned = dict(kind=spec.kind, worker=spec.worker, revision=version,
-                       criteria=list(spec.acceptance), references=[], findings=findings)
+                       criteria=list(spec.acceptance), references=[], findings=findings,
+                       optional=[r.name for r in spec.resources if r.access == "extend"])
         if spec.kind == "analysis":
             read_sources(co, base, spec.files)
         else:
