@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-81](#f-81)** i [E-21](#e-21). Stäm av projekt och återanslut befintliga sessioner utan dubbelstart.
+**F-81 klar i E-21.** Nästa kandidat är [F-82](#f-82).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -909,7 +909,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionsgräns i schema 8,
 <a id="e-21"></a>
 ## Epic E-21 · Återställ efter avbrott och uppgradera säkert
 
-**Fas 21 · P0 · Active · 0/3** · TeamPlayer Epic-ID `c96308cd-4322-4d99-9834-4962672b302d`
+**Fas 21 · P0 · Active · 1/3** · TeamPlayer Epic-ID `c96308cd-4322-4d99-9834-4962672b302d`
 
 **Resultat.** Återställ projektet efter avbrott, bevara lokalt arbete och verifiera uppgradering och återgång.
 
@@ -926,15 +926,15 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionsgräns i schema 8,
 ### Epicacceptans
 
 - [ ] **E-21.A1** SSH-avbrott, Herdr-omstart och kontrollerad omstart av Pi:n återger rätt projekt, beslut och högst tre Workers.
-- [ ] **E-21.A2** Saknad session eller avvikande Git-läge stoppar berört arbete utan att ocommittade filer eller öppna frågor går förlorade.
+- [x] **E-21.A2** Saknad session eller avvikande Git-läge stoppar berört arbete utan att ocommittade filer eller öppna frågor går förlorade.
 - [ ] **E-21.A3** Uppgradering och återgång har provats på kopior. V1-originalet är oförändrat och ingen V1-run adopteras.
 
 <a id="f-81"></a>
 ### Task F-81 · Stäm av projekt och återanslut befintliga sessioner utan dubbelstart
 
-**E-21 · Fas 21 · P0 · Active** · TeamPlayer Task-ID `09be2a35-5d81-4fe7-8baa-675fee2246e4`
+**E-21 · Fas 21 · P0 · Done** · TeamPlayer Task-ID `09be2a35-5d81-4fe7-8baa-675fee2246e4`
 
-**Beroenden** · F-78, F-79, F-80. E-20 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Pågår** · `task/e21-f81` från `667f85dd`.
+**Beroenden** · F-78, F-79, F-80. E-20 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-21 och F-81, §§2, 4–5. V1-arkitekturen §§11–13, 28–30. Branch `task/e21-f81`.
 
@@ -954,9 +954,13 @@ Operatören godkände avbrottsfönstret 2026-12-16 och startar själv om Pi:n ef
 
 **Acceptanskriterier**
 
-- [ ] **F-81.A1** Rätt projekt och levande sessioner hittas utan extra processer, uppdrag eller boardkort.
-- [ ] **F-81.A2** Saknad eller dubbel identitet blockerar berörd start med konkret återställningsväg.
-- [ ] **F-81.A3** Öppna frågor och ocommittade ändringar bevaras. En gammal reservation frigörs först efter säker avstämning.
+- [x] **F-81.A1** Rätt projekt och levande sessioner hittas utan extra processer, uppdrag eller boardkort.
+- [x] **F-81.A2** Saknad eller dubbel identitet blockerar berörd start med konkret återställningsväg.
+- [x] **F-81.A3** Öppna frågor och ocommittade ändringar bevaras. En gammal reservation frigörs först efter säker avstämning.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_inventory.py tests/test_project_team.py tests/test_project_start.py tests/test_project_slots.py tests/test_project_host.py tests/test_project_delivery.py tests/test_project_control.py tests/test_project_input.py tests/test_project_batch.py tests/test_project_parallel.py`. 66 godkända prov före och efter merge. [Prov B och H](docs/runtime/F-81.md). Två extra startförsök och återstart med samma fyra Codex-sessioner, oförändrad ocommittad fil och öppen fråga. Simulerad board och PR.
+
+Integration godkänner READY_FOR_REVIEW. Granskad projektidentitet, avstämning före tilldelning, bibehållna platser och osäker processidentitet. Två Pi-prov, inklusive omstart med ändrad fil och öppen fråga. 66 tester godkända på tasken. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `a94e244843adfbf57ac74cdb7572f7e3afd98158` mot `667f85dd168aab293a9260bf5790b50721250a9f`. Merge `1e52bbc376e541e8db823205ea71a8e2a0c35119`.
 
 <a id="f-82"></a>
 ### Task F-82 · Återhämta avbrutna operationer med samma nyckel och bevis
@@ -1150,8 +1154,8 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Done | F-75, F-76, F-77 | — | 3/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
 | 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Done | F-78 | — | 3/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Done | F-79 | — | 3/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
-| 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Active | E-20 | — | 0/3 | c96308cd-4322-4d99-9834-4962672b302d |
-| 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Active | F-78, F-79, F-80 | Pågår | 0/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
+| 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Active | E-20 | — | 1/3 | c96308cd-4322-4d99-9834-4962672b302d |
+| 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Done | F-78, F-79, F-80 | — | 3/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
 | 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Planned | F-81 | Nej | 0/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |
 | 32 | [F-83](#f-83) | Verifiera migrering, backup och återgång på Pi | E-21 | P0 | Planned | F-82 | Nej | 0/3 | c0bc785d-c23f-4dc3-aa0a-5392a55d76d3 |
 | 33 | [E-22](#e-22) | Kör användarprov och leverera V2 | — | P0 | Planned | E-21 | — | 0/3 | 2b721c1d-aa61-4466-9e84-e6ac76c3994a |
