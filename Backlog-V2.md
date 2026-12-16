@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-72](#f-72)** i [E-18](#e-18). Skilj statusfrågor, planrevisioner och körbeslut i samtalet.
+**F-72 klar i E-18.** Nästa kandidat är [F-73](#f-73).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -531,7 +531,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad registrerad målbranch, V1:s r
 <a id="e-18"></a>
 ## Epic E-18 · Planera arbete från samtalet
 
-**Fas 18 · P0 · Active · 0/3** · TeamPlayer Epic-ID `103aa3b3-8e2d-4652-b380-a4483fe39075`
+**Fas 18 · P0 · Active · 1/3** · TeamPlayer Epic-ID `103aa3b3-8e2d-4652-b380-a4483fe39075`
 
 **Resultat.** Låt användaren revidera en plan i samtalet och starta den utan att manuellt skapa kort.
 
@@ -547,16 +547,16 @@ Integration godkänner READY_FOR_REVIEW. Granskad registrerad målbranch, V1:s r
 
 ### Epicacceptans
 
-- [ ] **E-18.A1** Statusfråga och utkast har inga skrivande sidoeffekter. Körbeslutet gäller en bestämd planrevision.
+- [x] **E-18.A1** Statusfråga och utkast har inga skrivande sidoeffekter. Körbeslutet gäller en bestämd planrevision.
 - [ ] **E-18.A2** Befintliga kort återanvänds. Avbrott mellan två skapanden ger exakt den godkända uppsättningen kort och beroenden.
 - [ ] **E-18.A3** Första användarpiloten går från samtal till leverans. Analys har granskningsbevis utan tom commit.
 
 <a id="f-72"></a>
 ### Task F-72 · Skilj statusfrågor, planrevisioner och körbeslut i samtalet
 
-**E-18 · Fas 18 · P0 · Active** · TeamPlayer Task-ID `aee954c6-9c1e-4d8e-afc9-5d08197d76e6`
+**E-18 · Fas 18 · P0 · Done** · TeamPlayer Task-ID `aee954c6-9c1e-4d8e-afc9-5d08197d76e6`
 
-**Beroenden** · F-69, F-70, F-71. E-17 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Pågår** · `task/e18-f72` från `5a2124e1`.
+**Beroenden** · F-69, F-70, F-71. E-17 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-18 och F-72, §§2, 4–5. V1-arkitekturen §§4–5, 18, 31. Branch `task/e18-f72`.
 
@@ -576,9 +576,13 @@ V2-schema 5 lagrar utkast, bas, projekt och körbeslut i plans. Panelen visar re
 
 **Acceptanskriterier**
 
-- [ ] **F-72.A1** Statusfråga skapar inga kort, agenter eller tilldelningar. Planutkast ändrar ingen boardstatus.
-- [ ] **F-72.A2** En ändring skapar ny identifierbar revision med uppdaterade kriterier och synlig fördelning.
-- [ ] **F-72.A3** Ett gammalt eller främmande beslut kan inte starta planen. Aktuell uttrycklig beställning ger ett spårbart körbeslut.
+- [x] **F-72.A1** Statusfråga skapar inga kort, agenter eller tilldelningar. Planutkast ändrar ingen boardstatus.
+- [x] **F-72.A2** En ändring skapar ny identifierbar revision med uppdaterade kriterier och synlig fördelning.
+- [x] **F-72.A3** Ett gammalt eller främmande beslut kan inte starta planen. Aktuell uttrycklig beställning ger ett spårbart körbeslut.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_conversation.py tests/test_project_delivery.py tests/test_project_review.py tests/test_project_slots.py tests/test_project_team.py tests/test_project_host.py`. 52 godkända prov före och efter merge. [Plansamtal](docs/runtime/F-72.md). Två revisioner på Pi, gammalt beslut avvisat och tre lediga platser. Noll skrivningar och idempotent beställning med testadapter.
+
+Integration godkänner READY_FOR_REVIEW. Kontrollerat läsbegränsad planering, transaktion och kontextkontroll före beslut, migrering och STALE_PLAN i installerad panel. Ingen kortskrivning i F-72. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `b056b515cda7cc3cb59d4f8660d2c972ee87306d` mot `5a2124e110d8773b53467c85d66065dcb1de9281`. Merge `ee8a2f50df609d75e00efd74077a490eceb8edf4`.
 
 <a id="f-73"></a>
 ### Task F-73 · Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter
@@ -1072,8 +1076,8 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Done | F-66, F-67, F-68 | — | 3/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
 | 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Done | F-69 | — | 3/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
 | 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Done | F-70 | — | 3/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
-| 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Active | E-17 | — | 0/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
-| 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Active | F-69, F-70, F-71 | Pågår | 0/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
+| 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Active | E-17 | — | 1/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
+| 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Done | F-69, F-70, F-71 | — | 3/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Planned | F-72 | Nej | 0/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
 | 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Planned | F-73 | Nej | 0/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
 | 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Planned | E-18 | — | 0/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
