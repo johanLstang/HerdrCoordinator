@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-75](#f-75)** i [E-19](#e-19). Modellera överlappande filer, kontrakt och testresurser.
+**F-75 klar i E-19.** Nästa kandidat är [F-76](#f-76).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -684,9 +684,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat revisions- och projektbind
 <a id="f-75"></a>
 ### Task F-75 · Modellera överlappande filer, kontrakt och testresurser
 
-**E-19 · Fas 19 · P0 · Active** · TeamPlayer Task-ID `29b4f9ff-04fe-4a95-a7b8-0861e991be1a`
+**E-19 · Fas 19 · P0 · Done** · TeamPlayer Task-ID `29b4f9ff-04fe-4a95-a7b8-0861e991be1a`
 
-**Beroenden** · F-72, F-73, F-74. E-18 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Pågår** · `task/e19-f75` från `cfba96e3`.
+**Beroenden** · F-72, F-73, F-74. E-18 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-19 och F-75, §§2, 4–5. V1-arkitekturen §§10, 17–18, 29. Branch `task/e19-f75`.
 
@@ -706,9 +706,13 @@ Resursdeklarationerna resources och exclusive ingår i planens uppdrag. V2-schem
 
 **Acceptanskriterier**
 
-- [ ] **F-75.A1** Två kompatibla läsare och oberoende skrivare tillåts. Överlappande skrivningar ger konkret konflikt.
-- [ ] **F-75.A2** Katalog, namnbyte och gemensam testmiljö kan inte kringgås med annan sökväg eller annat worktree.
-- [ ] **F-75.A3** Okänt område kan inte behandlas som riskfritt. Sökväg utanför roten nekas och vänteskälet kan visas.
+- [x] **F-75.A1** Två kompatibla läsare och oberoende skrivare tillåts. Överlappande skrivningar ger konkret konflikt.
+- [x] **F-75.A2** Katalog, namnbyte och gemensam testmiljö kan inte kringgås med annan sökväg eller annat worktree.
+- [x] **F-75.A3** Okänt område kan inte behandlas som riskfritt. Sökväg utanför roten nekas och vänteskälet kan visas.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_resources.py tests/test_conversation.py tests/test_plan_cards.py tests/test_plan_execution.py`. 52 godkända prov före och efter merge. [Resurskontroller](docs/runtime/F-75.md). Konfliktmatris med två worktrees, alias, katalogarv och skyddad rot. Samtidig produkttilldelning verifieras i F-76–F-77.
+
+Integration godkänner READY_FOR_REVIEW. Kontrollerat fil- och katalogarv, namnbyte, testresurser i länkat worktree, länkbyte, projektgräns, förhandsvisning och exklusiv äldre plan. Ingen ökning av aktiv kapacitet i denna task. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `dc84d2cf30c4a4f6d0636cf285f0f6fe3495b3f6` mot `cfba96e3b7468b13cc169f4bfb31915ebf378df2`. Merge `ab4de5d43b3e6a2e7725890730fe3153802d3834`.
 
 <a id="f-76"></a>
 ### Task F-76 · Reservera tre oberoende uppdrag atomiskt och visa kön
@@ -1103,7 +1107,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Done | F-72 | — | 3/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
 | 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Done | F-73 | — | 3/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
 | 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Active | E-18 | — | 0/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
-| 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Active | F-72, F-73, F-74 | Pågår | 0/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
+| 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Done | F-72, F-73, F-74 | — | 3/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
 | 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Planned | F-75 | Nej | 0/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
 | 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Planned | F-76 | Nej | 0/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
 | 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Planned | E-19 | — | 0/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
