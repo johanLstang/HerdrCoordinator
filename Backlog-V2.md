@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-77](#f-77)** i [E-19](#e-19). Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt.
+**F-77 klar i E-19.** Samlad epicgranskning och main-integration återstår.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -661,7 +661,7 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat revisions- och projektbind
 <a id="e-19"></a>
 ## Epic E-19 · Fördela tre samtidiga uppdrag utan kollisioner
 
-**Fas 19 · P0 · Active · 2/3** · TeamPlayer Epic-ID `96afc44d-f985-444d-a3da-c5ab72552caf`
+**Fas 19 · P0 · Active · 3/3** · TeamPlayer Epic-ID `96afc44d-f985-444d-a3da-c5ab72552caf`
 
 **Resultat.** Fördela tre oberoende uppdrag samtidigt och visa varför ett fjärde väntar. Integrera en ändring i taget.
 
@@ -679,7 +679,7 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat revisions- och projektbind
 
 - [x] **E-19.A1** Tre Worker-intervall överlappar. Det fjärde uppdraget väntar med rätt resurs och ägare som förklaring.
 - [x] **E-19.A2** Konkurrerande schemaläggare och omstart ger varken dubbel ägare, delreservation eller fler än tre aktiva uppdrag.
-- [ ] **E-19.A3** Otillåtna ändringar stoppas. När resurser frigjorts startar nästa uppdrag automatiskt mot aktuell bas.
+- [x] **E-19.A3** Otillåtna ändringar stoppas. När resurser frigjorts startar nästa uppdrag automatiskt mot aktuell bas.
 
 <a id="f-75"></a>
 ### Task F-75 · Modellera överlappande filer, kontrakt och testresurser
@@ -750,9 +750,9 @@ Integration godkänner READY_FOR_REVIEW. Verifierat migrationssteg 7, transaktio
 <a id="f-77"></a>
 ### Task F-77 · Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt
 
-**E-19 · Fas 19 · P0 · Active** · TeamPlayer Task-ID `b067ed3f-517b-44c3-8428-f25f03bdff8d`
+**E-19 · Fas 19 · P0 · Done** · TeamPlayer Task-ID `b067ed3f-517b-44c3-8428-f25f03bdff8d`
 
-**Beroenden** · F-76. E-18 ska vara verifierad och mergad till main. F-76 ska vara verifierad i epic-branchen. **Pågår** · `task/e19-f77` från `4ebfb140`.
+**Beroenden** · F-76. E-18 ska vara verifierad och mergad till main. F-76 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-19 och F-77, §§2, 4–5. V1-arkitekturen §§17, 20–21, 29. Branch `task/e19-f77`.
 
@@ -772,9 +772,13 @@ Resursplaner använder högst tre samtidiga Worker-sessioner och seriell integra
 
 **Acceptanskriterier**
 
-- [ ] **F-77.A1** Otillåtna ändringar stoppas utan att lokalt arbete försvinner. Godkänd utökning registreras före användning.
-- [ ] **F-77.A2** Inget nytt uppdrag får samma skrivbehörighet förrän föregående bindning är avslutad. Två leveranser integreras i följd.
-- [ ] **F-77.A3** Uppdrag fyra startar automatiskt mot aktuell bas när både resurs och Worker är lediga. Gammal anslutning nekas.
+- [x] **F-77.A1** Otillåtna ändringar stoppas utan att lokalt arbete försvinner. Godkänd utökning registreras före användning.
+- [x] **F-77.A2** Inget nytt uppdrag får samma skrivbehörighet förrän föregående bindning är avslutad. Två leveranser integreras i följd.
+- [x] **F-77.A3** Uppdrag fyra startar automatiskt mot aktuell bas när både resurs och Worker är lediga. Gammal anslutning nekas.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_batch.py tests/test_project_resources.py tests/test_project_slots.py tests/test_project_delivery.py tests/test_project_team.py tests/test_project_host.py tests/test_assignment_authority.py tests/test_project_parallel.py tests/test_project_review.py tests/test_project_integration.py tests/test_plan_cards.py tests/test_plan_execution.py tests/test_conversation.py`. 135 godkända prov före och efter merge. [Prov D och G](docs/runtime/F-77.md). Tre samtidiga Codex-turer på Pi, fyra seriella leveranser mot färsk bas och oförändrat resultat vid upprepning. Simulerad board och PR i prov D.
+
+Integration godkänner READY_FOR_REVIEW. Verifierat 135 tester samt separat Pi-prov D. Scopevalidering omprövar verkliga sökvägar, inaktivitet styr release och ny epicbas ger ny granskning. Kontrollerat avbruten synk, gamla anrop och att indexerat namnbyte bevaras. GitAdapter i manuell bootstrap. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `9be04fe401e32ee01dbed31a189ce702176775d1` mot `4ebfb140446ee9be16cf8053d4b5bf3a0b3f6819`. Merge `9baa451b856c4c6b6cf10977a4c03ed985cd9614`.
 
 <a id="e-20"></a>
 ## Epic E-20 · Samla frågor, beslut och översikt
@@ -1114,10 +1118,10 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Done | F-69, F-70, F-71 | — | 3/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Done | F-72 | — | 3/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
 | 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Done | F-73 | — | 3/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
-| 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Active | E-18 | — | 2/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
+| 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Active | E-18 | — | 3/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Done | F-72, F-73, F-74 | — | 3/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
 | 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Done | F-75 | — | 3/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
-| 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Active | F-76 | Pågår | 0/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
+| 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Done | F-76 | — | 3/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
 | 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Planned | E-19 | — | 0/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
 | 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Planned | F-75, F-76, F-77 | Nej | 0/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
 | 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Planned | F-78 | Nej | 0/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
