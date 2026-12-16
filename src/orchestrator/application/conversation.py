@@ -181,33 +181,32 @@ def decide(host, revision):
         require(host.queue.current_plan() == plan, "PLAN_CHANGED")
         db.execute("UPDATE plans SET decision=? WHERE revision=? AND decision IS NULL",
                    (canonical_json(record), revision))
+        host.queue.decide(revision, "PLAN", record["user"], dict(base=plan["sha"],
+                          resources=plan.get("resources", {}).get("scopes", {})))
     return display(host.queue.current_plan())
 
 
-def progress(queue, plan):
-    if not plan:
-        return {}
-    result = {}
-    for key, card in queue.cards(plan["revision"]).items():
-        work = queue.work(card["remote"]) if card["remote"] else None
-        result[key] = {"id": card["remote"]}
-        if work:
-            for field in ("phase", "worker", "commit", "merge", "analysis_review",
-                          "pr", "delivery"):
-                if field in work:
-                    result[key][field] = work[field]
-    return result
+def is_overview(line):
+    return line.casefold().rstrip("?") in {"status", "vad pågår", "vad är status"}
 
 
 def conversation(host, line):
     intent, _, body = line.partition(" ")
-    if line.casefold().rstrip("?") in {"status", "vad pågår", "vad är status", "visa planen"}:
+    if intent.casefold() in {"pausa", "återuppta", "omplanera", "beslutslogg"}:
+        from orchestrator.application.project_control import control
+
+        return control(host, intent.casefold(), body)
+    if intent.casefold() == "svara":
+        from orchestrator.application.project_input import answer
+
+        return answer(host, body)
+    if is_overview(line):
+        from orchestrator.application.project_overview import overview
+
+        return overview(host, board_scope)
+    if line.casefold().rstrip("?") == "visa planen":
         plan = host.queue.current_plan()
-        return dict(plan=display(plan) if plan else None, progress=progress(host.queue, plan),
-                    waiting=host.queue.waiting(plan["revision"]) if plan else {},
-                    board=asyncio.run(board_scope(host.project.registration)),
-                    workers=[s.model_dump(mode="json") if s else None
-                             for s in host.team.slots.overview()])
+        return dict(plan=display(plan) if plan else None)
     if intent.casefold() in {"planera", "ändra"} and not line.endswith("?"):
         return propose(host, body, amend=intent.casefold() == "ändra")
     if line.casefold().startswith("kör planen "):

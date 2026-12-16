@@ -14,6 +14,17 @@ from orchestrator.application.project_review import checkout, collect, fresh_tas
 from orchestrator.domain.project_resources import Claim, Scope, path_key
 
 
+def independent(co, item, base):
+    git, old = co.git, item["base"]
+    require(git.contains_commit(co.branch, old) and git.head(co.branch) == base
+            and git.owner(co.branch) == co.order.project, "STALE_BASE")
+    paths = git.run("diff", "--no-renames", "--name-only", "-z", old, base, "--")
+    changed = Scope(co.order.project, tuple(Claim("path", path_key(p), True)
+                                           for p in paths.split("\0") if p))
+    scope = current(co, item, item.get("extra", ()))
+    require(not scope.conflict(changed), "BASE_SCOPE_CHANGED")
+
+
 def synchronize(host, item, base, repo):
     """Retry a recorded sync, never carry approval across the change of base."""
     service = Integration(host, item["task"], repo)
@@ -28,11 +39,7 @@ def synchronize(host, item, base, repo):
                 and git.inspect(host.root, co.target, clean=True) == item["target_sha"]
                 and not host.stop.is_set(), "STALE_BASE")
         check_scope(co, item)
-        paths = git.run("diff", "--no-renames", "--name-only", "-z", old, base, "--")
-        changed = Scope(co.order.project, tuple(Claim("path", path_key(p), True)
-                                               for p in paths.split("\0") if p))
-        scope = current(co, item, item.get("extra", ()))
-        require(not scope.conflict(changed), "BASE_SCOPE_CHANGED")
+        independent(co, item, base)
         if "sync" not in item:
             service.validate_approval()
             item["sync"] = dict(operation=str(uuid4()), target=source, source=base)
@@ -51,7 +58,7 @@ def synchronize(host, item, base, repo):
         require(git.run(*flags, old, source, "--") == git.run(*flags, base, sha, "--"),
                 "SYNC_DIFF_CHANGED")
         item.update(base=base, commit=sha, phase="COMMITTED", report_id=str(uuid4()))
-        for key in ("receipt", "report_turn", "ack"):
+        for key in ("receipt", "report_turn", "ack", "isolated_head"):
             item.pop(key, None)
         subject(co, item)
         host.queue.save_work(item)
@@ -99,17 +106,31 @@ def run_plan(host, plan, cards, outline, repo):
                 base, last = item["merge"], task
             else:
                 active.append(task)
-        if active:
-            review_batch(host, active)
-            for task in active:
+        from orchestrator.application.project_input import open_question, resume
+
+        for task in active:
+            item = host.queue.work(task)
+            if item["phase"] in {"ANSWERED", "RESUMING"}:
+                resume(host, item, base)
+        held = [host.queue.work(t) for t in active
+                if host.queue.work(t)["phase"] in {"NEEDS_INPUT", "PAUSED"}]
+        ready = [t for t in active if t not in {i["task"] for i in held}]
+        if ready:
+            review_batch(host, ready)
+            for task in ready:
                 item = host.queue.work(task)
                 if item["base"] != base:
                     synchronize(host, item, base, repo)
                 base, last = integrate(host, task, repo), task
-        if len(started) == len(outline.tasks):
+        if not held and len(started) == len(outline.tasks):
             require(last, "REPORT_FILE_REQUIRED")
             return dict(Integration(host, last, repo).deliver(), analyses=findings)
         jobs = prepare_batch(host, plan, cards, base)
+        if not jobs and held:
+            questions = [dict(task=i["task"], worker=i["worker"], **open_question(i))
+                         for i in held if i["phase"] == "NEEDS_INPUT"]
+            return dict(phase="NEEDS_INPUT" if questions else "PAUSED", questions=questions,
+                        paused=[i["task"] for i in held if i["phase"] == "PAUSED"])
         require(jobs, "NO_AVAILABLE_WORKER")
         if jobs[0][1]["planned"]["kind"] != "analysis":
             run_batch(host, jobs)

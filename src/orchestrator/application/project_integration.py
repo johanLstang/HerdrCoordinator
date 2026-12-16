@@ -67,10 +67,13 @@ class Integration:
         return hits[0], task
 
     def validate_approval(self):
+        from orchestrator.application.project_input import evidence
+
         item = self.item
         decision = item["reviews"][item["receipt"]["id"]]
         require(
             decision["decision"] == "APPROVED"
+            and decision.get("operator_answers", []) == evidence(item)
             and decision["task"] == item["task"]
             and decision["commit"] == item["commit"]
             and decision["base"] == item["base"]

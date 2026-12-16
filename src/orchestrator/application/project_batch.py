@@ -11,13 +11,12 @@ from orchestrator.application.plan_analysis import read_sources
 from orchestrator.application.plan_cards import EPIC, validate_decision
 from orchestrator.application.plan_execution import references, repository
 from orchestrator.application.project_checkout import Checkout
+from orchestrator.application.project_control import ordered
 from orchestrator.application.project_delivery import Delivery
 from orchestrator.application.project_order import Order, require
 from orchestrator.application.project_resources import resolve
 from orchestrator.application.project_review import fresh_task
 from orchestrator.application.project_team import ROLES
-
-PRIORITY = {"High": 0, "Medium": 1, "Low": 2}
 
 
 def choose(host, spec, scope, cards):
@@ -50,7 +49,7 @@ def prepare_batch(host, plan, cards, base):
     for k in (EPIC, *(t.key for t in outline.tasks)):
         require(saved[k]["remote"] and all(saved[k][f] == cards[k][f]
                 for f in ("remote", "version")), "CARD_CHANGED")
-    for spec in sorted(outline.tasks, key=lambda task: PRIORITY[task.priority]):
+    for spec in ordered(outline.tasks, host.queue.schedule(version)):
         info = cards[spec.key]
         task = info["remote"]
         if host.queue.work(task):
@@ -121,6 +120,7 @@ def run_batch(host, batch):
         with ThreadPoolExecutor(max_workers=3) as pool:
             jobs = [pool.submit(dispatch, calls, *args) for args in assignments]
             while not all(job.done() for job in jobs):
+                host.poll_operator()
                 try:
                     callback, args, reply = calls.get(timeout=.05)
                 except Empty:

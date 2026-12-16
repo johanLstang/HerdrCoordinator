@@ -52,6 +52,8 @@ def stopping():
 class ProjectHost:
     def __init__(self, project, panel):
         self.team = None
+        self.observed = {}
+        self.emit = None
         self.project = project
         self.panel = panel
         self.herdr = HerdrAdapter(panel["session"])
@@ -101,14 +103,39 @@ class ProjectHost:
             return None
         return self.queue.transition(event)
 
+    def poll_operator(self):
+        # A broken terminal must not strand transports waiting for a tool reply.
+        try:
+            self._read_during_work()
+        except (OSError, ValueError):
+            self.stop.set()
+
+    def _read_during_work(self):
+        from orchestrator.application.conversation import is_overview
+
+        if not self.emit or not sys.stdin.isatty() or not select.select([sys.stdin], [], [], 0)[0]:
+            return
+        line = sys.stdin.readline()
+        if not line:
+            self.stop.set()
+        elif is_overview(line.strip()) or line.casefold().startswith("pausa "):
+            self.emit(respond(self, line.strip()))
+        else:
+            self.emit(dict(status="BUSY", message="Använd status eller pausa under arbete."))
+
     def run(self, stop, emit, *, team=False):
         with self.owned():
             self.stop = stop
+            self.emit = emit
             try:
                 if team:
+                    from orchestrator.application.project_control import export
+
                     self.team = ProjectTeam(self)
+                    export(self)
                     emit(self.team.reconcile(stop))
                     emit({"samtal": "status, planera <mål>, ändra <krav>, kör planen <revision>"})
+                    emit({"frågor": "status, svara <fråge-ID> <svar>"})
                     emit({"beställ": "kör <epic-ID> <task-ID> <version> <bas-SHA> <filer...>",
                           "leverans": "leverera <task-ID> <GitHub-ägare/repo>",
                           "rapport": "granska <task-ID> [kriterium återkoppling]"})
@@ -120,7 +147,12 @@ class ProjectHost:
                         if not line:
                             stop.set()
                             break
-                        emit(respond(self, line.strip()))
+                        result = respond(self, line.rstrip("\r\n") if line.casefold().startswith(
+                            "svara ") else line.strip())
+                        emit(result)
+                        if line.casefold().startswith(("svara ", "kör ", "pausa ", "återuppta ",
+                                                        "omplanera ")):
+                            export(self)
                     try:
                         event = self.step(stop)
                     except Exception as exc:

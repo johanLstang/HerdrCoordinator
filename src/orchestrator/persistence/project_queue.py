@@ -3,6 +3,7 @@
 import json
 import os
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from orchestrator.persistence.store import StateStore, StoreError
@@ -51,7 +52,7 @@ class ProjectQueue(StateStore):
                 db.execute("""CREATE INDEX outstanding ON events(seq) WHERE phase != 'acked'""")
                 db.execute(f"PRAGMA application_id = {APPLICATION}")
                 db.execute("PRAGMA user_version = 1")
-            elif app != APPLICATION or version not in {1, 2, 3, 4, 5, 6, 7}:
+            elif app != APPLICATION or version not in {1, 2, 3, 4, 5, 6, 7, 8}:
                 raise StoreError("UNKNOWN_PROJECT_DATABASE")
             if db.execute("SELECT identity FROM registration").fetchall() != [(self.identity,)]:
                 raise StoreError("PROJECT_DATABASE_MISMATCH")
@@ -130,6 +131,30 @@ class ProjectQueue(StateStore):
             db.execute("SELECT run,scope,started,ended FROM reservations LIMIT 0")
             db.execute("SELECT revision,task,reason FROM scheduling LIMIT 0")
 
+            if version < 8:
+                db.execute("""CREATE TABLE decisions(
+                    seq INTEGER PRIMARY KEY, revision TEXT NOT NULL, kind TEXT NOT NULL,
+                    actor TEXT NOT NULL, utc TEXT NOT NULL, task TEXT, details TEXT NOT NULL
+                )""")
+                db.execute("PRAGMA user_version=8")
+            db.execute("SELECT seq,revision,kind,actor,utc,task,details FROM decisions LIMIT 0")
+
+    def decide(self, revision, kind, actor, details, task=None):
+        with self.transaction() as db:
+            db.execute("""INSERT INTO decisions(revision,kind,actor,utc,task,details)
+                VALUES (?,?,?,?,?,?)""", (revision, kind, actor, datetime.now(UTC).isoformat(),
+                                           task, json.dumps(details, sort_keys=True)))
+
+    def schedule(self, revision):
+        row = self.db.execute("""SELECT details FROM decisions WHERE revision=?
+            AND kind='REORDER' ORDER BY seq DESC LIMIT 1""", (revision,)).fetchone()
+        return json.loads(row[0]) if row else dict(generation=0, order=[])
+
+    def history(self):
+        return [dict(seq=seq, revision=rev, kind=kind, actor=actor, utc=utc, task=task,
+                     details=json.loads(data)) for seq, rev, kind, actor, utc, task, data
+                in self.db.execute("SELECT * FROM decisions ORDER BY seq")]
+
     def waiting(self, revision):
         return {key: json.loads(reason) for key, reason in self.db.execute(
             "SELECT task,reason FROM scheduling WHERE revision=?", (revision,))}
@@ -160,12 +185,37 @@ class ProjectQueue(StateStore):
     def save_work(self, item, *, create=False):
         with self.transaction() as db:
             task, run = item["task"], item["run"]
+            previous = self.work(task) or {}
+            if item.get("planned") and isinstance(item.get("scope"), dict):
+                self._record_change(previous, item)
+            item["updated_at"] = datetime.now(UTC).isoformat()
             raw = json.dumps(item, sort_keys=True)
             if create:
                 db.execute("INSERT INTO work(task,run,state) VALUES (?,?,?)", (task, run, raw))
             elif db.execute("UPDATE work SET state=? WHERE task=? AND run=?",
                             (raw, task, run)).rowcount != 1:
                 raise StoreError("WORK_MISSING")
+
+    def _record_change(self, old, work):
+        phase = work["phase"]
+        question = (work.get("questions") or [{}])[-1]
+        previous = (old.get("questions") or [{}])[-1]
+        if old.get("phase") == phase:
+            if "reply" in question and "reply" not in previous:
+                phase = "ANSWER_SENT_INTENT"
+            elif old["scope"] != work["scope"]:
+                phase = "EXTENDED"
+            else:
+                return
+        actor = work["worker"] if phase in {"WORKING", "NEEDS_INPUT", "REPORTED"} else "host"
+        if phase in {"PAUSED", "RESUMING", "ANSWER_SENT_INTENT"}:
+            actor = self.current_plan()["decision"]["user"]
+        if phase in {"APPROVED", "CHANGES_REQUESTED"}:
+            actor = "Coordinator"
+        self.decide(work["planned"]["revision"], phase, actor,
+                    dict(run=work["run"], worker=work["worker"], resources=work["scope"]["claims"],
+                         question=question.get("id"), event=question.get("reply", {}).get("event"),
+                         commit=work.get("commit"), merge=work.get("merge")), task=work["task"])
 
     def get(self, key):
         row = self.db.execute(
