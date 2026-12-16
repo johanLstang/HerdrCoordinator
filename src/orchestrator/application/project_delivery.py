@@ -191,6 +191,11 @@ class Delivery:
 
 def respond(host, line):
     try:
+        if line.startswith("leverera "):
+            from orchestrator.application.project_integration import Integration
+
+            _, task, repository = line.split()
+            return Integration(host, task, repository).deliver()
         if line.startswith("granska "):
             parts = line.split(maxsplit=3)
             require(len(parts) in (2, 4), "INVALID_REVIEW_REQUEST")

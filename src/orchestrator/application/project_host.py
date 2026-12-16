@@ -109,6 +109,7 @@ class ProjectHost:
                     self.team = ProjectTeam(self)
                     emit(self.team.reconcile(stop))
                     emit({"beställ": "kör <epic-ID> <task-ID> <version> <bas-SHA> <filer...>",
+                          "leverans": "leverera <task-ID> <GitHub-ägare/repo>",
                           "rapport": "granska <task-ID> [kriterium återkoppling]"})
                 emit(dict(status="HOST_READY", project_id=str(self.project.registration.project_id),
                           pid=os.getpid(), panel=self.panel))

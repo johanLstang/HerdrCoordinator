@@ -21,7 +21,7 @@ from orchestrator.process_lock import Level, process_lock
 class Checkout:
     def __init__(self, host, order):
         self.host, self.order = host, order
-        self.git = GitAdapter(host.root)
+        self.git = GitAdapter(host.root, registered_target=host.project.registration.target_branch)
         self.root = host.root.parent / (".herdr-" + order.project)
         self.epic = self.root / ("epic-" + order.epic)
         self.path = self.root / ("task-" + order.task)
