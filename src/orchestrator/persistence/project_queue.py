@@ -1,0 +1,96 @@
+"""Private V2 project database. Never migrate or adopt a V1 database."""
+
+import os
+from dataclasses import dataclass
+from uuid import UUID, uuid4
+
+from orchestrator.persistence.store import StateStore, StoreError
+
+APPLICATION = 0x48435632
+
+
+@dataclass(frozen=True)
+class Event:
+    key: str
+    operation: str
+    kind: str
+    phase: str
+    result: str | None
+
+
+class ProjectQueue(StateStore):
+    def __init__(self, path, identity):
+        self.identity = identity
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        except FileExistsError:
+            pass
+        else:
+            os.close(fd)
+        super().__init__(path)
+
+    def initialize(self):
+        self.db.execute("PRAGMA trusted_schema = OFF")
+        self.db.execute("PRAGMA synchronous = FULL")
+        with self.transaction() as db:
+            app = db.execute("PRAGMA application_id").fetchone()[0]
+            version = db.execute("PRAGMA user_version").fetchone()[0]
+            empty = not db.execute("SELECT 1 FROM sqlite_master").fetchone()
+            if (app, version) == (0, 0) and empty:
+                db.execute("CREATE TABLE registration (identity TEXT NOT NULL)")
+                db.execute("INSERT INTO registration VALUES (?)", (self.identity,))
+                db.execute("""CREATE TABLE events (
+                    seq INTEGER PRIMARY KEY,
+                    key TEXT UNIQUE NOT NULL, operation TEXT UNIQUE NOT NULL,
+                    kind TEXT NOT NULL, phase TEXT NOT NULL,
+                    result TEXT,
+                    CHECK ((phase IN ('pending','running') AND result IS NULL)
+                        OR (phase IN ('recorded','acked') AND result IS NOT NULL))
+                )""")
+                db.execute("""CREATE INDEX outstanding ON events(seq) WHERE phase != 'acked'""")
+                db.execute(f"PRAGMA application_id = {APPLICATION}")
+                db.execute("PRAGMA user_version = 1")
+            elif (app, version) != (APPLICATION, 1):
+                raise StoreError("UNKNOWN_PROJECT_DATABASE")
+            if db.execute("SELECT identity FROM registration").fetchall() != [(self.identity,)]:
+                raise StoreError("PROJECT_DATABASE_MISMATCH")
+            db.execute("SELECT key,operation,kind,phase,result FROM events LIMIT 0")
+
+    def get(self, key):
+        row = self.db.execute(
+            "SELECT key,operation,kind,phase,result FROM events WHERE key=?", (str(key),)
+        ).fetchone()
+        return Event(*row) if row else None
+
+    def enqueue(self, key: UUID, kind: str):
+        if not isinstance(key, UUID) or kind != "observe":
+            raise StoreError("UNKNOWN_EVENT")
+        with self.transaction() as db:
+            db.execute("""INSERT INTO events(key,operation,kind,phase) VALUES (?,?,?,'pending')
+                ON CONFLICT(key) DO NOTHING""", (str(key), str(uuid4()), kind))
+            event = self.get(key)
+            if event.kind != kind:
+                raise StoreError("EVENT_KEY_CONFLICT")
+            return event
+
+    def next_event(self):
+        with self.transaction() as db:
+            row = db.execute(
+                "SELECT key FROM events WHERE phase != 'acked' ORDER BY seq LIMIT 1"
+            ).fetchone()
+            if not row:
+                return None
+            event = self.get(row[0])
+            if event.phase == "pending":
+                db.execute("UPDATE events SET phase='running' WHERE key=?", row)
+            return event
+
+    def transition(self, event, result=None):
+        expected, target = ("running", "recorded") if result is not None else ("recorded", "acked")
+        with self.transaction() as db:
+            changed = db.execute("""UPDATE events SET phase=?,result=COALESCE(?,result)
+                WHERE key=? AND operation=? AND phase=?""",
+                (target, result, event.key, event.operation, expected))
+            if changed.rowcount != 1:
+                raise StoreError("STALE_EVENT")
+            return self.get(event.key)
