@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**[F-83](#f-83) · Attention** i [E-21](#e-21). Väntar på operatörens omstart av Pi:n. E-22 inväntar E-21 på main.
+**Pågår · [F-83](#f-83)** i [E-21](#e-21). Kontrollerar återstart efter Pi-omstart.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -997,7 +997,7 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat versionsvillkor, ägare oc
 <a id="f-83"></a>
 ### Task F-83 · Verifiera migrering, backup och återgång på Pi
 
-**E-21 · Fas 21 · P0 · Attention** · TeamPlayer Task-ID `c0bc785d-c23f-4dc3-aa0a-5392a55d76d3`
+**E-21 · Fas 21 · P0 · Active** · TeamPlayer Task-ID `c0bc785d-c23f-4dc3-aa0a-5392a55d76d3`
 
 **Beroenden** · F-82. E-20 ska vara verifierad och mergad till main. F-82 ska vara verifierad i epic-branchen. **Pågår** · `task/e21-f83` från `cd775f8f`.
 
@@ -1013,7 +1013,7 @@ Verifiera versionskedjan på kopia av avslutad V1-databas med schema 3. Prova ko
 
 Behåll originalet orört. Avvisa okända scheman och pågående V1-körningar. Planera verklig Pi-omstart i avgränsat godkänt fönster med åtkomst till återställningsväg.
 
-**Avbrott 2026-12-16** · Väntar på operatörens manuella omstart av Pi:n i godkänt fönster. Grundtjänst, verifierad backup och återgång med V1.0.0, avbruten migrering, profilfel och V2-återläsning är provade. Originalet är orört. Isolerad Herdr är stoppad. Efter omstart kontrollerar Coordinator boot-ID, projektägare, tre Workers, fråga, utkast, beslut och refs före review. Se docs/runtime/F-83.md och privat valv e21-20261216-lVU12saX/RESUME.md.
+**Avbrottet löst 2026-12-16** · Pi-omstart 2026-12-16 verifierad med ändrat boot-ID. Samma projektägare och fyra originalsessioner, två återanslutningar utan dubbla processer, tre Worker-platser, bevarat utkast och fråga, två rapporter och oförändrade Git-refs. V1-originalet oförändrat efter verifierad återgång. Herdr, Codex, SQLite och Git var verkliga, planförslag, TeamPlayer och PR i provet var lokala adaptrar.
 
 **Förprov** · [Driftguide och bevis](docs/runtime/F-83.md). Ruff, build och 71 tester godkända på task-branchen. Inga senare tasks plockas före E-21:s main-integration.
 
@@ -1166,7 +1166,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Active | E-20 | — | 2/3 | c96308cd-4322-4d99-9834-4962672b302d |
 | 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Done | F-78, F-79, F-80 | — | 3/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
 | 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Done | F-81 | — | 3/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |
-| 32 | [F-83](#f-83) | Verifiera migrering, backup och återgång på Pi | E-21 | P0 | Attention | F-82 | Pi-omstart | 2/3 | c0bc785d-c23f-4dc3-aa0a-5392a55d76d3 |
+| 32 | [F-83](#f-83) | Verifiera migrering, backup och återgång på Pi | E-21 | P0 | Active | F-82 | Pågår | 2/3 | c0bc785d-c23f-4dc3-aa0a-5392a55d76d3 |
 | 33 | [E-22](#e-22) | Kör användarprov och leverera V2 | — | P0 | Planned | E-21 | — | 0/3 | 2b721c1d-aa61-4466-9e84-e6ac76c3994a |
 | 34 | [F-84](#f-84) | Bygg och installera en fristående V2-kandidat | E-22 | P0 | Planned | F-81, F-82, F-83 | Nej | 0/3 | d0f4bab6-02d1-486b-a773-c000cb095619 |
 | 35 | [F-85](#f-85) | Kör hela användarprovet i två isolerade projekt och rätta avvikelser | E-22 | P0 | Planned | F-84 | Nej | 0/3 | 75e27bd3-946b-4bf4-b3bc-f6eef89e6597 |
