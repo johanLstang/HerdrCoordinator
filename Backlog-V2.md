@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-62](#f-62)** i [E-14](#e-14). Fastställ behörigheter för Coordinator, intern integration och Workers.
+**F-62 klar i E-14.** Samlad epicgranskning och main-integration återstår.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -130,9 +130,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat det anonyma underlaget, du
 <a id="f-62"></a>
 ### Task F-62 · Fastställ behörigheter för Coordinator, intern integration och Workers
 
-**E-14 · Fas 14 · P0 · Active** · TeamPlayer Task-ID `fbe84446-06f9-4823-aa89-f6ba52f51b46`
+**E-14 · Fas 14 · P0 · Done** · TeamPlayer Task-ID `fbe84446-06f9-4823-aa89-f6ba52f51b46`
 
-**Beroenden** · F-61. E-13 ska vara verifierad och mergad till main. F-61 ska vara verifierad i epic-branchen. **Pågår** · `task/e14-f62` från `43718ee4`.
+**Beroenden** · F-61. E-13 ska vara verifierad och mergad till main. F-61 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-14 och F-62, §§2, 4–5. V1-arkitekturen §§4–5, 21, 31. Branch `task/e14-f62`.
 
@@ -150,9 +150,13 @@ Versionera meddelandeformat för uppdrag, rapport och kvittens. Återkalla före
 
 **Acceptanskriterier**
 
-- [ ] **F-62.A1** En aktuell bindning tillåter endast egna uppdragsoperationer. En ledig Worker har ingen taskåtkomst.
-- [ ] **F-62.A2** Worker nekas egen review, merge, direkt boardändring och åtkomst till annat projekt även med förfalskad roll i nyttolasten.
-- [ ] **F-62.A3** Efter återkallelse nekas gamla anrop. Vald metod och begränsningar är förenliga med F-60.
+- [x] **F-62.A1** En aktuell bindning tillåter endast egna uppdragsoperationer. En ledig Worker har ingen taskåtkomst.
+- [x] **F-62.A2** Worker nekas egen review, merge, direkt boardändring och åtkomst till annat projekt även med förfalskad roll i nyttolasten.
+- [x] **F-62.A3** Efter återkallelse nekas gamla anrop. Vald metod och begränsningar är förenliga med F-60.
+
+**Verifierat 2026-12-16** · [Beslut och rollmatris](docs/runtime/F-62.md). `uv run --locked pytest -q tests/test_assignment_authority.py tests/test_mcp.py` gav 29 godkända fall före och efter merge. Ruff godkänd.
+
+Integration godkänner READY_FOR_REVIEW. Granskade rollgränser, lås vid återkallelse, isolering mellan projekt och byte av värdinstans. Leveransen är kontrakt och behörighetskontroll. Journal och faktisk inkoppling i värden följer i E-16–E-17. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `2dd405b3388684365abf22309780482d640d3911` mot `43718ee41676d8a15824ee5f738a182011e75354`. Merge `0e5d7e719fa247a0c9ba835456dedcfe441754c1`.
 
 <a id="e-15"></a>
 ## Epic E-15 · Starta och registrera valfritt projekt
@@ -995,7 +999,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 1 | [E-14](#e-14) | Verifiera V2:s tekniska förutsättningar | — | P0 | Active | E-13 | — | 3/3 | 58e2c764-bc5c-42a2-97da-6ccb3da94a49 |
 | 2 | [F-60](#f-60) | Prova fyra Codex-agenter och säkert uppdragsbyte på Pi | E-14 | P0 | Done | F-59 | — | 3/3 | 5c1ea45a-027b-4c7a-9759-1192e1ff2095 |
 | 3 | [F-61](#f-61) | Filtrera arkiverade TeamPlayer-kort och pröva beroenden | E-14 | P0 | Done | F-60 | — | 3/3 | 87df6b74-f4f8-4ae2-947f-2cd599140b99 |
-| 4 | [F-62](#f-62) | Fastställ behörigheter för Coordinator, intern integration och Workers | E-14 | P0 | Active | F-61 | Pågår | 0/3 | fbe84446-06f9-4823-aa89-f6ba52f51b46 |
+| 4 | [F-62](#f-62) | Fastställ behörigheter för Coordinator, intern integration och Workers | E-14 | P0 | Done | F-61 | — | 3/3 | fbe84446-06f9-4823-aa89-f6ba52f51b46 |
 | 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Planned | E-14 | — | 0/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
 | 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Planned | F-60, F-61, F-62 | Nej | 0/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
 | 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Planned | F-63 | Nej | 0/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
