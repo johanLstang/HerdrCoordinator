@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-71](#f-71)** i [E-17](#e-17). Leverera via intern integration till verifierad målbranch.
+**F-71 klar i E-17.** Samlad epicgranskning och main-integration återstår.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -407,7 +407,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionell uppgradering av
 <a id="e-17"></a>
 ## Epic E-17 · Leverera en befintlig task via Coordinatorn
 
-**Fas 17 · P0 · Active · 0/3** · TeamPlayer Epic-ID `0c911319-e1bd-4c25-b6d6-4e26c7938875`
+**Fas 17 · P0 · Active · 3/3** · TeamPlayer Epic-ID `0c911319-e1bd-4c25-b6d6-4e26c7938875`
 
 **Resultat.** Leverera ett befintligt testkort från Coordinatorns samtal till verifierad målbranch med två Workers i vänteläge.
 
@@ -423,9 +423,9 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionell uppgradering av
 
 ### Epicacceptans
 
-- [ ] **E-17.A1** En Worker levererar ett granskat kort genom intern integration. De andra två förblir lediga.
-- [ ] **E-17.A2** Dubblerad rapport och nätavbrott skapar varken ny commitkedja, merge eller statusskrivning.
-- [ ] **E-17.A3** Ändrad bas kräver ny review. Både main och en annan registrerad målbranch klarar slutprov.
+- [x] **E-17.A1** En Worker levererar ett granskat kort genom intern integration. De andra två förblir lediga.
+- [x] **E-17.A2** Dubblerad rapport och nätavbrott skapar varken ny commitkedja, merge eller statusskrivning.
+- [x] **E-17.A3** Ändrad bas kräver ny review. Både main och en annan registrerad målbranch klarar slutprov.
 
 <a id="f-69"></a>
 ### Task F-69 · Tilldela ett befintligt testkort och verifiera startkvittensen
@@ -496,9 +496,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat persistens före kvittens,
 <a id="f-71"></a>
 ### Task F-71 · Leverera via intern integration till verifierad målbranch
 
-**E-17 · Fas 17 · P0 · Active** · TeamPlayer Task-ID `7de194b0-074d-4516-a1d5-2fa55f1b61f3`
+**E-17 · Fas 17 · P0 · Done** · TeamPlayer Task-ID `7de194b0-074d-4516-a1d5-2fa55f1b61f3`
 
-**Beroenden** · F-70. E-16 ska vara verifierad och mergad till main. F-70 ska vara verifierad i epic-branchen. **Pågår** · `task/e17-f71` från `60df72e3`.
+**Beroenden** · F-70. E-16 ska vara verifierad och mergad till main. F-70 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-17 och F-71, §§2, 4–5. V1-arkitekturen §§8–10, 21, 24–28. Branch `task/e17-f71`.
 
@@ -518,9 +518,13 @@ V2:s interna integration använder registrerad målbranch i MergeIntent, PR, slu
 
 **Acceptanskriterier**
 
-- [ ] **F-71.A1** Ett riktigt testkort levereras via Coordinatorn med en aktiv Worker och två väntande. Ingen separat Integration-agent krävs.
-- [ ] **F-71.A2** Ändrad bas avvisar gammalt godkännande. Worker kan inte godkänna eller merga sitt eget arbete.
-- [ ] **F-71.A3** Båda målbrancherna får rätt verifierad leverans. Avbrott efter merge återupptar endast saknat steg och ger ingen dubbelmerge.
+- [x] **F-71.A1** Ett riktigt testkort levereras via Coordinatorn med en aktiv Worker och två väntande. Ingen separat Integration-agent krävs.
+- [x] **F-71.A2** Ändrad bas avvisar gammalt godkännande. Worker kan inte godkänna eller merga sitt eget arbete.
+- [x] **F-71.A3** Båda målbrancherna får rätt verifierad leverans. Avbrott efter merge återupptar endast saknat steg och ger ingen dubbelmerge.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_integration.py tests/test_project_review.py tests/test_project_delivery.py tests/test_git_integration.py tests/test_project_team.py tests/test_project_slots.py`. 76 godkända prov före och efter merge. [PR-leverans och återtagning](docs/runtime/F-71.md). Ruff passerade. HerdrTests PR #1 är mergad på pilot/v2-e17-edgpq4. Verklig board visar Done. Lokal main provades med kontrollerade adaptersvar.
+
+Integration godkänner READY_FOR_REVIEW. Granskad registrerad målbranch, V1:s riktning, taskens och epicens aktuella SHA, testbevis, PR och återläsning efter avbrott. Verklig GitHub-leverans till V2-pilotbranch och kontrollerat main-prov. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `17321c9bc85d68e11782f6eef2e98635fb829aa9` mot `60df72e3e4261ac6f870c0b7bfb83ffbe4e687a9`. Merge `89ba5f0603bc2fa53b95b017af7dd6ca7da637a9`.
 
 <a id="e-18"></a>
 ## Epic E-18 · Planera arbete från samtalet
@@ -1060,10 +1064,10 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Done | F-63, F-64, F-65 | — | 3/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
 | 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Done | F-66 | — | 3/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
 | 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Done | F-67 | — | 3/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
-| 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Active | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
+| 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Active | E-16 | — | 3/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Done | F-66, F-67, F-68 | — | 3/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
 | 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Done | F-69 | — | 3/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
-| 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Active | F-70 | Pågår | 0/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
+| 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Done | F-70 | — | 3/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
 | 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Planned | E-17 | — | 0/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Planned | F-69, F-70, F-71 | Nej | 0/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Planned | F-72 | Nej | 0/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
