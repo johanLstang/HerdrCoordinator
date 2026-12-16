@@ -12,6 +12,23 @@ class Proposal(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
 
+class Resource(Proposal):
+    kind: Literal["path", "api", "schema", "build", "test"]
+    access: Literal["read", "write", "rename", "delete", "generate"]
+    name: str
+    destination: str
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.kind != "path" and self.access not in {"read", "write"}:
+            raise ValueError("file operation on named resource")
+        if (self.access == "rename") != bool(self.destination):
+            raise ValueError("rename requires two paths")
+        if not self.name.strip() or max(len(self.name), len(self.destination)) > 240:
+            raise ValueError("invalid resource name")
+        return self
+
+
 class ProposedTask(Proposal):
     key: str
     title: str
@@ -24,6 +41,22 @@ class ProposedTask(Proposal):
     priority: Literal["High", "Medium", "Low"]
     verification: str
     existing_task: str
+    resources: tuple[Resource, ...]
+    exclusive: bool
+
+    @model_validator(mode="before")
+    @classmethod
+    def legacy(cls, value):
+        # Schema-6 plans predating resource declarations are always serial.
+        if not isinstance(value, dict):
+            return value
+        fields = dict(value)
+        if not {"resources", "exclusive"} & fields.keys():
+            fields.update(resources=(), exclusive=True)
+        for key in ("acceptance", "files", "depends_on", "resources"):
+            if isinstance(fields.get(key), list):
+                fields[key] = tuple(fields[key])
+        return fields
 
     @model_validator(mode="after")
     def check(self):
@@ -36,6 +69,9 @@ class ProposedTask(Proposal):
         for value in (self.title, self.result, self.verification, *self.acceptance):
             if not value.strip() or len(value) > 2048:
                 raise ValueError("incomplete task")
+        if len(self.resources) > 64 or (self.kind == "analysis" and any(
+                r.access != "read" for r in self.resources)):
+            raise ValueError("invalid access declaration")
         for path in self.files:
             checked_path(path)
             if (not re.fullmatch(r"[a-zA-Z0-9_-][a-zA-Z0-9_./-]{0,199}", path)
