@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-69 klar i E-17.** Nästa kandidat är [F-70](#f-70).
+**Pågår · [F-70](#f-70)** i [E-17](#e-17). Kvittera Worker-rapporter och genomför korrigering i rätt session.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -463,9 +463,9 @@ Integration godkänner READY_FOR_REVIEW. Konto, tillåtna provkort, bas och revi
 <a id="f-70"></a>
 ### Task F-70 · Kvittera Worker-rapporter och genomför korrigering i rätt session
 
-**E-17 · Fas 17 · P0 · Planned** · TeamPlayer Task-ID `f4cb7c99-55a1-444b-b57b-425674fc53a9`
+**E-17 · Fas 17 · P0 · Active** · TeamPlayer Task-ID `f4cb7c99-55a1-444b-b57b-425674fc53a9`
 
-**Beroenden** · F-69. E-16 ska vara verifierad och mergad till main. F-69 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-69.
+**Beroenden** · F-69. E-16 ska vara verifierad och mergad till main. F-69 ska vara verifierad i epic-branchen. **Pågår** · `task/e17-f70` från `f9046b9b`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-17 och F-70, §§2, 4–5. V1-arkitekturen §§20–23, 30. Branch `task/e17-f70`.
 
@@ -478,6 +478,8 @@ Integration godkänner READY_FOR_REVIEW. Konto, tillåtna provkort, bas och revi
 Inför verktyg för framsteg, hinder och färdigrapport. Validera projekt, avsändare, tilldelningsrevision, rapport-ID, testresultat, ändrade filer och commit. Spara före svar och väck Coordinatorn.
 
 Bind granskningen till verklig diff och aktuella SHA. Skicka en eventuell korrigering med kriterium till rätt Worker. Samma ID med annat innehåll kräver avstämning.
+
+V2-schema 4 lagrar rapport-ID, run, innehåll och kontrollsumma med köhändelse i samma transaktion. Verifiera tappad kvittens, rätt session vid korrigering, ändrad diff och separat granskning av ny SHA enligt docs/runtime/F-70.md.
 
 **Verifiering** · Prov F med omstart före kvittens, upprepad rapport, manipulerad avsändare och en korrigeringsrunda.
 
@@ -1054,7 +1056,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Done | F-67 | — | 3/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
 | 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Active | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Done | F-66, F-67, F-68 | — | 3/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
-| 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Planned | F-69 | Nej | 0/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
+| 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Active | F-69 | Pågår | 0/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
 | 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Planned | F-70 | Nej | 0/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
 | 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Planned | E-17 | — | 0/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Planned | F-69, F-70, F-71 | Nej | 0/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
