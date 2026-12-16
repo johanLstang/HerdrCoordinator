@@ -110,9 +110,11 @@ def discover(directory: Path) -> Project:
     return Project(directory, root, repo, read_registration(repo))
 
 
-def start(*, inspect_only=False):
+def start(*, inspect_only=False, host=False, observe=None, register_only=False):
     from orchestrator.application.git_guide import guide
+    from orchestrator.application.project_host import execute
     from orchestrator.application.registration import onboard
+    from orchestrator.persistence.store import StoreError
 
     try:
         panel = current_panel()
@@ -125,6 +127,8 @@ def start(*, inspect_only=False):
             project = asyncio.run(onboard(project, target))
             if not project:
                 return 1
+            if not register_only:
+                return execute(project, panel, observe, team=not host)
         print(json.dumps({
             "target_branch": target,
             "status": project.status, "panel": panel, "directory": str(project.directory),
@@ -133,13 +137,21 @@ def start(*, inspect_only=False):
         }))
         return 0
     except HerdrError as exc:
+        if exc.code == "PRIVATE_CODEX_RUNTIME_REQUIRED":
+            print("Kontrollera HERDR_COORDINATOR_RUNTIME och den privata läsprofilen.")
+            return 2
         print(f"{exc.code} · Öppna projektkatalogen i en befintlig Herdr-panel "
               "och kör herdr-coordinator start där.")
     except DiscoveryError as exc:
+        if str(exc) == "HOST_ACTIVE":
+            print("HOST_ACTIVE · Projektvärden kör redan i en annan panel.")
+            return 1
         print(f"{exc} · Kontrollera Git-roten och projektets registrering innan du fortsätter.")
     except (KeyboardInterrupt, EOFError):
         print("Avbrutet. Kör start igen för att läsa av befintligt Git-läge.")
         return 1
+    except StoreError:
+        print("PROJECT_STATE_UNVERIFIED · Kontrollera händelsekön före återstart.")
     except (OSError, GitError):
         print("PROJECT_DISCOVERY_FAILED · Kontrollera behörigheter och Git-metadata.")
     return 2

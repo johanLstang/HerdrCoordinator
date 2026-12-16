@@ -98,6 +98,11 @@ class AssignmentAuthority:
         require(turn.assignment.ref == ref)
         return turn.assignment
 
+    def idle(self, worker):
+        with self._lock:
+            return (worker in self._connections and worker.role is Role.WORKER
+                    and worker not in self._active)
+
     def revoke(self, coordinator, turn):
         with self._lock:
             require(coordinator in self._connections and coordinator.role is Role.COORDINATOR)

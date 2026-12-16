@@ -39,9 +39,16 @@ def main(argv: list[str] | None = None) -> int:
         from orchestrator.application.project_start import start
 
         parser = argparse.ArgumentParser(prog="herdr-coordinator start")
-        parser.add_argument("--check", action="store_true", help="inspect only")
+        from uuid import UUID
+
+        mode = parser.add_mutually_exclusive_group()
+        mode.add_argument("--check", action="store_true", help="inspect only")
+        mode.add_argument("--register", action="store_true", help="only register the project")
+        mode.add_argument("--host", action="store_true", help="run foreground project host")
+        mode.add_argument("--observe", type=UUID, help="enqueue or read observation by UUID")
         args = parser.parse_args(argv[1:])
-        return start(inspect_only=args.check)
+        return start(inspect_only=args.check, host=args.host, observe=args.observe,
+                     register_only=args.register)
     parser = argparse.ArgumentParser(description="HerdrCoordinator local orchestrator")
     parser.add_argument("--config", type=Path, required=True, help="path to a TOML configuration")
     parser.add_argument("--check", action="store_true", help="validate configuration and exit")

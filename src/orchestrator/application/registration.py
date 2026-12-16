@@ -80,7 +80,14 @@ def _validate_tree(memory):
     for child in memory.iterdir():
         if child.name not in allowed:
             raise DiscoveryError("PROJECT_MEMORY_UNKNOWN_ITEM")
-        private(child, directory=child.name in {"decisions", "runtime", "evidence"})
+        try:
+            private(child, directory=child.name in {"decisions", "runtime", "evidence"})
+        except FileNotFoundError:
+            # SQLite removes these transient files on transaction/connection close.
+            if child.name not in {
+                "state.sqlite3-journal", "state.sqlite3-wal", "state.sqlite3-shm"
+            }:
+                raise
 
 
 async def register(project, target, adapter, *, ask=input, show=print):
@@ -96,7 +103,7 @@ async def register(project, target, adapter, *, ask=input, show=print):
     staged = common / "herdr-registration-v1"
     busy = DiscoveryError("REGISTRATION_BUSY")
     with process_lock(common / "herdr-registration.lock", Level.PROJECT,
-                      busy=busy, unavailable=busy):
+                      busy=busy, unavailable=busy, wait=10 if project.registration else 0):
         if discover(project.directory) != project:
             raise DiscoveryError("PROJECT_CHANGED")
         ensure_untracked(root, target)
