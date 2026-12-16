@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-73](#f-73)** i [E-18](#e-18). Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter.
+**F-73 klar i E-18.** Nästa kandidat är [F-74](#f-74).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -531,7 +531,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad registrerad målbranch, V1:s r
 <a id="e-18"></a>
 ## Epic E-18 · Planera arbete från samtalet
 
-**Fas 18 · P0 · Active · 1/3** · TeamPlayer Epic-ID `103aa3b3-8e2d-4652-b380-a4483fe39075`
+**Fas 18 · P0 · Active · 2/3** · TeamPlayer Epic-ID `103aa3b3-8e2d-4652-b380-a4483fe39075`
 
 **Resultat.** Låt användaren revidera en plan i samtalet och starta den utan att manuellt skapa kort.
 
@@ -548,7 +548,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad registrerad målbranch, V1:s r
 ### Epicacceptans
 
 - [x] **E-18.A1** Statusfråga och utkast har inga skrivande sidoeffekter. Körbeslutet gäller en bestämd planrevision.
-- [ ] **E-18.A2** Befintliga kort återanvänds. Avbrott mellan två skapanden ger exakt den godkända uppsättningen kort och beroenden.
+- [x] **E-18.A2** Befintliga kort återanvänds. Avbrott mellan två skapanden ger exakt den godkända uppsättningen kort och beroenden.
 - [ ] **E-18.A3** Första användarpiloten går från samtal till leverans. Analys har granskningsbevis utan tom commit.
 
 <a id="f-72"></a>
@@ -587,9 +587,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat läsbegränsad planering, 
 <a id="f-73"></a>
 ### Task F-73 · Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter
 
-**E-18 · Fas 18 · P0 · Active** · TeamPlayer Task-ID `d256623b-fb34-4f2d-ad7b-44e55b534efb`
+**E-18 · Fas 18 · P0 · Done** · TeamPlayer Task-ID `d256623b-fb34-4f2d-ad7b-44e55b534efb`
 
-**Beroenden** · F-72. E-17 ska vara verifierad och mergad till main. F-72 ska vara verifierad i epic-branchen. **Pågår** · `task/e18-f73` från `18c0bedd`.
+**Beroenden** · F-72. E-17 ska vara verifierad och mergad till main. F-72 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-18 och F-73, §§2, 4–5. V1-arkitekturen §§6, 16, 30. Branch `task/e18-f73`.
 
@@ -609,9 +609,13 @@ V2-schema 6 journalför skapandenyckel, avsikt, återläst UUID och version i pl
 
 **Acceptanskriterier**
 
-- [ ] **F-73.A1** Godkänd plan ger exakt avsedda kort, prioriteringar, tilldelningar och beroenden i rätt projekt.
-- [ ] **F-73.A2** Upprepat körbeslut eller omstart efter delvis skapande ger inga dubbletter.
-- [ ] **F-73.A3** Oklart ägarskap, fel projekt eller versionskonflikt stoppar berörd skrivning utan att ersätta användarens ändringar.
+- [x] **F-73.A1** Godkänd plan ger exakt avsedda kort, prioriteringar, tilldelningar och beroenden i rätt projekt.
+- [x] **F-73.A2** Upprepat körbeslut eller omstart efter delvis skapande ger inga dubbletter.
+- [x] **F-73.A3** Oklart ägarskap, fel projekt eller versionskonflikt stoppar berörd skrivning utan att ersätta användarens ändringar.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_conversation.py tests/test_project_delivery.py tests/test_project_review.py tests/test_project_slots.py tests/test_project_team.py tests/test_project_host.py tests/test_plan_cards.py tests/test_teamplayer_writer.py tests/test_teamplayer_reader.py`. 150 godkända prov före och efter merge. [Kortregistrering](docs/runtime/F-73.md). Riktig TeamPlayer med simulerat svarsbortfall, befintliga ID:n, versionskonflikt och två kort utan dubbletter. Provdata arkiverade.
+
+Integration godkänner READY_FOR_REVIEW. Granskat separat MCP-kapacitet, versions- och ägarkontroll, skapandeordning, atomiskt barnkvitto med förälderversion och verkligt svarsbortfallsprov. Ingen överskrivning av befintliga kort. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `1b46be4338eee919aae6e5b1b3d04f22d64a729c` mot `18c0bedd85bb859b03d8ecf72eccc6bcee6641b3`. Merge `ddeda16196909b0334d22eff6d9fba9b6880e9ff`.
 
 <a id="f-74"></a>
 ### Task F-74 · Gör en godkänd samtalsplan körbar och genomför första användarpiloten
@@ -1078,9 +1082,9 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Done | F-66, F-67, F-68 | — | 3/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
 | 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Done | F-69 | — | 3/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
 | 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Done | F-70 | — | 3/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
-| 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Active | E-17 | — | 1/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
+| 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Active | E-17 | — | 2/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Done | F-69, F-70, F-71 | — | 3/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
-| 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Active | F-72 | Pågår | 0/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
+| 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Done | F-72 | — | 3/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
 | 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Planned | F-73 | Nej | 0/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
 | 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Planned | E-18 | — | 0/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Planned | F-72, F-73, F-74 | Nej | 0/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
