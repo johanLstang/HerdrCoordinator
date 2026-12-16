@@ -3,6 +3,7 @@
 import json
 import os
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from orchestrator.persistence.store import StateStore, StoreError
@@ -160,6 +161,7 @@ class ProjectQueue(StateStore):
     def save_work(self, item, *, create=False):
         with self.transaction() as db:
             task, run = item["task"], item["run"]
+            item["updated_at"] = datetime.now(UTC).isoformat()
             raw = json.dumps(item, sort_keys=True)
             if create:
                 db.execute("INSERT INTO work(task,run,state) VALUES (?,?,?)", (task, run, raw))
