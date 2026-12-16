@@ -1,6 +1,7 @@
 """Run one explicitly authorized pilot order with the registered four-agent team."""
 
 import asyncio
+import hashlib
 import json
 from contextlib import contextmanager
 from uuid import UUID, uuid4
@@ -117,6 +118,9 @@ class Delivery:
         prior = self.queue.work(order.task)
         if prior:
             require(prior["order"] == order.fields(), "ORDER_CHANGED")
+            from orchestrator.application.project_recovery import recover
+
+            recover(self.host, prior)
             if prior["phase"] == "COMMITTED":
                 co.guard(prior, clean=True)
             return self.status(prior)
@@ -150,6 +154,7 @@ class Delivery:
                 item = dict(order=order.fields(), task=order.task, run=str(run), worker=worker,
                             slot=number, revision=slot.revision, session=str(slot.session),
                             phase="CLAIMING", target_sha=target, base=order.base,
+                            pending_start=True,
                             branch=co.task_branch, path=str(co.path), worktree_id=str(uuid4()),
                             correlation=str(uuid4()),
                             key=str(uuid4()), scope=scope.fields() if scope else "project")
@@ -158,7 +163,7 @@ class Delivery:
                     item["optional"] = planned.get("optional", [])
                 self.queue.save_work(item, create=True)
             await claim(board, self.reg, order, self.queue, co.git)
-            item.update(phase="CLAIMED")
+            item.update(phase="CLAIMED", claim_version=order.version)
             self.queue.save_work(item)
         return item, task
 
@@ -212,6 +217,10 @@ class Delivery:
             prompt += (" Use request_extension before any optional file access. Allowed paths: "
                        +json.dumps(item["optional"]))
         try:
+            item.update(phase="DISPATCHING", pending_start=False,
+                        instruction_digest=hashlib.sha256(prompt.encode()).hexdigest())
+            item.pop("turn", None)
+            self.queue.save_work(item)
             yield member, prompt, tools
         finally:
             self.team.authority.revoke(self.team.members[ROLES[0]][2], tools.turn)

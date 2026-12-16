@@ -208,7 +208,8 @@ class ProjectQueue(StateStore):
             else:
                 return
         actor = work["worker"] if phase in {"WORKING", "NEEDS_INPUT", "REPORTED"} else "host"
-        if phase in {"PAUSED", "RESUMING", "ANSWER_SENT_INTENT"}:
+        if phase in {"RESUMING", "ANSWER_SENT_INTENT"} or (
+                phase == "PAUSED" and not work.get("interrupted")):
             actor = self.current_plan()["decision"]["user"]
         if phase in {"APPROVED", "CHANGES_REQUESTED"}:
             actor = "Coordinator"

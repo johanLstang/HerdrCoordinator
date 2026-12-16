@@ -52,7 +52,9 @@ def approved(ready, monkeypatch):  # noqa: F811
     return owner, board, item["task"], remote
 
 
-@pytest.mark.parametrize("cut", ["after_git", "after_task_write", "after_final_write", "none"])
+@pytest.mark.parametrize("cut", ["before_git", "after_git", "before_task_write",
+                                 "after_task_write", "before_final_write", "after_final_write",
+                                 "none"])
 def test_real_main_two_merges_and_recovery(approved, monkeypatch, cut):
     owner, board, task, remote = approved
     service = integration.Integration(owner, task, "org/project")
@@ -60,17 +62,21 @@ def test_real_main_two_merges_and_recovery(approved, monkeypatch, cut):
     actual_write = board.write
 
     def interrupt(path, intent):
-        actual_merge(path, intent)
+        if cut == "after_git":
+            actual_merge(path, intent)
         raise ConnectionError
 
     async def lose_reply(kind, request):
+        if ((cut == "before_task_write" and kind == "update_task_status")
+                or (cut == "before_final_write" and kind == "update_epic_status")):
+            raise ConnectionError
         await actual_write(kind, request)
         if ((cut == "after_task_write" and kind == "update_task_status")
                 or (cut == "after_final_write" and kind == "update_epic_status")):
             raise ConnectionError
 
     if cut != "none":
-        if cut == "after_git":
+        if cut.endswith("_git"):
             monkeypatch.setattr(service.git, "merge_commit", interrupt)
         else:
             monkeypatch.setattr(board, "write", lose_reply)

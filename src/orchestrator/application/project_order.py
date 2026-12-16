@@ -88,6 +88,9 @@ async def claim(board, registration, order, queue, git):
                                                     version=epic["version"], status="InProgress"))
         epic, task = await read_order(board, registration, order, queue, git)
     require(epic["status"] == "InProgress", "EPIC_NOT_ACTIVE")
+    item = queue.work(order.task)
+    item["claim_version"] = task["version"]
+    queue.save_work(item)
     await board.write("update_task_status", {"request": dict(
         projectId=project, taskId=order.task, version=task["version"], status="InProgress",
         statusReason=f"V2 pilot {order.project}, run {queue.work(order.task)['run']}")})

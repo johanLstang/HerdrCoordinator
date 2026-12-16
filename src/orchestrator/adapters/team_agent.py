@@ -101,7 +101,12 @@ class Channel:
                                      "Only use host-provided tools for assigned work.",
         }
         if resume:
-            reply = self.call("thread/resume", {**params, "threadId": resume["session"]})
+            try:
+                reply = self.call("thread/resume", {**params, "threadId": resume["session"]})
+            except HerdrError as exc:
+                if exc.code != "CODEX_REPLY_UNVERIFIED":
+                    raise
+                raise HerdrError("ORIGINAL_SESSION_UNVERIFIED") from None
             require(reply["thread"]["id"] == resume["session"], "WRONG_RESUMED_SESSION")
         else:
             reply = self.call("thread/start", {**params, "ephemeral": False, "dynamicTools": tools})
