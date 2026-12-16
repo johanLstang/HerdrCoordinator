@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-67 klar i E-16.** Nästa kandidat är [F-68](#f-68).
+**Pågår · [F-68](#f-68)** i [E-16](#e-16). Skilj tre V2-platser från körningar och bevara V1-gränsen.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -372,9 +372,9 @@ Integration godkänner READY_FOR_REVIEW. Identiteter kontrollerade mot Linux, He
 <a id="f-68"></a>
 ### Task F-68 · Skilj tre V2-platser från körningar och bevara V1-gränsen
 
-**E-16 · Fas 16 · P0 · Planned** · TeamPlayer Task-ID `9b9ba336-c741-4072-b183-b3c5c9686521`
+**E-16 · Fas 16 · P0 · Active** · TeamPlayer Task-ID `9b9ba336-c741-4072-b183-b3c5c9686521`
 
-**Beroenden** · F-67. E-15 ska vara verifierad och mergad till main. F-67 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-67.
+**Beroenden** · F-67. E-15 ska vara verifierad och mergad till main. F-67 ska vara verifierad i epic-branchen. **Pågår** · `task/e16-f68` från `7347ce40`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-16 och F-68, §§2, 4–5. V1-arkitekturen §§11–13, 17, 29. Branch `task/e16-f68`.
 
@@ -387,6 +387,8 @@ Integration godkänner READY_FOR_REVIEW. Identiteter kontrollerade mot Linux, He
 Modellera beständiga Worker-identiteter och tillfälliga uppdragsbindningar separat. Uppdatera validering, reservation, frisläppning, översikt och recovery för kapaciteten tre i V2.
 
 Versionsstyr konfiguration och lagring. Behåll högst två för V1. Kontrollera unik taskägare och Worker inom transaktion. Pilotläget med ett aktivt uppdrag gäller till E-19.
+
+V2Capacity version 2 låser pilotens tre Worker-platser till en aktiv tilldelning. Projektkön uppgraderas till user_version 2 med workers och assignments. Verifiera stabilt Worker-ID över ändrad session, bevarad kö och avvisad release när inaktivitet är oklar. Se docs/runtime/F-68.md.
 
 **Verifiering** · Testa V1- och V2-profiler, samtidiga anspråk, dubbel release, återöppnad SQLite och otillåten fjärde plats.
 
@@ -1037,7 +1039,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Active | E-15 | — | 2/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Done | F-63, F-64, F-65 | — | 3/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
 | 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Done | F-66 | — | 3/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
-| 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Planned | F-67 | Nej | 0/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
+| 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Active | F-67 | Pågår | 0/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
 | 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Planned | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Planned | F-66, F-67, F-68 | Nej | 0/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
 | 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Planned | F-69 | Nej | 0/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |

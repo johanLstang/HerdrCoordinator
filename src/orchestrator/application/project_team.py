@@ -13,7 +13,9 @@ from orchestrator.adapters.herdr import HerdrError
 from orchestrator.adapters.project_memory import MEMORY
 from orchestrator.application.assignment_authority import AssignmentAuthority
 from orchestrator.application.git_guide import save
+from orchestrator.application.project_slots import ProjectSlots
 from orchestrator.application.project_start import DiscoveryError, discover, private
+from orchestrator.application.worker_slots import SlotError
 from orchestrator.domain.codex_execution import ExecutionPolicyError
 from orchestrator.domain.policy import Role
 from orchestrator.domain.worker_contracts import ID, Contract, ContractError, object_from_json
@@ -40,6 +42,7 @@ class ProjectTeam:
     def __init__(self, host):
         self.host = host
         self.members = {}
+        self.slots = ProjectSlots(host.queue, self)
         self.identity = str(host.project.registration.project_id)
         self.authority = AssignmentAuthority(self.identity)
         self.runtime = host.root / MEMORY / "runtime"
@@ -56,6 +59,28 @@ class ProjectTeam:
     def close(self):
         for name in list(self.members):
             self.close_member(name)
+
+    def available(self, slot):
+        self.host.owner.check()
+        member = self.members.get(ROLES[slot.number])
+        if not member:
+            return False
+        channel, record, conn = member
+        if not self.authority.idle(conn) or record["session"] != str(slot.session):
+            return False
+        transport.verify(self.host.herdr, self.policy, record, channel)
+        return True
+
+    def confirm_inactive(self, binding):
+        if not self.available(binding):
+            return False
+        channel = self.members[ROLES[binding.number]][0]
+        thread = channel.call("thread/read", {
+            "threadId": str(binding.session), "includeTurns": True
+        })["thread"]
+        return (thread["id"] == str(binding.session) and thread["status"]["type"] == "idle"
+                and all(turn["status"] in {"completed", "interrupted", "failed"}
+                        for turn in thread["turns"]))
 
     def ensure(self, name):
         host = self.host
@@ -81,6 +106,10 @@ class ProjectTeam:
                 self.close_member(name)
         else:
             transport.require(name not in self.members, "REGISTRATION_MISSING")
+
+        if name != ROLES[0]:
+            slot = self.slots.get(ROLES.index(name))
+            transport.require(not slot or not slot.run, "BOUND_WORKER_REQUIRES_RECOVERY")
 
         def persist(value):
             value.update(project_id=self.identity, version=1)
@@ -112,10 +141,15 @@ class ProjectTeam:
                 break
             try:
                 record = self.ensure(name)
-                results.append(dict(role=name, status="Ready" if name == ROLES[0] else "Idle",
-                                    pane=record["pane_id"], session=record["session"]))
+                item = dict(role=name, status="Ready", pane=record["pane_id"],
+                            session=record["session"])
+                if name != ROLES[0]:
+                    slot = self.slots.register(ROLES.index(name), UUID(record["session"]))
+                    item.update(status="Assigned" if slot.run else "Idle",
+                                slot=slot.model_dump(mode="json"))
+                results.append(item)
             except (OSError, KeyError, TypeError, ValueError, IndexError, HerdrError,
-                    TimeoutExpired, DiscoveryError, ContractError) as exc:
+                    TimeoutExpired, DiscoveryError, ContractError, SlotError) as exc:
                 code = exc.code if isinstance(exc, HerdrError) else "AGENT_UNVERIFIED"
                 results.append(dict(role=name, status="Attention", reason=code))
         complete = len(results) == 4 and all(r["status"] != "Attention" for r in results)

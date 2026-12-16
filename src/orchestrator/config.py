@@ -38,6 +38,15 @@ def _writable_parent(path: Path) -> bool:
     return candidate.is_dir() and os.access(candidate, os.W_OK | os.X_OK)
 
 
+class V2Capacity(BaseModel):
+    """Three persistent sessions, one concurrent pilot assignment until E-19."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    version: int = Field(default=2, ge=2, le=2)
+    workers: int = Field(default=3, ge=3, le=3)
+    active_limit: int = Field(default=1, ge=1, le=1)
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
 

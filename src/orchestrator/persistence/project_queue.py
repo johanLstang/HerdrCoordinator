@@ -50,11 +50,35 @@ class ProjectQueue(StateStore):
                 db.execute("""CREATE INDEX outstanding ON events(seq) WHERE phase != 'acked'""")
                 db.execute(f"PRAGMA application_id = {APPLICATION}")
                 db.execute("PRAGMA user_version = 1")
-            elif (app, version) != (APPLICATION, 1):
+            elif app != APPLICATION or version not in {1, 2}:
                 raise StoreError("UNKNOWN_PROJECT_DATABASE")
             if db.execute("SELECT identity FROM registration").fetchall() != [(self.identity,)]:
                 raise StoreError("PROJECT_DATABASE_MISMATCH")
             db.execute("SELECT key,operation,kind,phase,result FROM events LIMIT 0")
+
+            if version < 2:
+                db.execute("""CREATE TABLE workers (
+                    slot INTEGER PRIMARY KEY CHECK(slot BETWEEN 1 AND 3),
+                    worker TEXT UNIQUE NOT NULL, session TEXT UNIQUE NOT NULL,
+                    revision INTEGER NOT NULL CHECK(revision >= 0)
+                )""")
+                db.execute("""CREATE TABLE assignments (
+                    run TEXT PRIMARY KEY NOT NULL, task TEXT NOT NULL,
+                    worker TEXT NOT NULL REFERENCES workers(worker),
+                    session TEXT NOT NULL, revision INTEGER NOT NULL CHECK(revision > 0),
+                    released INTEGER NOT NULL DEFAULT 0 CHECK(released IN (0,1)),
+                    UNIQUE(worker, revision)
+                )""")
+                for column in ("worker", "task"):
+                    db.execute(f"""CREATE UNIQUE INDEX owner_{column} ON assignments({column})
+                        WHERE released=0""")
+                db.execute("PRAGMA user_version = 2")
+            db.execute("SELECT slot,worker,session,revision FROM workers LIMIT 0")
+            db.execute("SELECT task,worker,session,revision,released,run FROM assignments LIMIT 0")
+            if not {"owner_task", "owner_worker"} <= {
+                row[1] for row in db.execute("PRAGMA index_list(assignments)") if row[2] and row[4]
+            }:
+                raise StoreError("ASSIGNMENT_INDEX_MISSING")
 
     def get(self, key):
         row = self.db.execute(
