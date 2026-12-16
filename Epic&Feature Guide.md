@@ -4,12 +4,12 @@ Den här guiden används för att bryta ned HerdrCoordinator i epics och impleme
 
 Guiden är projektets planeringsmall. Den innehåller exempel och rekommenderad leveransordning; en faktisk backlogg skapas separat och ska visa mål, epics, features, prioritet, beroenden, acceptans, nästa steg och en avslutande Kanbanöversikt.
 
-Utvecklingen av HerdrCoordinator följer [Utvecklingsprocess.md](Utvecklingsprocess.md) och [AGENTS.md](AGENTS.md): en feature/task i taget med aktuell tilldelning och status från TeamPlayer. Produktens två Workers är ett separat implementations- och verifieringskrav. Task-worktrees och Task → Epic → main-integration gäller i båda flödena.
+Utvecklingen av HerdrCoordinator följer [Utvecklingsprocess.md](Utvecklingsprocess.md) och [AGENTS.md](AGENTS.md): en feature/task i taget med aktuell tilldelning och status från TeamPlayer. Produktens samtidighet provas separat med upp till två Workers i V1 och tre i V2. Task-worktrees och Task → Epic → main-integration gäller i båda flödena.
 
 ## Styrande underlag och ansvar
 
 - [Herdr_Workflow.md](Herdr_Workflow.md) styr agentroller, branchägarskap, task-livscykel, review, merge och betydelsen av `Done`.
-- [Arkitektur och implementationsplan](Arkitektur%20och%20implementationsplan%20%E2%80%93%20Herdr%20-Codex%20Multi-Agent%20Workflow.md) styr komponentgränser, runtime-modeller, interna tillstånd och implementationsfaser 1–12. Hänvisa till avsnittsnummer och rubrik i varje feature.
+- [Arkitektur och implementationsplan](Arkitektur%20och%20implementationsplan%20%E2%80%93%20Herdr%20-Codex%20Multi-Agent%20Workflow.md) styr komponentgränser, runtime-modeller, interna tillstånd och V1-faserna 1–13. [Implementationsplan-V2.md](Implementationsplan-V2.md) §3 styr faserna 14–22. Använd [Backlog-V2.md](Backlog-V2.md) för motsvarande features. Hänvisa till avsnittsnummer och rubrik i varje feature.
 - Denna guide styr hur kraven beskrivs och bryts ned. Den ersätter inte arbetsprocessen eller arkitekturen.
 - TeamPlayer-projektets Kanban är primär källa för arbetsstatus. Backloggens statusöversikt speglar TeamPlayer när kopplingen finns. Före kopplingen anges uttryckligen att statusen är lokal planering och att TeamPlayer-ID saknas.
 - SQLite lagrar teknisk runtime-information, till exempel runs, sessioner, worktrees, reviewhistorik och commits. Git visar vilket arbete som faktiskt är committat och integrerat. En statusrad eller agentrapport räcker inte som bevis för merge.
@@ -17,6 +17,8 @@ Utvecklingen av HerdrCoordinator följer [Utvecklingsprocess.md](Utvecklingsproc
 Vid motsägelse används arbetsprocessen för roller och leveransregler och arkitekturplanen för tekniska kontrakt och fasordning. Exempelvis används `CLAIMED` och `PARKED` enligt arkitekturplanens §§15–16; workflowets `ASSIGNING` är inte ett extra Kanban-tillstånd. Om motsägelsen inte kan lösas med denna uppdelning ska den dokumenteras med ett konkret beslut som krävs innan den berörda operationen implementeras.
 
 ## Projektets utgångspunkter
+
+Rollerna och MVP-gränserna nedan beskriver V1. V2:s produktmål är en Coordinator med tre Workers. Den interna integrationstjänsten ska kontrollera behörighet, reservationer och leverans. Behåll separata Worker-, Integration- och Coordinator-roller för utvecklingen av HerdrCoordinator.
 
 - HerdrCoordinator är en deterministisk orchestrator runt Codex, Herdr, Git och TeamPlayer. Agenter föreslår och granskar arbete; orchestratorn validerar och utför kritiska operationer genom avgränsade adaptrar.
 - Arkitekturplanen rekommenderar Python 3.12+, SQLite, `asyncio`, Pydantic och MCP Python SDK. Valet mellan `sqlite3` och SQLAlchemy samt exakt paketstruktur ska dokumenteras när grundplattformen byggs. Strukturillustrationerna i planen är exempel.
@@ -46,7 +48,7 @@ Projektets TeamPlayer-ID, konton och utförartilldelning ska verifieras vid ansl
 | P2 | Fördjupad driftsäkerhet och felsökning efter kärnflödet, exempelvis utökad observability och felinjektion. |
 | P3 | Senare förbättringar och utökningar utanför MVP. |
 
-Prioritet ersätter inte beroendeordning. Minsta skydd för exempelvis dubbla starter och felaktig merge ska finnas när operationen införs; fas 12 fördjupar skydden och verifieringen.
+För V2 gäller prioriteringarna i [V2-planen](Implementationsplan-V2.md) §3. Beroenden styr även vid olika prioritet. Minsta skydd för exempelvis dubbla starter och felaktig merge ska finnas när operationen införs; fas 12 fördjupar skydden och verifieringen.
 
 Epics använder endast följande leveransstatusar, med Coordinator som ansvarig:
 
@@ -87,7 +89,7 @@ Vid manuell utveckling utför bootstrapansvarig dessa rolluppgifter enligt Utvec
 ```md
 ## Epic E-XX: <Verifierbart projektresultat>
 
-**Implementationsfas:** <1–12 enligt arkitekturplanen; ange flera om det behövs>
+**Implementationsfas:** <1–13 för V1 eller 14–22 för V2; ange flera om det behövs>
 **Prioritet:** P0/P1/P2/P3
 **Kanban-status:** Planned/Active/Done
 **TeamPlayer Epic-ID:** <Verifierat ID eller ej skapat>
@@ -136,7 +138,7 @@ Beskriv ett sammanhängande resultat. En separat teknisk feature är rimlig när
 ## Feature F-XX: <Tydligt namn>
 
 **Epic:** E-XX <Namn>
-**Implementationsfas:** <1–12>
+**Implementationsfas:** <1–22>
 **Prioritet:** P0/P1/P2/P3
 **Kanban-status:** Planned/Active/Attention/Done
 **Körbar:** Ja/Nej — <Villkor eller blockerare>
@@ -212,7 +214,7 @@ Använd denna när kontrakten redan är tydligt dokumenterade. Länka till speci
 ```md
 ## Feature F-XX: <Namn>
 
-**Epic/fas/prioritet:** E-XX / <1–12> / P0–P3
+**Epic/fas/prioritet:** E-XX / <1–22> / P0–P3
 **Kanban-status/körbar:** <Planned/Active/Attention/Done> / <Ja/Nej och villkor>
 **TeamPlayer Task-ID:** <ID eller ej skapat>
 **Källa:** <Fil och avsnitt>
@@ -322,7 +324,7 @@ Arbetssätt:
 
 ## Rekommenderad epicordning
 
-Ordningen följer arkitekturplanens faser. Ett fasnummer är inte automatiskt ett epic-ID; en fas kan behöva flera epics eller features med egna acceptanskriterier.
+Tabellen visar V1. För V2 gäller [leveransordningen i V2-backloggen](Backlog-V2.md#prioriterad-leveransplan) med faserna 14–22. Ett fasnummer är inte automatiskt ett epic-ID; en fas kan behöva flera epics eller features med egna acceptanskriterier.
 
 | Fas | Leveransresultat | Underlag |
 | --- | --- | --- |
@@ -338,6 +340,7 @@ Ordningen följer arkitekturplanens faser. Ett fasnummer är inte automatiskt et
 | 10 | Coordinator väljer epic, slutgranskar, mergear till main och väljer nästa. | §44 Epic Coordinator |
 | 11 | Avbrott och omstarter återhämtas genom avstämning av runtime och externa resurser. | §45 Recovery |
 | 12 | Locks, timeouts, retries, idempotens, mergevillkor, fel och audit härdas systematiskt. | §46 Hardening |
+| 13 | Linux-profil, kvittens före commit och verifierad V1-release. | Fas 13 · V1 efter MANUAL-01 |
 
 Fas 4 automatiserar inte merge. Fas 5 integrerar tasks innan den fulla Coordinator-loopen finns. Tidiga epics kan därför slutgranskas och integreras manuellt av ansvarig utvecklare i Coordinator-rollen, med samma krav på review, tester och spårbarhet. Detta ska anges i backloggen.
 

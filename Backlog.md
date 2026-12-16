@@ -1,6 +1,10 @@
-# HerdrCoordinator komplett backlogg
+# HerdrCoordinator · Produktbacklogg
 
-HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. Denna backlogg omfattar hela implementationsplanen: **13 epics och 59 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
+**V2** · [Prioriterad backlogg](Backlog-V2.md) med E-14–E-22 och F-60–F-86. Se [Kanbanöversikten för V2](Backlog-V2.md#kanbanöversikt) och [implementationsplanen](Implementationsplan-V2.md). Första kandidat är [F-60](Backlog-V2.md#f-60). TeamPlayer styr aktuell status och tilldelning.
+
+## V1 · Levererad backlogg
+
+HerdrCoordinator ska genomföra utvecklingsarbete från TeamPlayer till verifierad merge i `main` genom Codex-agenter i Herdr. V1 omfattar **13 epics och 59 tasks**, från grundplattform till recovery och härdad drift. Varje task är en avgränsad feature och ett möjligt Worker-uppdrag.
 
 **TeamPlayer avstämt 2026-12-15.** E-01–E-13 och F-01–F-59 är Done. [PR #13](https://github.com/johanLstang/HerdrCoordinator/pull/13) mergades till `725d716`. [Release v1.0.0](https://github.com/johanLstang/HerdrCoordinator/releases/tag/v1.0.0) · [Slutverifiering](docs/reviews/E-13-final.md).
 
