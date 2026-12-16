@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-62 klar i E-14.** Samlad epicgranskning och main-integration återstår.
+**E-14 är klar på main. Nästa kandidat är [F-63](#f-63) i [E-15](#e-15).**
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -45,7 +45,9 @@ Verifiera med versionslåset och [README](README.md), exempelvis `uv run --locke
 <a id="e-14"></a>
 ## Epic E-14 · Verifiera V2:s tekniska förutsättningar
 
-**Fas 14 · P0 · Active · 3/3** · TeamPlayer Epic-ID `58e2c764-bc5c-42a2-97da-6ccb3da94a49`
+**Fas 14 · P0 · Done · 3/3** · TeamPlayer Epic-ID `58e2c764-bc5c-42a2-97da-6ccb3da94a49`
+
+[Slutverifiering](docs/reviews/E-14-final.md) · [PR #14](https://github.com/johanLstang/HerdrCoordinator/pull/14) · `521b79d56a4482335779e897f90fb00f0b448d74`.
 
 **Resultat.** Prova att tre lediga Workers kan ta emot och lämna tillbaka uppdrag i samma Herdr-arbetsyta. Dokumentera den metod som projektvärden ska använda.
 
@@ -186,7 +188,7 @@ Integration godkänner READY_FOR_REVIEW. Granskade rollgränser, lås vid återk
 
 **E-15 · Fas 15 · P0 · Planned** · TeamPlayer Task-ID `cee0fec7-f22d-42bf-8b8a-4c9128439b24`
 
-**Beroenden** · F-60, F-61, F-62. E-14 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Nej, inväntar F-60, F-61, F-62.
+**Beroenden** · F-60, F-61, F-62. E-14 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Första kandidat efter kontroll av provmiljön.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-15 och F-63, §§2, 4–5. V1-arkitekturen §§7–10, 28. Branch `task/e15-f63`.
 
@@ -996,12 +998,12 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 
 | Ordning | ID | Namn | Epic | Prio | Status | Beroende | Körbar | Verifierat | TeamPlayer-ID |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [E-14](#e-14) | Verifiera V2:s tekniska förutsättningar | — | P0 | Active | E-13 | — | 3/3 | 58e2c764-bc5c-42a2-97da-6ccb3da94a49 |
+| 1 | [E-14](#e-14) | Verifiera V2:s tekniska förutsättningar | — | P0 | Done | E-13 | — | 3/3 | 58e2c764-bc5c-42a2-97da-6ccb3da94a49 |
 | 2 | [F-60](#f-60) | Prova fyra Codex-agenter och säkert uppdragsbyte på Pi | E-14 | P0 | Done | F-59 | — | 3/3 | 5c1ea45a-027b-4c7a-9759-1192e1ff2095 |
 | 3 | [F-61](#f-61) | Filtrera arkiverade TeamPlayer-kort och pröva beroenden | E-14 | P0 | Done | F-60 | — | 3/3 | 87df6b74-f4f8-4ae2-947f-2cd599140b99 |
 | 4 | [F-62](#f-62) | Fastställ behörigheter för Coordinator, intern integration och Workers | E-14 | P0 | Done | F-61 | — | 3/3 | fbe84446-06f9-4823-aa89-f6ba52f51b46 |
 | 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Planned | E-14 | — | 0/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
-| 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Planned | F-60, F-61, F-62 | Nej | 0/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
+| 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Planned | F-60, F-61, F-62 | Kontrollera miljö | 0/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
 | 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Planned | F-63 | Nej | 0/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
 | 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Planned | F-64 | Nej | 0/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
 | 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Planned | E-15 | — | 0/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
