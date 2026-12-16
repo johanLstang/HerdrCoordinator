@@ -67,6 +67,8 @@ class Outline(Proposal):
         missing = list(self.questions)
         if not self.tasks:
             missing.append("Ange ett konkret uppdrag.")
+        if self.tasks and all(task.kind == "analysis" for task in self.tasks):
+            missing.append("Ange en dokumentationsuppgift med rapportfil för leverans via PR.")
         for task in self.tasks:
             if not task.files:
                 missing.append(f"Ange filområde eller analyskällor för {task.key}.")

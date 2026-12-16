@@ -34,30 +34,34 @@ class Integration:
         self.queue.save_work(self.item)
 
     async def board(self, adapter):
+        return await self.read_card(adapter, self.reg, self.co.order)
+
+    @staticmethod
+    async def read_card(adapter, reg, order):
         user, projects = await choices(adapter)
-        pid = str(self.reg.teamplayer_project_id)
+        pid = str(reg.teamplayer_project_id)
         require(
-            user == self.reg.user_id and self.reg.teamplayer_project_id in projects,
+            user == reg.user_id and reg.teamplayer_project_id in projects,
             "BOARD_ACCOUNT_CHANGED",
         )
         params = dict(projectId=pid)
         rows = await adapter.read("list_epics", dict(**params, includeArchived=True))
-        hits = [e for e in rows if e["id"] == self.co.order.epic and e["isArchived"] is False]
+        hits = [e for e in rows if e["id"] == order.epic and e["isArchived"] is False]
         require(
             len(hits) == 1
             and hits[0]["projectId"] == pid
-            and self.co.order.project in hits[0]["description"],
+            and order.project in hits[0]["description"],
             "FOREIGN_EPIC",
         )
-        task = await adapter.read("get_task", dict(**params, taskId=self.item["task"]))
+        task = await adapter.read("get_task", dict(**params, taskId=order.task))
         require(
             task["isArchived"] is False
             and task["projectId"] == pid
-            and task["taskId"] == self.item["task"]
+            and task["taskId"] == order.task
             and task["epicId"] == hits[0]["id"]
             and task["responsibleUserId"] == str(user)
             and task["executionOwnerKind"] == "User"
-            and self.co.order.project in task["description"],
+            and order.project in task["description"],
             "FOREIGN_TASK",
         )
         return hits[0], task
@@ -194,10 +198,16 @@ class Integration:
                 for r in rows["tasks"]
                 if r["epicId"] == epic["id"] and r["isArchived"] is False
             }
+            expected = {item["task"]}
+            self.evidence = []
+            if item.get("planned"):
+                from orchestrator.application.plan_execution import evidence
+
+                expected, self.evidence = evidence(self.host, self.git, item, rows["tasks"])
             require(
                 task["status"] == "Done"
                 and task["version"] == co.order.version + 2
-                and cards == {item["task"]},
+                and cards == expected,
                 "EPIC_SCOPE_INCOMPLETE",
             )
             if not sync:
@@ -249,6 +259,7 @@ class Integration:
                     dict(
                         epic=epic["description"],
                         task=task["description"],
+                        plan_evidence=self.evidence,
                         criteria=task["acceptanceCriteria"],
                         tests_passed_on=item["merge_tested"],
                         diff=snap.commit_diff.patch.decode(),
@@ -292,7 +303,7 @@ class Integration:
                 "TASK_VERSION_CHANGED",
             )
 
-    def deliver(self):
+    def integrate_task(self):
         item = self.item
         with self.co.lock():
             self.validate_approval()
@@ -307,13 +318,23 @@ class Integration:
             self.test_merge()
             if item["phase"] == "APPROVED":
                 asyncio.run(self.sync_task())
+            return item["merge"]
+
+    def deliver(self):
+        item = self.item
+        self.integrate_task()
+        with self.co.lock():
+            self.merge()
             epic, task = asyncio.run(self.complete())
             if not item.get("pr"):
                 self.save(pr=self.remote.open(item))
             self.final_review(epic, task)
             self.merge(final=True)
             self.test_merge(final=True)
-            self.remote.publish(self.co.target, item["target_sha"], item["delivery"])
+            if item["phase"] != "DONE":
+                self.remote.publish(self.co.target, item["target_sha"], item["delivery"])
+            else:
+                require(self.remote.remote(self.co.target) == item["delivery"], "TARGET_CHANGED")
             self.remote.verify(item, merged=True)
             self.merge(final=True)
             if item["phase"] != "DONE":
