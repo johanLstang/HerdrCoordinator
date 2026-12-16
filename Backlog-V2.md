@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**E-19 är klar på main. Nästa kandidat är [F-78](#f-78) i [E-20](#e-20).**
+**Pågår · [F-78](#f-78)** i [E-20](#e-20). Visa projektläge, köorsaker och verifierade resultat i samtalet.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -785,7 +785,7 @@ Integration godkänner READY_FOR_REVIEW. Verifierat 135 tester samt separat Pi-p
 <a id="e-20"></a>
 ## Epic E-20 · Samla frågor, beslut och översikt
 
-**Fas 20 · P1 · Planned · 0/3** · TeamPlayer Epic-ID `2c08d96a-aee5-43da-b9ed-bd5bea33b5d3`
+**Fas 20 · P1 · Active · 0/3** · TeamPlayer Epic-ID `2c08d96a-aee5-43da-b9ed-bd5bea33b5d3`
 
 **Resultat.** Samla läge, beslut och Worker-frågor i Coordinatorns samtal även när andra uppdrag fortsätter.
 
@@ -808,9 +808,9 @@ Integration godkänner READY_FOR_REVIEW. Verifierat 135 tester samt separat Pi-p
 <a id="f-78"></a>
 ### Task F-78 · Visa projektläge, köorsaker och verifierade resultat i samtalet
 
-**E-20 · Fas 20 · P1 · Planned** · TeamPlayer Task-ID `6c241eb2-0189-45a7-ae91-499508cc42f9`
+**E-20 · Fas 20 · P1 · Active** · TeamPlayer Task-ID `6c241eb2-0189-45a7-ae91-499508cc42f9`
 
-**Beroenden** · F-75, F-76, F-77. E-19 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Första kandidat efter kontroll av provmiljön.
+**Beroenden** · F-75, F-76, F-77. E-19 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Pågår** · `task/e20-f78` från `67e562c5`.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-20 och F-78, §§2, 4–5. V1-arkitekturen §§16, 28, 32–33. Branch `task/e20-f78`.
 
@@ -823,6 +823,8 @@ Integration godkänner READY_FOR_REVIEW. Verifierat 135 tester samt separat Pi-p
 Sammanställ en läsande översikt från board, journal, Git och Herdr. Visa aktuell epic, verifierade kriterier, alla tre Workers, aktiv task, senaste framsteg, väntande beslut och nästa möjliga uppdrag.
 
 Ange källa och tid för senaste lyckade observation när en källa saknas. Skilj bevakning från oavslutad effekt. Begränsa uppgifter till valt projekt och rätt samtal.
+
+Status visar endast aktuell planrevision, projektets kort, journal, Git-bevis, Worker-läge och kö. Visa planen ger hela förslaget. Senaste lyckade observation hålls per källa i projektvärdens minne. Arbetsjournalen får valfri updated_at i UTC vid skrivning. Se docs/runtime/F-78.md.
 
 **Verifiering** · Prov C och D med tre aktiva Workers, en köad task, avbrott i TeamPlayer och en främmande session. Jämför före och efter statusfrågan.
 
@@ -1124,8 +1126,8 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Done | F-72, F-73, F-74 | — | 3/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
 | 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Done | F-75 | — | 3/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
 | 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Done | F-76 | — | 3/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
-| 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Planned | E-19 | — | 0/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
-| 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Planned | F-75, F-76, F-77 | Kontrollera miljö | 0/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
+| 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Active | E-19 | — | 0/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
+| 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Active | F-75, F-76, F-77 | Pågår | 0/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
 | 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Planned | F-78 | Nej | 0/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Planned | F-79 | Nej | 0/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
 | 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Planned | E-20 | — | 0/3 | c96308cd-4322-4d99-9834-4962672b302d |

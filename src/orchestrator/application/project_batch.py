@@ -121,6 +121,7 @@ def run_batch(host, batch):
         with ThreadPoolExecutor(max_workers=3) as pool:
             jobs = [pool.submit(dispatch, calls, *args) for args in assignments]
             while not all(job.done() for job in jobs):
+                host.poll_operator()
                 try:
                     callback, args, reply = calls.get(timeout=.05)
                 except Empty:

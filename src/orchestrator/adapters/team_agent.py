@@ -111,7 +111,7 @@ class Channel:
         return str(UUID(reply["thread"]["id"]))
 
 
-def verify(herdr, policy, record, channel):
+def verify_process(herdr, policy, record):
     pid, pane = record["pid"], record["pane_id"]
     require(stamp(pid) == record["stamp"] and record["server"] == herdr.server_session
             and record["profile"] == policy.fingerprint)
@@ -122,6 +122,11 @@ def verify(herdr, policy, record, channel):
     require(info["pane_id"] == pane and pid in {p["pid"] for p in info["foreground_processes"]})
     require(os.readlink(f"/proc/{pid}/exe") == str(policy.binary))
     require(os.readlink(f"/proc/{pid}/cwd") == record["cwd"])
+
+
+def verify(herdr, policy, record, channel):
+    verify_process(herdr, policy, record)
+    pid = record["pid"]
     loaded = channel.call("thread/loaded/list", {})
     require(loaded["data"] == [record["session"]] and not loaded.get("nextCursor")
             and stamp(pid) == record["stamp"], "SESSION_CHANGED")
