@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-67](#f-67)** i [E-16](#e-16). Starta och återanslut Coordinator och tre väntande Workers.
+**F-67 klar i E-16.** Nästa kandidat är [F-68](#f-68).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -283,7 +283,7 @@ Integration godkänner READY_FOR_REVIEW. Verifierat omval av konto och Write, s�
 <a id="e-16"></a>
 ## Epic E-16 · Starta projektvärd och fyra agenter
 
-**Fas 16 · P0 · Active · 0/3** · TeamPlayer Epic-ID `c44a838f-fd2c-4f60-a17b-01ca6b70a859`
+**Fas 16 · P0 · Active · 2/3** · TeamPlayer Epic-ID `c44a838f-fd2c-4f60-a17b-01ca6b70a859`
 
 **Resultat.** Starta en projektvärd med en Coordinator och tre lediga Workers. Gör samtidiga starter säkra.
 
@@ -299,8 +299,8 @@ Integration godkänner READY_FOR_REVIEW. Verifierat omval av konto och Write, s�
 
 ### Epicacceptans
 
-- [ ] **E-16.A1** Två startanrop i samma projekt ger en värd, en Coordinator och tre unika Workers.
-- [ ] **E-16.A2** Vid avbrott i tredje Worker-starten bevaras de andra. Enbart verifierat saknad del får startas om.
+- [x] **E-16.A1** Två startanrop i samma projekt ger en värd, en Coordinator och tre unika Workers.
+- [x] **E-16.A2** Vid avbrott i tredje Worker-starten bevaras de andra. Enbart verifierat saknad del får startas om.
 - [ ] **E-16.A3** Lediga Workers saknar skrivrätt och uppdrag. V1:s kapacitetsgräns består vid läsning av V1-profiler.
 
 <a id="f-66"></a>
@@ -339,9 +339,9 @@ Integration godkänner READY_FOR_REVIEW. Verifierat processlås per Git-identite
 <a id="f-67"></a>
 ### Task F-67 · Starta och återanslut Coordinator och tre väntande Workers
 
-**E-16 · Fas 16 · P0 · Active** · TeamPlayer Task-ID `bcb95aef-f64b-47a9-9324-fc29dbd27ea7`
+**E-16 · Fas 16 · P0 · Done** · TeamPlayer Task-ID `bcb95aef-f64b-47a9-9324-fc29dbd27ea7`
 
-**Beroenden** · F-66. E-15 ska vara verifierad och mergad till main. F-66 ska vara verifierad i epic-branchen. **Pågår** · `task/e16-f67` från `e7c27144`.
+**Beroenden** · F-66. E-15 ska vara verifierad och mergad till main. F-66 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-16 och F-67, §§2, 4–5. V1-arkitekturen §§7, 17, 19, 28. Branch `task/e16-f67`.
 
@@ -361,9 +361,13 @@ Bindning v1 i AgentCoordinator/runtime per roll. Kontrollera server, arbetsyta, 
 
 **Acceptanskriterier**
 
-- [ ] **F-67.A1** Normal start visar fyra unika agenter och tre lediga Workers utan taskbehörighet.
-- [ ] **F-67.A2** Dubbel start återanvänder rätt Coordinator och ger inga extra processer eller kort.
-- [ ] **F-67.A3** Fel vid tredje Worker-starten visas separat och återförsök bevarar de två levande sessionerna.
+- [x] **F-67.A1** Normal start visar fyra unika agenter och tre lediga Workers utan taskbehörighet.
+- [x] **F-67.A2** Dubbel start återanvänder rätt Coordinator och ger inga extra processer eller kort.
+- [x] **F-67.A3** Fel vid tredje Worker-starten visas separat och återförsök bevarar de två levande sessionerna.
+
+**Verifierat 2026-12-16** · `F65_READ_PROFILE=/tmp/hc-f60-eDGpQ4JM/runtime/read.json uv run --locked pytest -q tests/test_project_host.py tests/test_registration.py tests/test_project_start.py tests/test_persistence.py tests/test_process_ownership.py tests/test_project_team.py tests/test_assignment_authority.py tests/test_herdr_restart.py`. 86 godkända prov före och efter merge. [Verklig Pi-start, avbrott och återanslutning](docs/runtime/F-67.md). Ruff passerade. Tre identiteter bevarades vid avbrott i Worker-3. Kontroll av V1-kapacitet kvarstår i F-68.
+
+Integration godkänner READY_FOR_REVIEW. Identiteter kontrollerade mot Linux, Herdr och Codex. Levande okänd transport och ändrad PID ger ingen ersättare. Samma samtalspanel och fyra sessioner återlästes. Inga uppdragsverktyg aktiverade. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `ae687db4dd88817885f5cd362e1b07213b147053` mot `e7c27144a49e744c2a5e22dfaac758b8c21c86cf`. Merge `471d6b5bda320e249be2d40f6604a2c5b69cebc8`.
 
 <a id="f-68"></a>
 ### Task F-68 · Skilj tre V2-platser från körningar och bevara V1-gränsen
@@ -1030,9 +1034,9 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Done | F-60, F-61, F-62 | — | 3/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
 | 7 | [F-64](#f-64) | Guida Git-anslutning utan att skriva över filer | E-15 | P0 | Done | F-63 | — | 3/3 | e6609682-7d20-4376-a898-2e7aff926fe4 |
 | 8 | [F-65](#f-65) | Registrera TeamPlayer och skydda AgentCoordinator-katalogen | E-15 | P0 | Done | F-64 | — | 3/3 | dcdb8186-3a55-465f-b14c-54cfd960eec9 |
-| 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Active | E-15 | — | 0/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
+| 9 | [E-16](#e-16) | Starta projektvärd och fyra agenter | — | P0 | Active | E-15 | — | 2/3 | c44a838f-fd2c-4f60-a17b-01ca6b70a859 |
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Done | F-63, F-64, F-65 | — | 3/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
-| 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Active | F-66 | Pågår | 0/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
+| 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Done | F-66 | — | 3/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
 | 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Planned | F-67 | Nej | 0/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
 | 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Planned | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Planned | F-66, F-67, F-68 | Nej | 0/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
