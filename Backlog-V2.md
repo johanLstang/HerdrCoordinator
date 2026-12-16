@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-61](#f-61)** i [E-14](#e-14). Filtrera arkiverade TeamPlayer-kort och pröva beroenden.
+**F-61 klar i E-14.** Nästa kandidat är [F-62](#f-62).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -45,7 +45,7 @@ Verifiera med versionslåset och [README](README.md), exempelvis `uv run --locke
 <a id="e-14"></a>
 ## Epic E-14 · Verifiera V2:s tekniska förutsättningar
 
-**Fas 14 · P0 · Active · 2/3** · TeamPlayer Epic-ID `58e2c764-bc5c-42a2-97da-6ccb3da94a49`
+**Fas 14 · P0 · Active · 3/3** · TeamPlayer Epic-ID `58e2c764-bc5c-42a2-97da-6ccb3da94a49`
 
 **Resultat.** Prova att tre lediga Workers kan ta emot och lämna tillbaka uppdrag i samma Herdr-arbetsyta. Dokumentera den metod som projektvärden ska använda.
 
@@ -62,7 +62,7 @@ Verifiera med versionslåset och [README](README.md), exempelvis `uv run --locke
 ### Epicacceptans
 
 - [x] **E-14.A1** Fyra verkliga Codex-agenter identifieras och en Worker rapporterar tillbaka utan ny användarprompt.
-- [ ] **E-14.A2** Arkiverade kort saknas i det körbara urvalet. Ett avbrutet prov ger inget leveransbevis.
+- [x] **E-14.A2** Arkiverade kort saknas i det körbara urvalet. Ett avbrutet prov ger inget leveransbevis.
 - [x] **E-14.A3** Efter uppdragsbyte nekas gamla anrop. Vald metod, resursmätningar och eventuellt beslut om processbyte är dokumenterade.
 
 <a id="f-60"></a>
@@ -99,9 +99,9 @@ Integration godkänner READY_FOR_REVIEW. 15 tester och Ruff godkända. Kontrolle
 <a id="f-61"></a>
 ### Task F-61 · Filtrera arkiverade TeamPlayer-kort och pröva beroenden
 
-**E-14 · Fas 14 · P0 · Active** · TeamPlayer Task-ID `87df6b74-f4f8-4ae2-947f-2cd599140b99`
+**E-14 · Fas 14 · P0 · Done** · TeamPlayer Task-ID `87df6b74-f4f8-4ae2-947f-2cd599140b99`
 
-**Beroenden** · F-60. E-13 ska vara verifierad och mergad till main. F-60 ska vara verifierad i epic-branchen. **Pågår** · `task/e14-f61` från `64668229`.
+**Beroenden** · F-60. E-13 ska vara verifierad och mergad till main. F-60 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-14 och F-61, §§2, 4–5. V1-arkitekturen §§6, 16, 18. Branch `task/e14-f61`.
 
@@ -119,9 +119,13 @@ Förklara om ett beroende är saknat, arkiverat eller avbrutet. Kräv verifierat
 
 **Acceptanskriterier**
 
-- [ ] **F-61.A1** V1-bilden ger 59 synliga produktkort och inga körbara tasks utan hårdkodade antal.
-- [ ] **F-61.A2** Varken arkiverad task eller task under arkiverad epic kan väljas, även efter ny läsning.
-- [ ] **F-61.A3** Cancelled ger aldrig ett uppfyllt beroende. Avvikande eller okänd historik ger ett spårbart vänteskäl.
+- [x] **F-61.A1** V1-bilden ger 59 synliga produktkort och inga körbara tasks utan hårdkodade antal.
+- [x] **F-61.A2** Varken arkiverad task eller task under arkiverad epic kan väljas, även efter ny läsning.
+- [x] **F-61.A3** Cancelled ger aldrig ett uppfyllt beroende. Avvikande eller okänd historik ger ett spårbart vänteskäl.
+
+**Verifierat 2026-12-16** · [Arkivkontrakt](docs/teamplayer/F-24-lasning.md#f-61--arkiv-och-beroenden). `uv run --locked pytest -q tests/test_teamplayer_reader.py tests/test_task_selection.py tests/test_coordinator_claim.py tests/test_teamplayer_sync.py -k f61` gav 20 godkända fall före och efter merge. 177 tester för synk/läsning/urval och 57 för schemaläggning/claim under utveckling. Ruff godkänd. Verklig MCP-läsning på mergecommiten gav 22/86 synliga och 39/96 arkiverade epics/tasks.
+
+Integration godkänner READY_FOR_REVIEW. Kontrollerat det anonyma underlaget, dubbel läsning, arkivgräns, återval, aktuell leverans med Git-/SQLite-bevis och spärr före synk. V1:s katalog och läsprov med ny MCP verifierade. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `d192522c212f7a37d43321dde83f7d8846e69db4` mot `64668229cf13a18bce5f50fb02a14e43f5476d8d`. Merge `f5e6761f6cd09adfa20485942494ed5aebf88fa6`.
 
 <a id="f-62"></a>
 ### Task F-62 · Fastställ behörigheter för Coordinator, intern integration och Workers
@@ -988,9 +992,9 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 
 | Ordning | ID | Namn | Epic | Prio | Status | Beroende | Körbar | Verifierat | TeamPlayer-ID |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [E-14](#e-14) | Verifiera V2:s tekniska förutsättningar | — | P0 | Active | E-13 | — | 2/3 | 58e2c764-bc5c-42a2-97da-6ccb3da94a49 |
+| 1 | [E-14](#e-14) | Verifiera V2:s tekniska förutsättningar | — | P0 | Active | E-13 | — | 3/3 | 58e2c764-bc5c-42a2-97da-6ccb3da94a49 |
 | 2 | [F-60](#f-60) | Prova fyra Codex-agenter och säkert uppdragsbyte på Pi | E-14 | P0 | Done | F-59 | — | 3/3 | 5c1ea45a-027b-4c7a-9759-1192e1ff2095 |
-| 3 | [F-61](#f-61) | Filtrera arkiverade TeamPlayer-kort och pröva beroenden | E-14 | P0 | Active | F-60 | Pågår | 0/3 | 87df6b74-f4f8-4ae2-947f-2cd599140b99 |
+| 3 | [F-61](#f-61) | Filtrera arkiverade TeamPlayer-kort och pröva beroenden | E-14 | P0 | Done | F-60 | — | 3/3 | 87df6b74-f4f8-4ae2-947f-2cd599140b99 |
 | 4 | [F-62](#f-62) | Fastställ behörigheter för Coordinator, intern integration och Workers | E-14 | P0 | Planned | F-61 | Nej | 0/3 | fbe84446-06f9-4823-aa89-f6ba52f51b46 |
 | 5 | [E-15](#e-15) | Starta och registrera valfritt projekt | — | P0 | Planned | E-14 | — | 0/3 | d711ff1f-be6e-4181-b5ff-6e4fb1ff396c |
 | 6 | [F-63](#f-63) | Hitta rätt Herdr-panel, Git-rot och registrering | E-15 | P0 | Planned | F-60, F-61, F-62 | Nej | 0/3 | cee0fec7-f22d-42bf-8b8a-4c9128439b24 |
