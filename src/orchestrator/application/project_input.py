@@ -151,7 +151,9 @@ def answer(host, body):
 def resume(host, item, base):
     from orchestrator.application.parallel_plan import independent
     from orchestrator.application.project_delivery import Delivery
+    from orchestrator.application.project_inventory import audit
 
+    require(audit(host)["status"] == "VERIFIED", "CHECK_INVENTORY")
     evidence(item)
     co = checkout(host, item)
     member_for(host, item)
