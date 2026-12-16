@@ -128,6 +128,7 @@ def test_queue_upgrade_preserves_unfinished_event(tmp_path):
     with ProjectQueue(tmp_path/"db", "one") as db:
         event = db.enqueue(uuid4(), "observe")
         with db.transaction() as con:
+            con.execute("DROP TABLE plan_cards")
             con.execute("DROP TABLE plans")
             con.execute("DROP TABLE reports")
             con.execute("DROP TABLE work")
@@ -135,6 +136,6 @@ def test_queue_upgrade_preserves_unfinished_event(tmp_path):
             con.execute("DROP TABLE workers")
             con.execute("PRAGMA user_version=1")
     with ProjectQueue(tmp_path/"db", "one") as db:
-        assert db.db.execute("PRAGMA user_version").fetchone() == (5,)
+        assert db.db.execute("PRAGMA user_version").fetchone() == (6,)
         assert db.next_event() == event
         assert ProjectSlots(db, Probe()).overview() == (None, None, None)

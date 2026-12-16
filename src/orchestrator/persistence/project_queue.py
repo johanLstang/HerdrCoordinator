@@ -51,7 +51,7 @@ class ProjectQueue(StateStore):
                 db.execute("""CREATE INDEX outstanding ON events(seq) WHERE phase != 'acked'""")
                 db.execute(f"PRAGMA application_id = {APPLICATION}")
                 db.execute("PRAGMA user_version = 1")
-            elif app != APPLICATION or version not in {1, 2, 3, 4, 5}:
+            elif app != APPLICATION or version not in {1, 2, 3, 4, 5, 6}:
                 raise StoreError("UNKNOWN_PROJECT_DATABASE")
             if db.execute("SELECT identity FROM registration").fetchall() != [(self.identity,)]:
                 raise StoreError("PROJECT_DATABASE_MISMATCH")
@@ -104,6 +104,23 @@ class ProjectQueue(StateStore):
                 )""")
                 db.execute("PRAGMA user_version=5")
             db.execute("SELECT number,revision,document,decision FROM plans LIMIT 0")
+
+            if version < 6:
+                db.execute("""CREATE TABLE plan_cards (
+                    revision TEXT NOT NULL REFERENCES plans(revision),
+                    item TEXT NOT NULL, operation TEXT NOT NULL UNIQUE,
+                    fingerprint TEXT NOT NULL, remote TEXT UNIQUE, version INTEGER,
+                    PRIMARY KEY(revision,item)
+                )""")
+                db.execute("PRAGMA user_version=6")
+            db.execute("SELECT revision,item,operation,fingerprint,remote,version "
+                       "FROM plan_cards LIMIT 0")
+
+    def cards(self, revision):
+        return {k: dict(operation=op, fingerprint=f, remote=r, version=v)
+                for k, op, f, r, v in self.db.execute(
+                    "SELECT item,operation,fingerprint,remote,version "
+                    "FROM plan_cards WHERE revision=?", (revision,))}
 
     def current_plan(self):
         row = self.db.execute("""SELECT number,revision,document,decision FROM plans

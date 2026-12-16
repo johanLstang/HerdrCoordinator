@@ -63,7 +63,11 @@ def test_status_and_ambiguous_intent_are_read_only(planning):
     assert len(launched) == 4 and all(s.run is None for s in owner.team.slots.overview())
 
 
-def test_amended_plan_bound_to_current_project_revision(planning):
+def test_amended_plan_bound_to_current_project_revision(planning, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr("orchestrator.application.plan_cards.register_cards",
+                        AsyncMock(return_value={}))
     owner, calls, launched = planning
     first = respond(owner, "Planera en rapport")
     assert first["plan"]["tasks"][0]["acceptance"] == ["Return status"]
