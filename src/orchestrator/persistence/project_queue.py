@@ -63,7 +63,7 @@ class ProjectQueue(StateStore):
         return Event(*row) if row else None
 
     def enqueue(self, key: UUID, kind: str):
-        if not isinstance(key, UUID) or kind != "observe":
+        if not isinstance(key, UUID) or kind not in {"observe", "team"}:
             raise StoreError("UNKNOWN_EVENT")
         with self.transaction() as db:
             db.execute("""INSERT INTO events(key,operation,kind,phase) VALUES (?,?,?,'pending')

@@ -110,7 +110,7 @@ def discover(directory: Path) -> Project:
     return Project(directory, root, repo, read_registration(repo))
 
 
-def start(*, inspect_only=False, host=False, observe=None):
+def start(*, inspect_only=False, host=False, observe=None, register_only=False):
     from orchestrator.application.git_guide import guide
     from orchestrator.application.project_host import execute
     from orchestrator.application.registration import onboard
@@ -127,8 +127,8 @@ def start(*, inspect_only=False, host=False, observe=None):
             project = asyncio.run(onboard(project, target))
             if not project:
                 return 1
-            if host or observe is not None:
-                return execute(project, panel, observe)
+            if not register_only:
+                return execute(project, panel, observe, team=not host)
         print(json.dumps({
             "target_branch": target,
             "status": project.status, "panel": panel, "directory": str(project.directory),
@@ -137,6 +137,9 @@ def start(*, inspect_only=False, host=False, observe=None):
         }))
         return 0
     except HerdrError as exc:
+        if exc.code == "PRIVATE_CODEX_RUNTIME_REQUIRED":
+            print("Kontrollera HERDR_COORDINATOR_RUNTIME och den privata läsprofilen.")
+            return 2
         print(f"{exc.code} · Öppna projektkatalogen i en befintlig Herdr-panel "
               "och kör herdr-coordinator start där.")
     except DiscoveryError as exc:
