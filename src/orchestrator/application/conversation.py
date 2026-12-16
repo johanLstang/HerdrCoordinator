@@ -190,6 +190,10 @@ def is_overview(line):
 
 def conversation(host, line):
     intent, _, body = line.partition(" ")
+    if intent.casefold() == "svara":
+        from orchestrator.application.project_input import answer
+
+        return answer(host, body)
     if is_overview(line):
         from orchestrator.application.project_overview import overview
 
