@@ -1,0 +1,134 @@
+"""Private V2 worktrees and the sole Worker file/test/commit boundary."""
+
+import hashlib
+import os
+import stat
+import subprocess
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+from orchestrator.adapters.bounded_process import run_command
+from orchestrator.adapters.git import GitAdapter
+from orchestrator.adapters.project_memory import MEMORY, verification_argv
+from orchestrator.application.project_order import OrderError, require
+from orchestrator.application.project_start import discover, private
+from orchestrator.application.registration import Verification, _load
+from orchestrator.application.worker_commit_service import WorkerCommitService
+from orchestrator.process_lock import Level, process_lock
+
+
+class Checkout:
+    def __init__(self, host, order):
+        self.host, self.order = host, order
+        self.git = GitAdapter(host.root, registered_target=host.project.registration.target_branch)
+        self.root = host.root.parent / (".herdr-" + order.project)
+        self.epic = self.root / ("epic-" + order.epic)
+        self.path = self.root / ("task-" + order.task)
+        self.target = host.project.registration.target_branch
+        self.branch = "feature/epic-" + order.epic
+        self.task_branch = "task/" + order.epic + "-" + order.task
+
+    def lock(self):
+        return process_lock(self.git.common_dir / "herdr-integration.lock", Level.REPOSITORY,
+                            busy=OrderError("GIT_BUSY"), unavailable=OrderError("GIT_LOCK_FAILED"))
+
+    def check_base(self):
+        g = self.git
+        require(discover(self.host.root).registration == self.host.project.registration,
+                "PROJECT_CHANGED")
+        target = g.inspect(self.host.root, self.target, clean=True)
+        require(not g.in_progress(self.host.root) and not g.unsafe_index_paths(self.host.root),
+                "UNSAFE_TARGET")
+        if g.head(self.branch):
+            require(g.inspect(self.epic, self.branch, clean=True) == self.order.base
+                    and not g.in_progress(self.epic) and g.contains_commit(self.branch, target)
+                    and g.owner(self.branch) == self.order.project, "STALE_EPIC")
+        else:
+            require(target == self.order.base and not os.path.lexists(self.epic), "STALE_BASE")
+        require(not os.path.lexists(self.path) and not g.head(self.task_branch), "TASK_EXISTS")
+        if os.path.lexists(self.root):
+            private(self.root, directory=True)
+        return target
+
+    def create(self, item):
+        with self.lock():
+            require(self.check_base() == item["target_sha"], "TARGET_CHANGED")
+            self.root.mkdir(mode=0o700, exist_ok=True)
+            private(self.root, directory=True)
+            if not self.git.head(self.branch):
+                self.git.add_worktree(self.epic, self.branch, self.order.base, branch_exists=False)
+                self.git.set_owner(self.branch, self.order.project)
+            require(self.git.inspect(self.epic, self.branch, clean=True) == self.order.base,
+                    "EPIC_CHANGED")
+            self.git.add_worktree(self.path, self.task_branch, self.order.base, branch_exists=False)
+            self.git.set_owner(self.task_branch, item["run"])
+            self.guard(item, clean=True)
+
+    def guard(self, item, *, clean=False):
+        g = self.git
+        private(self.root, directory=True)
+        expected = item.get("commit") or item["base"]
+        require(g.owner(self.task_branch) == item["run"]
+                and g.inspect(self.path, self.task_branch, clean=clean) == expected
+                and not g.in_progress(self.path) and not g.unsafe_index_paths(self.path)
+                and not g.ignored_paths(self.path), "TASK_CHECKOUT_CHANGED")
+        return expected
+
+    def write(self, name, content):
+        require(isinstance(content, str) and len(content.encode()) <= 131072, "FILE_SIZE_LIMIT")
+        path = self.path / name
+        require(path.parent.resolve(strict=True) == path.parent, "UNSAFE_PARENT")
+        if os.path.lexists(path):
+            meta = path.lstat()
+            require(stat.S_ISREG(meta.st_mode) and meta.st_nlink == 1, "UNSAFE_FILE")
+        with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as out:
+            out.write(content)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(out.name, path)
+        return {"written": name}
+
+    def snapshot(self):
+        changes = self.git.working_changes(self.path)
+        require(changes and all(c.path in self.order.files and not c.original_path
+                and c.index_status in {" ", "?"} for c in changes), "OUT_OF_SCOPE_OR_EMPTY")
+        entries = {c.path: WorkerCommitService._read_file(self.path, c.path) for c in changes}
+        require(all(len(data) <= 131072 for _, data in entries.values()), "FILE_SIZE_LIMIT")
+        return entries
+
+    def test(self, path):
+        cmd = _load(self.host.root / MEMORY / "verification.json", Verification)
+        with tempfile.TemporaryFile() as output:
+            result = run_command(verification_argv(path, cmd.argv), cwd=path, timeout=60,
+                                 stdin=subprocess.DEVNULL, stdout=output, stderr=output,
+                                 finish_group=True)
+            output.seek(0)
+            log = output.read(4096)
+        return dict(exit_code=result.returncode, output=log.decode(errors="replace"))
+
+    def commit(self, item):
+        parent = self.guard(item)
+        require(self.git.head(self.branch) == item["base"], "STALE_EPIC")
+        files = self.snapshot()
+        verified = self.test(self.path)
+        if verified["exit_code"] != 0:
+            return dict(error="TEST_FAILED", **verified)
+        require(self.snapshot() == files and self.guard(item) == parent, "FILES_CHANGED")
+        with tempfile.TemporaryDirectory(dir=self.root) as tmp:
+            tree = self.git.worker_tree(self.path, parent, files, Path(tmp)/"index")
+        author = [self.git.run("config", "user."+k).strip() for k in ("name", "email")]
+        require(all(v and "\n" not in v for v in author), "AUTHOR_UNKNOWN")
+        timestamp = datetime.now(UTC).isoformat(timespec="seconds")
+        sha = self.git.worker_commit_object(self.path, tree, parent,
+            "Implement "+self.order.task, item["key"], author, timestamp)
+        item.update(candidate=sha, parent=parent, tree=tree, phase="COMMITTING",
+                    test_digest=hashlib.sha256(verified["output"].encode()).hexdigest())
+        self.host.queue.save_work(item)
+        self.git.worker_update_ref(self.path, self.task_branch, sha, parent)
+        self.git.worker_sync_index(self.path, sha)
+        require(self.git.inspect(self.path, self.task_branch, clean=True) == sha
+                and self.git.parents(sha) == (parent,), "COMMIT_UNVERIFIED")
+        item.update(commit=sha, phase="COMMITTED")
+        self.host.queue.save_work(item)
+        return {"commit": sha}

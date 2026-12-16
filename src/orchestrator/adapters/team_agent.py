@@ -89,18 +89,22 @@ class Channel:
                 return msg["result"]
         raise HerdrError("CODEX_REPLY_MISSING")
 
-    def initialize(self, role, cwd, policy, tools):
+    def initialize(self, role, cwd, policy, tools, resume=None):
         self.call("initialize", {
             "clientInfo": {"name": "herdr_coordinator", "version": "2"},
             "capabilities": {"experimentalApi": True},
         })
         self.send({"method": "initialized"})
-        reply = self.call("thread/start", {
+        params = {
             "cwd": cwd, "permissions": policy.name, "approvalPolicy": "never",
-            "ephemeral": False, "dynamicTools": tools,
             "developerInstructions": f"You are {role}. Await host instructions. "
                                      "Only use host-provided tools for assigned work.",
-        })
+        }
+        if resume:
+            reply = self.call("thread/resume", {**params, "threadId": resume["session"]})
+            require(reply["thread"]["id"] == resume["session"], "WRONG_RESUMED_SESSION")
+        else:
+            reply = self.call("thread/start", {**params, "ephemeral": False, "dynamicTools": tools})
         require(reply["cwd"] == cwd and reply["activePermissionProfile"]["id"] == policy.name
                 and reply["sandbox"] == {"type": "readOnly", "networkAccess": False}
                 and reply["approvalPolicy"] == "never", "CODEX_PROFILE_MISMATCH")
@@ -123,16 +127,26 @@ def verify(herdr, policy, record, channel):
             and stamp(pid) == record["stamp"], "SESSION_CHANGED")
 
 
-def launch(herdr, workspace, role, root, policy, persist, tools):
+def launch(herdr, workspace, role, root, policy, persist, tools, *, resume=None):
     auth = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
     require(auth.is_file(), "LOGIN_REQUIRED")
     base = Path.home() / ".local/state/herdr-coordinator/agents"
     require(not base.resolve().is_relative_to(root), "HOME_INSIDE_REPOSITORY")
     base.mkdir(exist_ok=True, mode=0o700, parents=True)
-    home = Path(tempfile.mkdtemp(dir=base, prefix=role+"-")).resolve()
-    (home / "auth.json").symlink_to(auth.resolve(strict=True))
-    cwd = home / "neutral"
-    cwd.mkdir(mode=0o700)
+    if resume:
+        cwd = Path(resume["cwd"])
+        home = cwd.parent
+        require(home.parent == base.resolve() and home.name.startswith(role+"-")
+                and cwd.name == "neutral" and cwd.resolve(strict=True) == cwd
+                and home.stat().st_uid == os.getuid() and not home.stat().st_mode & 0o077
+                and (home / "auth.json").resolve(strict=True) == auth.resolve(strict=True)
+                and resume["profile"] == policy.fingerprint
+                and not (home / "config.toml").exists(), "RESUME_HOME_CHANGED")
+    else:
+        home = Path(tempfile.mkdtemp(dir=base, prefix=role+"-")).resolve()
+        (home / "auth.json").symlink_to(auth.resolve(strict=True))
+        cwd = home / "neutral"
+        cwd.mkdir(mode=0o700)
     require(not any(c in str(home) for c in "\r\n"))
     pane = herdr.call("tab", "create", "--workspace", workspace, "--label", role,
                       "--cwd", str(cwd), "--no-focus")["root_pane"]
@@ -153,7 +167,8 @@ def launch(herdr, workspace, role, root, policy, persist, tools):
             and [p["pid"] for p in info["foreground_processes"]] == [pid]
             and os.readlink(f"/proc/{pid}/cwd") == str(cwd), "FRESH_SHELL_REQUIRED")
     record.update(role=role, server=herdr.server_session, pid=pid, stamp=started,
-                  cwd=str(cwd), profile=policy.fingerprint, session=None)
+                  cwd=str(cwd), profile=policy.fingerprint,
+                  session=resume["session"] if resume else None)
     persist(record)
     address = b"\0hc-" + uuid4().bytes
     argv = [
@@ -180,7 +195,7 @@ def launch(herdr, workspace, role, root, policy, persist, tools):
     try:
         peer = sock.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
         require(struct.unpack("3i", peer)[:2] == (pid, os.getuid()), "WRONG_PEER")
-        record["session"] = channel.initialize(role, str(cwd), policy, tools)
+        record["session"] = channel.initialize(role, str(cwd), policy, tools, resume)
         verify(herdr, policy, record, channel)
         persist(record)
         return channel, record

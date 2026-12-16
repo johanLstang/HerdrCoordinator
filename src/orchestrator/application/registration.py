@@ -172,7 +172,7 @@ async def register(project, target, adapter, *, ask=input, show=print):
         return result
 
 
-async def onboard(project, target):
+def operator_connection(*, writable=False):
     try:
         config = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "config.toml"
         settings = tomllib.loads(config.read_text())["mcp_servers"]["teamplayer"]
@@ -180,7 +180,14 @@ async def onboard(project, target):
             command=tuple(shlex.split(settings.get("http_headers_helper", ""))),
             bearer_env=settings.get("bearer_token_env_var"),
         )
-        async with teamplayer_connection(settings["url"], auth) as adapter:
+        return teamplayer_connection(settings["url"], auth, writable=writable)
+    except (KeyError, OSError, TypeError, ValueError):
+        raise DiscoveryError("TEAMPLAYER_CONNECTION_CONFIG_INVALID") from None
+
+
+async def onboard(project, target):
+    try:
+        async with operator_connection() as adapter:
             return await register(project, target, adapter)
     except (TeamPlayerError, KeyError, OSError, TypeError, ValueError):
         raise DiscoveryError("TEAMPLAYER_REGISTRATION_FAILED") from None

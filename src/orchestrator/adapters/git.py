@@ -29,7 +29,7 @@ class MergeIntent:
     target_commit: str
     operation_id: str
 
-    def validate_direction(self) -> None:
+    def validate_direction(self, registered_target=None) -> None:
         source, target = self.source_branch, self.target_branch
         if self.kind in {"sync_task_with_epic", "sync_epic_with_main"}:
             source, target = target, source
@@ -40,6 +40,10 @@ class MergeIntent:
         elif self.kind in {"merge_epic_to_main", "sync_epic_with_main"}:
             if source.startswith("feature/epic-") and target == "main":
                 return
+        elif self.kind == "merge_epic_to_target":
+            if (source.startswith("feature/epic-") and source != target
+                    and registered_target == target and not target.startswith("task/")):
+                return
         raise GitError("operation does not permit this merge direction")
 
 
@@ -47,7 +51,8 @@ class GitAdapter:
     DEFAULT_DIFF_BYTES = 1024 * 1024
     MAX_DIFF_BYTES = 64 * 1024 * 1024
 
-    def __init__(self, repository: Path):
+    def __init__(self, repository: Path, *, registered_target=None):
+        self.registered_target = registered_target
         self.repository = repository
         if Path(self.run("rev-parse", "--show-toplevel").strip()).resolve() != repository:
             raise GitError("configured repository must be its working directory root")
@@ -332,7 +337,7 @@ class GitAdapter:
         return valid[0] if valid else None
 
     def merge_commit(self, path: Path, intent: MergeIntent) -> None:
-        intent.validate_direction()
+        intent.validate_direction(self.registered_target)
         self.require_commit(intent.source_commit)
         if self.head(intent.source_branch) != intent.source_commit or (
             self.inspect(path, intent.target_branch, clean=True) != intent.target_commit

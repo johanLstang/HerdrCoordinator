@@ -41,7 +41,8 @@ def team(host, monkeypatch):
         assert not channel.closed
 
     def launch(adapter, workspace, role, root, policy, persist, tools):
-        assert tools == [] and root == host.root
+        assert root == host.root and tools
+        assert ("select_task" in [t["name"] for t in tools]) == (role == ROLES[0])
         launched.append(role)
         pid = len(launched) + 10
         live[pid] = f"{uuid4()}/{pid}"

@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**E-16 är klar på main. Nästa kandidat är [F-69](#f-69) i [E-17](#e-17).**
+**F-71 klar i E-17.** Samlad epicgranskning och main-integration återstår.
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -407,7 +407,7 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionell uppgradering av
 <a id="e-17"></a>
 ## Epic E-17 · Leverera en befintlig task via Coordinatorn
 
-**Fas 17 · P0 · Planned · 0/3** · TeamPlayer Epic-ID `0c911319-e1bd-4c25-b6d6-4e26c7938875`
+**Fas 17 · P0 · Active · 3/3** · TeamPlayer Epic-ID `0c911319-e1bd-4c25-b6d6-4e26c7938875`
 
 **Resultat.** Leverera ett befintligt testkort från Coordinatorns samtal till verifierad målbranch med två Workers i vänteläge.
 
@@ -423,16 +423,16 @@ Integration godkänner READY_FOR_REVIEW. Granskad transaktionell uppgradering av
 
 ### Epicacceptans
 
-- [ ] **E-17.A1** En Worker levererar ett granskat kort genom intern integration. De andra två förblir lediga.
-- [ ] **E-17.A2** Dubblerad rapport och nätavbrott skapar varken ny commitkedja, merge eller statusskrivning.
-- [ ] **E-17.A3** Ändrad bas kräver ny review. Både main och en annan registrerad målbranch klarar slutprov.
+- [x] **E-17.A1** En Worker levererar ett granskat kort genom intern integration. De andra två förblir lediga.
+- [x] **E-17.A2** Dubblerad rapport och nätavbrott skapar varken ny commitkedja, merge eller statusskrivning.
+- [x] **E-17.A3** Ändrad bas kräver ny review. Både main och en annan registrerad målbranch klarar slutprov.
 
 <a id="f-69"></a>
 ### Task F-69 · Tilldela ett befintligt testkort och verifiera startkvittensen
 
-**E-17 · Fas 17 · P0 · Planned** · TeamPlayer Task-ID `0e6c0698-ad38-4bd7-ad67-de457a37b7ed`
+**E-17 · Fas 17 · P0 · Done** · TeamPlayer Task-ID `0e6c0698-ad38-4bd7-ad67-de457a37b7ed`
 
-**Beroenden** · F-66, F-67, F-68. E-16 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Första kandidat efter kontroll av provmiljön.
+**Beroenden** · F-66, F-67, F-68. E-16 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-17 och F-69, §§2, 4–5. V1-arkitekturen §§9–10, 15, 18–19. Branch `task/e17-f69`.
 
@@ -446,20 +446,26 @@ Välj ett körbart testkort från Coordinatorns samtal. Läs om version, ägare,
 
 Spara run, startavsikt och korrelations-ID. Tillåt commit först efter verifierad WORKING-kvittens i rätt session. Behåll ursprunglig nyckel vid för tidig begäran.
 
+Projektkön version 3 kopplar work.task och work.run till en aktiv reservation. Varje pilotorder binder lokalt projekt, tillåtna kort, version, SHA och filer. Kontrollera återspelning av samma körning och tidigt commitförsök med bibehållen nyckel. Se docs/runtime/F-69.md.
+
 **Verifiering** · Verkligt tilldelat provkort, två försök till start och tidigt commitanrop. Prova fel ägare, arkiverat kort och ändrad bas.
 
 **Acceptanskriterier**
 
-- [ ] **F-69.A1** Ett giltigt kort får ett task-worktree, en ägare och en start. Två Workers väntar utan skrivrätt.
-- [ ] **F-69.A2** En inaktuell version, fel tilldelning eller saknat beroende hindrar start innan någon ny resurs tas i bruk.
-- [ ] **F-69.A3** Commit före kvittens nekas. Återförsök efter rätt kvittens ger exakt en commit för samma begäran.
+- [x] **F-69.A1** Ett giltigt kort får ett task-worktree, en ägare och en start. Två Workers väntar utan skrivrätt.
+- [x] **F-69.A2** En inaktuell version, fel tilldelning eller saknat beroende hindrar start innan någon ny resurs tas i bruk.
+- [x] **F-69.A3** Commit före kvittens nekas. Återförsök efter rätt kvittens ger exakt en commit för samma begäran.
+
+**Verifierat 2026-12-16** · `F65_READ_PROFILE=/tmp/hc-f60-eDGpQ4JM/runtime/read.json uv run --locked pytest -q tests/test_project_delivery.py tests/test_project_host.py tests/test_project_team.py tests/test_project_slots.py tests/test_registration.py tests/test_assignment_authority.py tests/test_worker_commit.py`. 84 godkända prov före och efter merge. [Pilotorder och kvittens](docs/runtime/F-69.md). Verkligt TeamPlayer-kort och fyra Codex-sessioner, en commit och fem godkända prov i testrepon. Ruff passerade.
+
+Integration godkänner READY_FOR_REVIEW. Konto, tillåtna provkort, bas och revision kontrollerade före anspråk. GitAdapter skapar en avgränsad commit med verifierad kvittens. Två beställningar läste samma run och SHA. Kvarstående pilottilldelning inväntar rapport och integration. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `10d0a5c30a4a764d983360a8cb5aad7780961280` mot `94a08a7908188da39605b41eb5a094d4d4269d8a`. Merge `c888d56efb16e5fe9728f85dfcbf207c98d16c89`.
 
 <a id="f-70"></a>
 ### Task F-70 · Kvittera Worker-rapporter och genomför korrigering i rätt session
 
-**E-17 · Fas 17 · P0 · Planned** · TeamPlayer Task-ID `f4cb7c99-55a1-444b-b57b-425674fc53a9`
+**E-17 · Fas 17 · P0 · Done** · TeamPlayer Task-ID `f4cb7c99-55a1-444b-b57b-425674fc53a9`
 
-**Beroenden** · F-69. E-16 ska vara verifierad och mergad till main. F-69 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-69.
+**Beroenden** · F-69. E-16 ska vara verifierad och mergad till main. F-69 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-17 och F-70, §§2, 4–5. V1-arkitekturen §§20–23, 30. Branch `task/e17-f70`.
 
@@ -473,20 +479,26 @@ Inför verktyg för framsteg, hinder och färdigrapport. Validera projekt, avsä
 
 Bind granskningen till verklig diff och aktuella SHA. Skicka en eventuell korrigering med kriterium till rätt Worker. Samma ID med annat innehåll kräver avstämning.
 
+V2-schema 4 lagrar rapport-ID, run, innehåll och kontrollsumma med köhändelse i samma transaktion. Verifiera tappad kvittens, rätt session vid korrigering, ändrad diff och separat granskning av ny SHA enligt docs/runtime/F-70.md.
+
 **Verifiering** · Prov F med omstart före kvittens, upprepad rapport, manipulerad avsändare och en korrigeringsrunda.
 
 **Acceptanskriterier**
 
-- [ ] **F-70.A1** En färdigrapport utlöser en review och lämnar tasken öppen tills integration är verifierad.
-- [ ] **F-70.A2** En förlorad kvittens kan hämtas på nytt. Identisk rapport behandlas en gång och ändrat innehåll under samma ID nekas.
-- [ ] **F-70.A3** Fel session eller commit avvisas. Korrigering når ursprunglig Worker och kräver ny granskning av aktuellt underlag.
+- [x] **F-70.A1** En färdigrapport utlöser en review och lämnar tasken öppen tills integration är verifierad.
+- [x] **F-70.A2** En förlorad kvittens kan hämtas på nytt. Identisk rapport behandlas en gång och ändrat innehåll under samma ID nekas.
+- [x] **F-70.A3** Fel session eller commit avvisas. Korrigering når ursprunglig Worker och kräver ny granskning av aktuellt underlag.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_review.py tests/test_project_delivery.py tests/test_project_slots.py tests/test_project_team.py tests/test_assignment_authority.py tests/test_project_host.py`. 64 godkända prov före och efter merge. [Rapport, avbrott och korrigering](docs/runtime/F-70.md). Ruff passerade. Verklig Codex-session återupptagen med ny granskning av f4c9df3. Två kvitterade rapporter.
+
+Integration godkänner READY_FOR_REVIEW. Kontrollerat persistens före kvittens, fil- och SHA-bevis, skydd mot ändrad rapport samt ny granskning efter korrigering i samma Codex-session. Task förblir öppen inför integration. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `37d02e15214bc80949be1ad95187a378e09f7e72` mot `f9046b9b0a092a709d66c6015414bc9de9cea166`. Merge `51782407cc921e8d5c792e27bac7aed4389653da`.
 
 <a id="f-71"></a>
 ### Task F-71 · Leverera via intern integration till verifierad målbranch
 
-**E-17 · Fas 17 · P0 · Planned** · TeamPlayer Task-ID `7de194b0-074d-4516-a1d5-2fa55f1b61f3`
+**E-17 · Fas 17 · P0 · Done** · TeamPlayer Task-ID `7de194b0-074d-4516-a1d5-2fa55f1b61f3`
 
-**Beroenden** · F-70. E-16 ska vara verifierad och mergad till main. F-70 ska vara verifierad i epic-branchen. **Körbar** · Nej, inväntar F-70.
+**Beroenden** · F-70. E-16 ska vara verifierad och mergad till main. F-70 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-17 och F-71, §§2, 4–5. V1-arkitekturen §§8–10, 21, 24–28. Branch `task/e17-f71`.
 
@@ -500,13 +512,19 @@ Anslut Coordinatorns beslut till den interna tjänsten. Integrera godkänd task 
 
 Lås integration per repo och bind godkännande till exakta käll- och målcommits. Spara faktisk merge före test och synk. Övergång till Done kräver verifierad leverans på respektive nivå.
 
+V2:s interna integration använder registrerad målbranch i MergeIntent, PR, slutreview, testbevis och återläsning. V1:s main-kontrakt kvarstår för V1. Kontrollera återtagning via operation och båda föräldrarna före synk. Se docs/runtime/F-71.md.
+
 **Verifiering** · Prov F i isolerat repo med main och alternativ målbranch. Ändra bas efter review, bryt efter merge och kontrollera Git-föräldrar, test-SHA och board.
 
 **Acceptanskriterier**
 
-- [ ] **F-71.A1** Ett riktigt testkort levereras via Coordinatorn med en aktiv Worker och två väntande. Ingen separat Integration-agent krävs.
-- [ ] **F-71.A2** Ändrad bas avvisar gammalt godkännande. Worker kan inte godkänna eller merga sitt eget arbete.
-- [ ] **F-71.A3** Båda målbrancherna får rätt verifierad leverans. Avbrott efter merge återupptar endast saknat steg och ger ingen dubbelmerge.
+- [x] **F-71.A1** Ett riktigt testkort levereras via Coordinatorn med en aktiv Worker och två väntande. Ingen separat Integration-agent krävs.
+- [x] **F-71.A2** Ändrad bas avvisar gammalt godkännande. Worker kan inte godkänna eller merga sitt eget arbete.
+- [x] **F-71.A3** Båda målbrancherna får rätt verifierad leverans. Avbrott efter merge återupptar endast saknat steg och ger ingen dubbelmerge.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_integration.py tests/test_project_review.py tests/test_project_delivery.py tests/test_git_integration.py tests/test_project_team.py tests/test_project_slots.py`. 76 godkända prov före och efter merge. [PR-leverans och återtagning](docs/runtime/F-71.md). Ruff passerade. HerdrTests PR #1 är mergad på pilot/v2-e17-edgpq4. Verklig board visar Done. Lokal main provades med kontrollerade adaptersvar.
+
+Integration godkänner READY_FOR_REVIEW. Granskad registrerad målbranch, V1:s riktning, taskens och epicens aktuella SHA, testbevis, PR och återläsning efter avbrott. Verklig GitHub-leverans till V2-pilotbranch och kontrollerat main-prov. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `17321c9bc85d68e11782f6eef2e98635fb829aa9` mot `60df72e3e4261ac6f870c0b7bfb83ffbe4e687a9`. Merge `89ba5f0603bc2fa53b95b017af7dd6ca7da637a9`.
 
 <a id="e-18"></a>
 ## Epic E-18 · Planera arbete från samtalet
@@ -1046,10 +1064,10 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 10 | [F-66](#f-66) | Installera en ensam projektvärd med beständig händelsekö | E-16 | P0 | Done | F-63, F-64, F-65 | — | 3/3 | fd257b13-a217-4d03-a3c1-0d59f407987e |
 | 11 | [F-67](#f-67) | Starta och återanslut Coordinator och tre väntande Workers | E-16 | P0 | Done | F-66 | — | 3/3 | bcb95aef-f64b-47a9-9324-fc29dbd27ea7 |
 | 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Done | F-67 | — | 3/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
-| 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Planned | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
-| 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Planned | F-66, F-67, F-68 | Kontrollera miljö | 0/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
-| 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Planned | F-69 | Nej | 0/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
-| 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Planned | F-70 | Nej | 0/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
+| 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Active | E-16 | — | 3/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
+| 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Done | F-66, F-67, F-68 | — | 3/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
+| 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Done | F-69 | — | 3/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
+| 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Done | F-70 | — | 3/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
 | 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Planned | E-17 | — | 0/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Planned | F-69, F-70, F-71 | Nej | 0/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Planned | F-72 | Nej | 0/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |

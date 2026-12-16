@@ -11,6 +11,7 @@ from pydantic import Field
 from orchestrator.adapters import team_agent as transport
 from orchestrator.adapters.herdr import HerdrError
 from orchestrator.adapters.project_memory import MEMORY
+from orchestrator.adapters.team_turn import COORDINATOR, WORKER
 from orchestrator.application.assignment_authority import AssignmentAuthority
 from orchestrator.application.git_guide import save
 from orchestrator.application.project_slots import ProjectSlots
@@ -87,6 +88,7 @@ class ProjectTeam:
         workspace = host.panel["workspace_id"]
         private(self.runtime, directory=True)
         path = self.runtime / (name + ".json")
+        record, options = None, {}
         if path.exists() or path.is_symlink():
             private(path)
             raw = path.read_text()
@@ -109,7 +111,14 @@ class ProjectTeam:
 
         if name != ROLES[0]:
             slot = self.slots.get(ROLES.index(name))
-            transport.require(not slot or not slot.run, "BOUND_WORKER_REQUIRES_RECOVERY")
+            if slot and slot.run:
+                work = host.queue.work(slot.task)
+                transport.require(work and record and work["phase"] in {
+                    "COMMITTED", "REPORTED", "APPROVED", "CHANGES_REQUESTED",
+                } and work["worker"] == name and work["run"] == str(slot.run)
+                    and work["session"] == record["session"] == str(slot.session)
+                    and work["revision"] == slot.revision, "BOUND_WORKER_REQUIRES_RECOVERY")
+                options = {"resume": record}
 
         def persist(value):
             value.update(project_id=self.identity, version=1)
@@ -117,7 +126,8 @@ class ProjectTeam:
             save(path, value)
 
         channel, record = transport.launch(
-            host.herdr, workspace, name, host.root, self.policy, persist, []
+            host.herdr, workspace, name, host.root, self.policy, persist,
+            COORDINATOR if name == ROLES[0] else WORKER, **options
         )
         try:
             for _, other, _ in self.members.values():
