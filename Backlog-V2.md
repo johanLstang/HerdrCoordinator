@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-70](#f-70)** i [E-17](#e-17). Kvittera Worker-rapporter och genomför korrigering i rätt session.
+**F-70 klar i E-17.** Nästa kandidat är [F-71](#f-71).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -463,9 +463,9 @@ Integration godkänner READY_FOR_REVIEW. Konto, tillåtna provkort, bas och revi
 <a id="f-70"></a>
 ### Task F-70 · Kvittera Worker-rapporter och genomför korrigering i rätt session
 
-**E-17 · Fas 17 · P0 · Active** · TeamPlayer Task-ID `f4cb7c99-55a1-444b-b57b-425674fc53a9`
+**E-17 · Fas 17 · P0 · Done** · TeamPlayer Task-ID `f4cb7c99-55a1-444b-b57b-425674fc53a9`
 
-**Beroenden** · F-69. E-16 ska vara verifierad och mergad till main. F-69 ska vara verifierad i epic-branchen. **Pågår** · `task/e17-f70` från `f9046b9b`.
+**Beroenden** · F-69. E-16 ska vara verifierad och mergad till main. F-69 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-17 och F-70, §§2, 4–5. V1-arkitekturen §§20–23, 30. Branch `task/e17-f70`.
 
@@ -485,9 +485,13 @@ V2-schema 4 lagrar rapport-ID, run, innehåll och kontrollsumma med köhändelse
 
 **Acceptanskriterier**
 
-- [ ] **F-70.A1** En färdigrapport utlöser en review och lämnar tasken öppen tills integration är verifierad.
-- [ ] **F-70.A2** En förlorad kvittens kan hämtas på nytt. Identisk rapport behandlas en gång och ändrat innehåll under samma ID nekas.
-- [ ] **F-70.A3** Fel session eller commit avvisas. Korrigering når ursprunglig Worker och kräver ny granskning av aktuellt underlag.
+- [x] **F-70.A1** En färdigrapport utlöser en review och lämnar tasken öppen tills integration är verifierad.
+- [x] **F-70.A2** En förlorad kvittens kan hämtas på nytt. Identisk rapport behandlas en gång och ändrat innehåll under samma ID nekas.
+- [x] **F-70.A3** Fel session eller commit avvisas. Korrigering når ursprunglig Worker och kräver ny granskning av aktuellt underlag.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_review.py tests/test_project_delivery.py tests/test_project_slots.py tests/test_project_team.py tests/test_assignment_authority.py tests/test_project_host.py`. 64 godkända prov före och efter merge. [Rapport, avbrott och korrigering](docs/runtime/F-70.md). Ruff passerade. Verklig Codex-session återupptagen med ny granskning av f4c9df3. Två kvitterade rapporter.
+
+Integration godkänner READY_FOR_REVIEW. Kontrollerat persistens före kvittens, fil- och SHA-bevis, skydd mot ändrad rapport samt ny granskning efter korrigering i samma Codex-session. Task förblir öppen inför integration. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `37d02e15214bc80949be1ad95187a378e09f7e72` mot `f9046b9b0a092a709d66c6015414bc9de9cea166`. Merge `51782407cc921e8d5c792e27bac7aed4389653da`.
 
 <a id="f-71"></a>
 ### Task F-71 · Leverera via intern integration till verifierad målbranch
@@ -1056,7 +1060,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 12 | [F-68](#f-68) | Skilj tre V2-platser från körningar och bevara V1-gränsen | E-16 | P0 | Done | F-67 | — | 3/3 | 9b9ba336-c741-4072-b183-b3c5c9686521 |
 | 13 | [E-17](#e-17) | Leverera en befintlig task via Coordinatorn | — | P0 | Active | E-16 | — | 0/3 | 0c911319-e1bd-4c25-b6d6-4e26c7938875 |
 | 14 | [F-69](#f-69) | Tilldela ett befintligt testkort och verifiera startkvittensen | E-17 | P0 | Done | F-66, F-67, F-68 | — | 3/3 | 0e6c0698-ad38-4bd7-ad67-de457a37b7ed |
-| 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Active | F-69 | Pågår | 0/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
+| 15 | [F-70](#f-70) | Kvittera Worker-rapporter och genomför korrigering i rätt session | E-17 | P0 | Done | F-69 | — | 3/3 | f4cb7c99-55a1-444b-b57b-425674fc53a9 |
 | 16 | [F-71](#f-71) | Leverera via intern integration till verifierad målbranch | E-17 | P0 | Planned | F-70 | Nej | 0/3 | 7de194b0-074d-4516-a1d5-2fa55f1b61f3 |
 | 17 | [E-18](#e-18) | Planera arbete från samtalet | — | P0 | Planned | E-17 | — | 0/3 | 103aa3b3-8e2d-4652-b380-a4483fe39075 |
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Planned | F-69, F-70, F-71 | Nej | 0/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
