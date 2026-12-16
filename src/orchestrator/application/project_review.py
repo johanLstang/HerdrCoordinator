@@ -50,10 +50,13 @@ def subject(co, item):
     snapshot = co.git.snapshot(
         co.path, co.task_branch, item["base"], expected_commit=commit, max_diff_bytes=65536
     )
+    paths = co.git.run("diff", "--no-renames", "--name-only", "-z",
+                       item["base"], commit, "--").split("\0")[:-1]
+    co.verify_scope(item, paths)
     require(
         snapshot.reviewable
         and snapshot.changed_files
-        and all(not f.binary and f.path in co.order.files for f in snapshot.changed_files),
+        and all(not f.binary and f.path in co.allowed(item) for f in snapshot.changed_files),
         "REVIEW_UNVERIFIED",
     )
     return snapshot

@@ -103,6 +103,24 @@ class AssignmentAuthority:
             return (worker in self._connections and worker.role is Role.WORKER
                     and worker not in self._active)
 
+    def check_turn(self, turn):
+        with self._lock:
+            self._binding(turn, turn.assignment.ref)
+
+    def extend(self, coordinator, turn, path):
+        with self._lock:
+            require(coordinator in self._connections and coordinator.role is Role.COORDINATOR)
+            old = self._binding(turn, turn.assignment.ref)
+            require(path not in old.files)
+            self._revision += 1
+            updated = Assignment(version=old.version, kind="assignment",
+                ref=old.ref.model_copy(update={"revision": self._revision}),
+                files=(*old.files, path), instruction=old.instruction,
+                worktree_id=old.worktree_id)
+            replacement = Turn(turn.connection, updated)
+            self._active[turn.connection] = replacement
+            return replacement
+
     def revoke(self, coordinator, turn):
         with self._lock:
             require(coordinator in self._connections and coordinator.role is Role.COORDINATOR)

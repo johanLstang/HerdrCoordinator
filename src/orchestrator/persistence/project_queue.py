@@ -51,7 +51,7 @@ class ProjectQueue(StateStore):
                 db.execute("""CREATE INDEX outstanding ON events(seq) WHERE phase != 'acked'""")
                 db.execute(f"PRAGMA application_id = {APPLICATION}")
                 db.execute("PRAGMA user_version = 1")
-            elif app != APPLICATION or version not in {1, 2, 3, 4, 5, 6}:
+            elif app != APPLICATION or version not in {1, 2, 3, 4, 5, 6, 7}:
                 raise StoreError("UNKNOWN_PROJECT_DATABASE")
             if db.execute("SELECT identity FROM registration").fetchall() != [(self.identity,)]:
                 raise StoreError("PROJECT_DATABASE_MISMATCH")
@@ -115,6 +115,30 @@ class ProjectQueue(StateStore):
                 db.execute("PRAGMA user_version=6")
             db.execute("SELECT revision,item,operation,fingerprint,remote,version "
                        "FROM plan_cards LIMIT 0")
+
+            if version < 7:
+                db.execute("""CREATE TABLE reservations(
+                    run TEXT PRIMARY KEY NOT NULL REFERENCES assignments(run),
+                    scope TEXT NOT NULL, started TEXT NOT NULL, ended TEXT
+                )""")
+                db.execute("""CREATE TABLE scheduling(
+                    revision TEXT NOT NULL REFERENCES plans(revision),
+                    task TEXT NOT NULL, reason TEXT NOT NULL,
+                    PRIMARY KEY(revision,task)
+                )""")
+                db.execute("PRAGMA user_version=7")
+            db.execute("SELECT run,scope,started,ended FROM reservations LIMIT 0")
+            db.execute("SELECT revision,task,reason FROM scheduling LIMIT 0")
+
+    def waiting(self, revision):
+        return {key: json.loads(reason) for key, reason in self.db.execute(
+            "SELECT task,reason FROM scheduling WHERE revision=?", (revision,))}
+
+    def defer(self, revision, task, reason):
+        with self.transaction() as db:
+            db.execute("""INSERT INTO scheduling VALUES (?,?,?)
+                ON CONFLICT(revision,task) DO UPDATE SET reason=excluded.reason""",
+                       (revision, task, json.dumps(reason, sort_keys=True)))
 
     def cards(self, revision):
         return {k: dict(operation=op, fingerprint=f, remote=r, version=v)

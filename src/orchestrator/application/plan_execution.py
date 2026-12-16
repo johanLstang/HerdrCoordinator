@@ -35,6 +35,20 @@ def repository(host):
     return names.pop()
 
 
+def scheduled(queue, outline, cards):
+    # Work is inserted once at reservation and updated in place. Dependencies and
+    # priorities can produce an execution order different from proposal order.
+    by_id = {cards[t.key]["remote"]: t for t in outline.tasks}
+    require(len(by_id) == len(outline.tasks), "DUPLICATE_TASK")
+    seen = set()
+    for task, in queue.db.execute("SELECT task FROM work ORDER BY rowid").fetchall():
+        if task in by_id:
+            spec = by_id[task]
+            require(set(spec.depends_on) <= seen, "INVALID_DEPENDENCY_ORDER")
+            seen.add(spec.key)
+            yield spec, task
+
+
 def evidence(host, git, item, rows):
     plan = host.queue.current_plan()
     outline = validate_decision(plan, host.project.registration)
@@ -42,9 +56,8 @@ def evidence(host, git, item, rows):
     epic = cards[EPIC]["remote"]
     require(epic == item["order"]["epic"], "WRONG_EPIC")
     bundle, expected, base = [], set(), plan["sha"]
-    for spec in outline.tasks:
+    for spec, task in scheduled(host.queue, outline, cards):
         card = cards[spec.key]
-        task = card["remote"]
         expected.add(task)
         found = [r for r in rows if r["taskId"] == task]
         require(len(found) == 1, "TASK_MISSING")
@@ -79,7 +92,7 @@ def evidence(host, git, item, rows):
             base = work["merge"]
             proof.update(commit=work["commit"], merge=base, review=review["note"])
         bundle.append(proof)
-    require(base == item["merge"] and len(expected) == len(bundle), "PLAN_CHAIN_CHANGED")
+    require(base == item["merge"] and len(expected) == len(outline.tasks), "PLAN_CHAIN_CHANGED")
     return expected, bundle
 
 
@@ -116,6 +129,10 @@ def execute(host, plan, cards):
     outline = validate_decision(plan, host.project.registration)
     repo = plan["decision"]["repository"]
     require(repo == repository(host), "REMOTE_CHANGED")
+    if any("resources" in task for task in plan["outline"]["tasks"]):
+        from orchestrator.application.parallel_plan import run_plan
+
+        return run_plan(host, plan, cards, outline, repo)
     epic, base = cards[EPIC]["remote"], plan["sha"]
     last, previous, analyses = None, set(), {}
     for spec in outline.tasks:
