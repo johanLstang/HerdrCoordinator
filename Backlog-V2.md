@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**F-77 klar i E-19.** Samlad epicgranskning och main-integration återstår.
+**E-19 är klar på main. Nästa kandidat är [F-78](#f-78) i [E-20](#e-20).**
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -661,7 +661,9 @@ Integration godkänner READY_FOR_REVIEW. Kontrollerat revisions- och projektbind
 <a id="e-19"></a>
 ## Epic E-19 · Fördela tre samtidiga uppdrag utan kollisioner
 
-**Fas 19 · P0 · Active · 3/3** · TeamPlayer Epic-ID `96afc44d-f985-444d-a3da-c5ab72552caf`
+**Fas 19 · P0 · Done · 3/3** · TeamPlayer Epic-ID `96afc44d-f985-444d-a3da-c5ab72552caf`
+
+[Slutverifiering](docs/reviews/E-19-final.md) · [PR #19](https://github.com/johanLstang/HerdrCoordinator/pull/19) · `e02f9dfaa7669a580fc29457d1c53a576ef4156f`.
 
 **Resultat.** Fördela tre oberoende uppdrag samtidigt och visa varför ett fjärde väntar. Integrera en ändring i taget.
 
@@ -808,7 +810,7 @@ Integration godkänner READY_FOR_REVIEW. Verifierat 135 tester samt separat Pi-p
 
 **E-20 · Fas 20 · P1 · Planned** · TeamPlayer Task-ID `6c241eb2-0189-45a7-ae91-499508cc42f9`
 
-**Beroenden** · F-75, F-76, F-77. E-19 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Nej, inväntar F-75, F-76, F-77.
+**Beroenden** · F-75, F-76, F-77. E-19 ska vara verifierad och mergad till main. Coordinator förbereder epic-branchen från aktuell main. **Körbar** · Första kandidat efter kontroll av provmiljön.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-20 och F-78, §§2, 4–5. V1-arkitekturen §§16, 28, 32–33. Branch `task/e20-f78`.
 
@@ -1118,12 +1120,12 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 18 | [F-72](#f-72) | Skilj statusfrågor, planrevisioner och körbeslut i samtalet | E-18 | P0 | Done | F-69, F-70, F-71 | — | 3/3 | aee954c6-9c1e-4d8e-afc9-5d08197d76e6 |
 | 19 | [F-73](#f-73) | Skapa eller återanvänd rätt TeamPlayer-kort utan dubbletter | E-18 | P0 | Done | F-72 | — | 3/3 | d256623b-fb34-4f2d-ad7b-44e55b534efb |
 | 20 | [F-74](#f-74) | Gör en godkänd samtalsplan körbar och genomför första användarpiloten | E-18 | P0 | Done | F-73 | — | 3/3 | 40b200be-9a50-4fb6-b46f-fc8e74075815 |
-| 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Active | E-18 | — | 3/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
+| 21 | [E-19](#e-19) | Fördela tre samtidiga uppdrag utan kollisioner | — | P0 | Done | E-18 | — | 3/3 | 96afc44d-f985-444d-a3da-c5ab72552caf |
 | 22 | [F-75](#f-75) | Modellera överlappande filer, kontrakt och testresurser | E-19 | P0 | Done | F-72, F-73, F-74 | — | 3/3 | 29b4f9ff-04fe-4a95-a7b8-0861e991be1a |
 | 23 | [F-76](#f-76) | Reservera tre oberoende uppdrag atomiskt och visa kön | E-19 | P0 | Done | F-75 | — | 3/3 | f5b44212-5c83-4817-8c3c-d9dd4db96fb6 |
 | 24 | [F-77](#f-77) | Kontrollera faktisk diff och tilldela nästa uppdrag automatiskt | E-19 | P0 | Done | F-76 | — | 3/3 | b067ed3f-517b-44c3-8428-f25f03bdff8d |
 | 25 | [E-20](#e-20) | Samla frågor, beslut och översikt | — | P1 | Planned | E-19 | — | 0/3 | 2c08d96a-aee5-43da-b9ed-bd5bea33b5d3 |
-| 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Planned | F-75, F-76, F-77 | Nej | 0/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
+| 26 | [F-78](#f-78) | Visa projektläge, köorsaker och verifierade resultat i samtalet | E-20 | P1 | Planned | F-75, F-76, F-77 | Kontrollera miljö | 0/3 | 6c241eb2-0189-45a7-ae91-499508cc42f9 |
 | 27 | [F-79](#f-79) | Förmedla frågor och ordagranna svar till rätt Worker-session | E-20 | P1 | Planned | F-78 | Nej | 0/3 | ad15b506-631c-47c6-80a9-a3e9ccb053f0 |
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Planned | F-79 | Nej | 0/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
 | 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Planned | E-20 | — | 0/3 | c96308cd-4322-4d99-9834-4962672b302d |
