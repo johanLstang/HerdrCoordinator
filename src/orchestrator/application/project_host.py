@@ -3,7 +3,9 @@
 import hashlib
 import json
 import os
+import select
 import signal
+import sys
 import time
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -13,6 +15,7 @@ from uuid import uuid4
 
 from orchestrator.adapters.herdr import HerdrAdapter
 from orchestrator.adapters.project_memory import MEMORY, ensure_untracked
+from orchestrator.application.project_delivery import respond
 from orchestrator.application.project_start import DiscoveryError, discover
 from orchestrator.application.project_team import ProjectTeam
 from orchestrator.application.registration import _validate_tree
@@ -102,9 +105,16 @@ class ProjectHost:
                 if team:
                     self.team = ProjectTeam(self)
                     emit(self.team.reconcile(stop))
+                    emit({"kommando": "kör <epic-ID> <task-ID> <version> <bas-SHA> <filer...>"})
                 emit(dict(status="HOST_READY", project_id=str(self.project.registration.project_id),
                           pid=os.getpid(), panel=self.panel))
                 while not stop.is_set():
+                    if (team and sys.stdin.isatty() and select.select([sys.stdin], [], [], 0)[0]):
+                        line = sys.stdin.readline()
+                        if not line:
+                            stop.set()
+                            break
+                        emit(respond(self, line.strip()))
                     event = self.step(stop)
                     if event:
                         emit(asdict(event))
