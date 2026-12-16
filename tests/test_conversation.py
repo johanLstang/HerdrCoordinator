@@ -22,6 +22,8 @@ def outline(criterion="Return status"):
 
 @pytest.fixture
 def planning(team, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("orchestrator.application.plan_execution.repository", lambda h: "org/test")
+    monkeypatch.setattr("orchestrator.application.plan_execution.execute", lambda *args: None)
     instance, launched, live = team
     owner = instance.host
     owner.team = instance

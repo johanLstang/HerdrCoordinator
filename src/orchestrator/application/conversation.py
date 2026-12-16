@@ -79,9 +79,18 @@ def context(host):
     return result
 
 
+def fulfilled(host, plan):
+    if not plan or not plan["decision"]:
+        return False
+    receipts = host.queue.cards(plan["revision"])
+    return any(row["remote"] and (host.queue.work(row["remote"]) or {}).get("phase") == "DONE"
+               for key, row in receipts.items() if key != "@epic")
+
+
 def display(plan):
     return dict(revision=plan["revision"], number=plan["number"], project=plan["project"],
-                target=plan["target"], base=plan["sha"], plan=plan["outline"],
+                repository=plan.get("repository"), target=plan["target"], base=plan["sha"],
+                plan=plan["outline"],
                 missing=plan["missing"], decision=plan["decision"])
 
 
@@ -91,7 +100,11 @@ def propose(host, text, *, amend):
     before = host.queue.current_plan()
     if amend:
         require(before and not before["decision"], "NO_EDITABLE_PLAN")
-    require(not before or not before["decision"], "PLAN_ALREADY_ORDERED")
+    require(not before or not before["decision"] or fulfilled(host, before),
+            "PLAN_ALREADY_ORDERED")
+    from orchestrator.application.plan_execution import repository
+
+    repo = repository(host)
     inputs = context(host)
     member = host.team.members["Coordinator"]
     verify(host.herdr, host.team.policy, member[1], member[0])
@@ -112,16 +125,24 @@ def propose(host, text, *, amend):
     outline = Outline.model_validate_json(canonical_json(output))
     require(not outline.existing_epic or outline.existing_epic in inputs["board"]["epics"],
             "UNKNOWN_EPIC")
+    missing = outline.missing()
+    available = set(inputs["files"])
     for task in outline.tasks:
+        if task.kind == "analysis":
+            for name in sorted(set(task.files) - available):
+                missing.append(f"Ange en befintlig källa för {task.key} i stället för {name}.")
+        else:
+            available.update(task.files)
         if task.existing_task:
             card = inputs["board"]["tasks"].get(task.existing_task)
             require(card and card["epicId"] == outline.existing_epic, "UNKNOWN_CARD")
     require(digest(context(host)) == digest(inputs), "CONTEXT_CHANGED")
     revision = str(uuid4())
-    document = dict(project=inputs["project"], sha=inputs["sha"], target=inputs["target"],
+    document = dict(repository=repo, project=inputs["project"], sha=inputs["sha"],
+                    target=inputs["target"],
                     board=inputs["board"], fingerprint=digest(inputs), outline=output,
                     parent=before["revision"] if before else None,
-                    coordinator=member[2].session, missing=outline.missing())
+                    coordinator=member[2].session, missing=missing)
     with host.queue.transaction() as db:
         require(host.queue.current_plan() == before, "PLAN_CHANGED")
         db.execute("INSERT INTO plans(revision,document) VALUES (?,?)",
@@ -138,7 +159,12 @@ def decide(host, revision):
     if plan["decision"]:
         return display(plan)
     require(digest(context(host)) == plan["fingerprint"], "CONTEXT_CHANGED")
-    record = dict(id=str(uuid4()), revision=revision, project=plan["project"],
+    from orchestrator.application.plan_execution import repository
+
+    repo = repository(host)
+    require(repo, "GITHUB_REMOTE_REQUIRED")
+    require(plan.get("repository", repo) == repo, "REMOTE_CHANGED")
+    record = dict(repository=repo, id=str(uuid4()), revision=revision, project=plan["project"],
                   user=str(reg.user_id), digest=digest(plan["outline"]),
                   utc=datetime.now(UTC).isoformat())
     with host.queue.transaction() as db:
@@ -148,11 +174,26 @@ def decide(host, revision):
     return display(host.queue.current_plan())
 
 
+def progress(queue, plan):
+    if not plan:
+        return {}
+    result = {}
+    for key, card in queue.cards(plan["revision"]).items():
+        work = queue.work(card["remote"]) if card["remote"] else None
+        result[key] = {"id": card["remote"]}
+        if work:
+            for field in ("phase", "worker", "commit", "merge", "analysis_review",
+                          "pr", "delivery"):
+                if field in work:
+                    result[key][field] = work[field]
+    return result
+
+
 def conversation(host, line):
     intent, _, body = line.partition(" ")
     if line.casefold().rstrip("?") in {"status", "vad pågår", "vad är status", "visa planen"}:
         plan = host.queue.current_plan()
-        return dict(plan=display(plan) if plan else None,
+        return dict(plan=display(plan) if plan else None, progress=progress(host.queue, plan),
                     board=asyncio.run(board_scope(host.project.registration)),
                     workers=[s.model_dump(mode="json") if s else None
                              for s in host.team.slots.overview()])
@@ -160,7 +201,16 @@ def conversation(host, line):
         return propose(host, body, amend=intent.casefold() == "ändra")
     if line.casefold().startswith("kör planen "):
         from orchestrator.application.plan_cards import register_cards
+        from orchestrator.application.plan_execution import execute, repository
 
         result = decide(host, line.split(" ", 2)[2])
-        return dict(result, cards=asyncio.run(register_cards(host)))
+        plan = host.queue.current_plan()
+        require(plan["decision"].get("repository")
+                and plan["decision"]["repository"] == repository(host), "REMOTE_CHANGED")
+        saved = host.queue.cards(plan["revision"])
+        if any(c["remote"] and host.queue.work(c["remote"]) for c in saved.values()):
+            cards = {k: dict(remote=v["remote"], version=v["version"]) for k, v in saved.items()}
+        else:
+            cards = asyncio.run(register_cards(host))
+        return dict(result, cards=cards, delivery=execute(host, plan, cards))
     return {"förtydliga": "Skriv status, planera <mål>, ändra <krav> eller kör planen <revision>."}
