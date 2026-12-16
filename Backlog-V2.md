@@ -1,6 +1,6 @@
 # HerdrCoordinator · Backlogg V2
 
-**Pågår · [F-82](#f-82)** i [E-21](#e-21). Återhämta avbrutna operationer med samma nyckel och bevis.
+**F-82 klar i E-21.** Nästa kandidat är [F-83](#f-83).
 
 **Omfattning** · 9 epics, 27 tasks, 27 epic-kriterier och 81 taskkriterier. En task åt gången byggs i HerdrCoordinator. Produktens tre samtidiga Workers är ett acceptanskrav i separata prov.
 
@@ -965,9 +965,9 @@ Integration godkänner READY_FOR_REVIEW. Granskad projektidentitet, avstämning 
 <a id="f-82"></a>
 ### Task F-82 · Återhämta avbrutna operationer med samma nyckel och bevis
 
-**E-21 · Fas 21 · P0 · Active** · TeamPlayer Task-ID `d709fe06-ca45-4430-b4be-7e9b1f164eb7`
+**E-21 · Fas 21 · P0 · Done** · TeamPlayer Task-ID `d709fe06-ca45-4430-b4be-7e9b1f164eb7`
 
-**Beroenden** · F-81. E-20 ska vara verifierad och mergad till main. F-81 ska vara verifierad i epic-branchen. **Pågår** · `task/e21-f82` från `c0092879`.
+**Beroenden** · F-81. E-20 ska vara verifierad och mergad till main. F-81 ska vara verifierad i epic-branchen. **Klar** · Integrerad och verifierad i epic-branchen.
 
 **Kravkälla** · Implementationsplan-V2.md §3 E-21 och F-82, §§2, 4–5. V1-arkitekturen §§27–30, 33. Branch `task/e21-f82`.
 
@@ -986,9 +986,13 @@ Avbrottsmatris och driftsteg finns i docs/runtime/F-82.md. work.state sparar kor
 
 **Acceptanskriterier**
 
-- [ ] **F-82.A1** Varje gräns har verifierat före- och efterfall med rätt återställningssteg.
-- [ ] **F-82.A2** Samma återförsök ger inga dubbla frågor, kort, sessioner, commits eller merges.
-- [ ] **F-82.A3** Lyckad merge med förlorad boardsynk återanvänder SHA och synkar endast saknat resultat. Osäkerhet syns utan falsk Done.
+- [x] **F-82.A1** Varje gräns har verifierat före- och efterfall med rätt återställningssteg.
+- [x] **F-82.A2** Samma återförsök ger inga dubbla frågor, kort, sessioner, commits eller merges.
+- [x] **F-82.A3** Lyckad merge med förlorad boardsynk återanvänder SHA och synkar endast saknat resultat. Osäkerhet syns utan falsk Done.
+
+**Verifierat 2026-12-16** · `uv run --locked pytest -q tests/test_project_recovery.py tests/test_project_integration.py tests/test_project_review.py tests/test_project_delivery.py tests/test_plan_cards.py tests/test_plan_execution.py tests/test_project_batch.py tests/test_project_parallel.py tests/test_project_input.py tests/test_project_control.py`. 87 godkända prov före och efter merge. [Prov F och H](docs/runtime/F-82.md). Ruff, build, SSH-återanslutning och separat Herdr-omstart med fyra återanslutna originalsessioner. Samma plan två gånger efter återhämtning, merge 3c016c0c bevarad. Lokala board- och PR-adaptrar. Oanvända trådar utan återläsning stannar i Attention.
+
+Integration godkänner READY_FOR_REVIEW. Kontrollerat versionsvillkor, ägare och orkestrering, oförändrad nyckel och tråd vid avbrott, låst Git-träd, ref och index, återläst merge samt transaktionsgräns för kvittenser. Förändrad ägare vid fleruppdrag stoppar före dispatch. Osäker tråd lämnas spärrad. Bootstrap via GitAdapter utan registrerad produkt-run. Granskad task `e90098f1d5af21265e6a5d4dd19de36d86350616` mot `c009287911adc236b06bd7aa900d8461e44f2b39`. Merge `92458e3f8b1ab823d706450ead709ae5355a66b5`.
 
 <a id="f-83"></a>
 ### Task F-83 · Verifiera migrering, backup och återgång på Pi
@@ -1157,7 +1161,7 @@ Ordningen omfattar både epics och tasks. Tasknumret i TeamPlayer räknar bara t
 | 28 | [F-80](#f-80) | Bevara beslutslogg, paus och omplanering över omstart | E-20 | P1 | Done | F-79 | — | 3/3 | 243edda2-2c20-46d7-bffc-34fb827e51a8 |
 | 29 | [E-21](#e-21) | Återställ efter avbrott och uppgradera säkert | — | P0 | Active | E-20 | — | 1/3 | c96308cd-4322-4d99-9834-4962672b302d |
 | 30 | [F-81](#f-81) | Stäm av projekt och återanslut befintliga sessioner utan dubbelstart | E-21 | P0 | Done | F-78, F-79, F-80 | — | 3/3 | 09be2a35-5d81-4fe7-8baa-675fee2246e4 |
-| 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Active | F-81 | Pågår | 0/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |
+| 31 | [F-82](#f-82) | Återhämta avbrutna operationer med samma nyckel och bevis | E-21 | P0 | Done | F-81 | — | 3/3 | d709fe06-ca45-4430-b4be-7e9b1f164eb7 |
 | 32 | [F-83](#f-83) | Verifiera migrering, backup och återgång på Pi | E-21 | P0 | Planned | F-82 | Nej | 0/3 | c0bc785d-c23f-4dc3-aa0a-5392a55d76d3 |
 | 33 | [E-22](#e-22) | Kör användarprov och leverera V2 | — | P0 | Planned | E-21 | — | 0/3 | 2b721c1d-aa61-4466-9e84-e6ac76c3994a |
 | 34 | [F-84](#f-84) | Bygg och installera en fristående V2-kandidat | E-22 | P0 | Planned | F-81, F-82, F-83 | Nej | 0/3 | d0f4bab6-02d1-486b-a773-c000cb095619 |
